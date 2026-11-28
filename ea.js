@@ -572,7 +572,8 @@ const EA = (() => {
                 let wrange = attributes["weapon" + i + "range"]; //a # or FF or CC
 
                 if (isNaN(wrange) === false) {
-                    maxRange = Math.max(maxRange,parseInt(wrange));
+                    wrange = parseInt(wrange);
+                    maxRange = Math.max(maxRange,wrange);
                 }
 
 
@@ -584,10 +585,29 @@ const EA = (() => {
                 let wfx = attributes["weapon" + i + "fx"] || " ";
                 let wsound = attributes["weapon" + i + "sound"] || " ";
                 
+                let warcs = [];
+                if (wtraits.includes("Fixed Forward")) {
+                    warcs.push("Fixed Forward");
+                }
+                if (wtraits.includes("Forward") && wtraits.includes("Fixed") === false) {
+                    warcs.push("Forward");
+                }
+                if (wtraits.includes("Rear")) {
+                    warcs.push("Rear");
+                }
+                if (wtraits.includes("Left")) {
+                    warcs.push("Left")
+                }
+                if (wtraits.includes("Right")) {
+                    warcs.push("Right")
+                }
+
+
                 let weapon = {
                     name: wname,
                     number: wnum,
                     range: wrange,
+                    arcs: warcs,
                     fp: wfp,
                     traits: wtraits,
                     fx: wfx,
@@ -614,6 +634,7 @@ const EA = (() => {
                 formationID = state.EA.unitInfo[id];
             }
             this.formationID = formationID;
+            this.hits = []; //used during direct fire
 
             //let transportID = Object.keys(state.EA.passengerID).find(key => state.EA.passengerID[key] === id);
 
@@ -1742,7 +1763,7 @@ log(shooter.name)
             let barrageToken = CreateBarrageTemplate(shooter.hexLabel);
             templateIDs.push(barrageToken.get("id"));
             barrageToken.set("name","Template " + (i+1));
-            let template = new Unit(barrageToken.get("id"));
+            new Unit(barrageToken.get("id"));
         }
 
         state.EA.currentBarrage = {
@@ -2132,6 +2153,7 @@ log(shooter.name)
 
 
     const GroupLOS = (msg) => {
+//redo this
         let startTime = Date.now();
 
         let Tag = msg.content.split(";");
@@ -2153,7 +2175,7 @@ log(shooter.name)
 
         let keys = Object.keys(info.shooterInfo);
         if (keys.length === 0) {
-            outputCard.body.push("No LOS or out of Range");
+            outputCard.body.push("No LOS");
         } else {
             let res = "Target Unit not in Cover and not Obscured";
             let colour = "#00ff00";
@@ -2353,9 +2375,6 @@ log(shooter.name)
 
     const FormationLOS = (shooterFormation,targetFormation) => {
 
-        let shooterLeader = Units[shooterFormation.leaderID];
-        let blastMarkers = parseInt(shooterLeader.token.get("bar3_value"));
-
         let shooterCentroid = shooterFormation.Centroid();
         let targetCentroid = targetFormation.Centroid();
 
@@ -2370,7 +2389,6 @@ log(shooter.name)
         )
 
         let info = {
-            obscured: false,
             cover: false,
             shooterInfo: {},
         }
@@ -2380,7 +2398,10 @@ log(shooter.name)
             if (!shooter) {
                 log("Shooter ID: " + shooterFormation.unitIDs[i])
             }
-            let targetIDArray = [];
+            let info = {
+                closest: 1000,
+                targetInfo: [],
+            }
 
             for (let j=0;j<targetFormation.unitIDs.length;j++) {
                 let target = Units[targetFormation.unitIDs[j]];
@@ -2388,34 +2409,30 @@ log(shooter.name)
                     log("Target ID" + targetFormation.unitIDs[j])
                 }
                 let losResult = LOS(shooter,target);
-
-//indirect
-                if (losResult.los === false || losResult.distance > shooter.maxRange) {
+                let cover = false;
+                if (losResult.los === false) {
                     continue;
                 }
-//blast markers suppress units with range and los, back to front which is how shooters are sorted
-                if (blastMarkers > 0) {
-                    blastMarkers--;
-                    continue;
-                }
-                if (losResult.obscured) {
-                    info.obscured = true;
-                }
-                if (losResult.cover) {
+                if (losResult.obscured || losResult.cover) {
                     info.cover = true;
+                    cover = true;
                 }
+                info.closest = Math.min(info.closest, losResult.distance)
 
-                targetIDArray.push({
+                info.targetInfo.push({
                     id: target.id,
                     range: losResult.distance,
-                    obscured: losResult.obscured,
-                    cover: losResult.cover,
+                    arcs: losResult.arcs,
+                    cover: cover,
                 })
             }
             if (targetIDArray.length > 0) {
-                info.shooterInfo[shooter.id] = targetIDArray;
+                info.shooterInfo[shooter.id] = info;
             }
         }
+
+        //returns array of targets in LOS of shooter
+        //will need to determine if in arc, range of a weapon
 
         return info;
     }
@@ -3350,17 +3367,216 @@ const DirectFire = (msg) => {
     let Tag = msg.content.split(";");
     let shooterID = Tag[1];
     let targetID = Tag[2];
+    let priority = Tag[3]; //All, Armour or Infantry
+    let shooterIgnoreCover = Tag[4] === "Yes" ? true:false;
+
     //if target is in open and other units in cover will ignore those in cover
 
     let shooter = Units[shooterID];
     let target = Units[targetID];
 
+    let targetIsFlier = false;
+////
+
+
     let shooterFormation = Formations[shooter.formationID];
     let targetFormation = Formations[target.formationID];
+    _.each(targetFormation.unitIDs, unitID => {
+        Units[unitID].hits = [];
+    })
 
-    let formationLOS = FormationLOS(shooterFormation,targetFormation);
+    let shooterInfo = FormationLOS(shooterFormation,targetFormation);
+    //array keyed by shooterID, of all targets in LOS of that shooter, with info in range, arcs, cover
+    //also FormationLOS has sorted the formations
 
-    log(formationLOS)
+    log(shooterInfo)
+
+    SetupCard(shooterFormation.name,"Direct Fire",shooterFormation.faction);
+
+
+    let shooterLeader = Units[shooterFormation.leaderID];
+    let shooterBM = parseInt(shooterLeader.token.get("bar3_value"));
+
+    let initialBM = false;
+    for (let i=0;i<shooterFormation.unitIDs;i++) {
+        let shooter = shooterFormation[unitIDs[i]];
+        let targetInfo = shooterInfo.targetInfo[shooter.id];
+        if (targetInfo.length === 0) {continue}; //no targets in LOS
+        if (shooterInfo.closest > shooter.maxRange) {continue}; //no targets in Range of any weapon
+        if (shooterBM > 0) {
+            shooterBM--;
+            continue; //suppressed
+        }
+
+        for (let w=0;w<shooter.weapons.length;w++) {
+            let weapon = shooter.weapons[w];
+            let shots = weapon.number; //# of weapons firing, multiplies shots
+            //range - skip if FF or CC, although FF at <=6 can place initial BM
+            if (isNaN(weapon.range)) {
+                if (weapon.range === "FF" && info.closest <= 6) {
+                    initialBM = true;
+                }
+                continue;
+            }
+            //dissect weapon firepower, based on preference also
+            //find closest target that fits FP with priority taken into account 
+
+            let fp = weapon.fp;
+            if (fp.includes("BP")) {continue};
+            //first see if has a 2x or similar before firepower
+            if (fp.includes("x")) {
+                fp = fp.split("x");
+                let num = parseInt(fp[0]);
+                shots = shots * num;
+                fp = fp[1];
+            }            
+
+            if (priority !== "All") {
+                if (priority === "Infantry" && fp.includes("/")) {
+                    fp = fp.split("/");
+                    fp = fp.find(e => e.includes("AP"));
+                }
+                if (priority === "Armour" && fp.includes("/")) {
+                    fp = fp.split("/");
+                    fp = fp.find(e => e.includes("AT"));
+                }
+            }
+
+            //find targets that weapon has FP, arc, range to
+            //and place into a sub array
+            let miniList = []; 
+            for (let t=0;t<targetInfo.length;t++) {
+                let target = Units[targetInfo.id];
+                if (targetInfo.range > weapon.range) {continue};
+                if (targetInfo.cover && shooterIgnoreCover) {continue};
+                if (findCommonElement(targetInfo.arcs,weapon.arcs) === false) {continue};
+                if (target.type === "Infantry" && fp.includes("AP") === false && fp.includes("MW") === false) {
+                    continue;
+                }
+                if ((target.type.includes("Vehicle") || target.type === "War Engine") && fp.includes("AT") === false && fp.includes("MW") === false) {
+                    continue;
+                }
+//fliers // aa also here
+
+
+                miniList.push(target.id);
+            }
+
+            if (miniList.length === 0) {
+                outputCard.body.push(shooter.name + " has no Targets with " + weapon.name);
+                continue;
+            }
+
+            //sorted on basis of # of hits and then distance
+            miniList.sort((a,b) => {
+                Units[a].hits.length - Units[b].hits.length || Units[a].Distance(shooter) - Units[b].Distance(shooter);
+            })
+
+            let refTarget = Units[miniList[0]];
+            let needed = 7;
+            if (fp.includes("MW")) {
+                needed = parseInt(fp.replace(/[^\d]/g,""));
+            } else {
+                if (refTarget.type === "Infantry") {
+                    fp = fp.split("/").find(e => e.includes("AP"));
+                    needed = parseInt(fp.replace(/[^\d]/g,""));
+                } else if (refTarget.type === "War Engine" || refTarget.type.includes("Armoured") || refTarget.type.includes("Super")) {
+                    fp = fp.split("/").find(e => e.includes("AT"));
+                    needed = parseInt(fp.replace(/[^\d]/g,""));
+                } else if (refTarget.type === "Light Vehicle") {
+                    fp = fp.split("/");
+                    for (let f=0;f<fp.length;f++) {
+                        let fpBit = fp[f];
+                        if (fpBit.includes("AT") || fpBit.includes("AP")) {
+                            needed = Math.min(needed,parseInt(fpBit.replace(/[^\d]/g,"")))
+                        }
+                    }
+                } else if (refTarget.type === "Aircraft") {
+                    //fix
+
+
+                }
+            }
+
+            let tip = "<br>Base: " + needed + "+";
+            if (shooterIgnoreCover === false && info.cover && weapon.traits.includes("Ignore Cover") === false) {
+                tip += "<br>Cover -1";
+                needed++;
+            }
+            if (shooterFormation.action.includes("Double") || shooterFormation.action.includes("Marshal")) {
+                tip += "<br>" + shooterFormation.action + " -1";
+                needed++;
+            }
+            if (shooterFormation.action.includes("Sustained")) {
+                tip += "<br>" + shooterFormation.action + " +1";
+                needed--;
+            }
+
+            let hits = 0;
+            let hitRolls = [];
+            for (let s=0;s<shots;s++) {
+                let hitRoll = randomInteger(6);
+                let hitRoll2 = randomInteger(6);
+                if (hitRoll >= needed && hitRoll !== 1) {
+                    hits++;
+                }
+                if (needed > 6 && hitRoll === 6) {
+                    if (needed === 7 && hitRoll2 > 3) {
+                        hits++;
+                        hitRoll = "6/" + hitRoll2;
+                    }
+                    if (needed === 8 && hitRoll2 > 4) {
+                        hit++;
+                        hitRoll = "6/" + hitRoll2;
+                    }
+                    if (needed === 9 && hitRoll2 === 6) {
+                        hit++;
+                        hitRoll = "6/6";
+                    }
+                } 
+                hitRolls.push(hitRoll);
+            }
+            let s = hits === 1 ? "":"s";
+            hitRolls.sort((a,b) => b-a);
+            tip = "Rolls: " + hitRolls.toString() + tip;
+            if (hits === 0) {
+                tip = '[No](#" class="showtip" title="' + tip + ')';
+            } else {
+                tip = '[' + hits + '](#" class="showtip" title="' + tip + ')';
+            }
+            outputCard.body.push(shooter.name + ": " + tip + " hit" + s + " with " + weapon.name);
+
+            //apply hits to miniList
+            let m = 0;
+            for (let h=0;h<hits;h++) {
+                miniList[m].hits.push(weapon);
+                m++;
+                if (m > miniList.length) {m = 0};
+            }
+
+
+
+
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    }
+
+
+
 
     
 
