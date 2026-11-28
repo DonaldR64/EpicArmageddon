@@ -3409,7 +3409,7 @@ const DirectFire = (msg) => {
         }
 
         for (let w=0;w<shooter.weapons.length;w++) {
-            let weapon = shooter.weapons[w];
+            let weapon = DeepCopy(shooter.weapons[w]);
             let shots = weapon.number; //# of weapons firing, multiplies shots
             //range - skip if FF or CC, although FF at <=6 can place initial BM
             if (isNaN(weapon.range)) {
@@ -3476,6 +3476,7 @@ const DirectFire = (msg) => {
             let needed = 7;
             if (fp.includes("MW")) {
                 needed = parseInt(fp.replace(/[^\d]/g,""));
+                weapon.targetList = miniList; //used to possibly transfer MW Hits
             } else {
                 if (refTarget.type === "Infantry") {
                     fp = fp.split("/").find(e => e.includes("AP"));
@@ -3575,6 +3576,9 @@ const DirectFire = (msg) => {
 
     }
 
+    outputCard.body.push("[hr]");
+
+    //damage part
 
 
 
@@ -3590,7 +3594,7 @@ const DirectFire = (msg) => {
 
 
 
-
+    PrintCard();
 
 }
 
