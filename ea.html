@@ -167,7 +167,7 @@
         <input type="hidden" name="attr_faction"/>
           <section class="header f-center">
             <h1><span name="attr_displayname"></span></h1>
-            <h3><span name="attr_faction"></span> <span name="attr_type"></span></h3>
+            <h3><span name="attr_faction"></span> <span name="attr_type"></span> <span name="attr_typeextra"></span></h3>
           </section>
 
           <section class="common f-center">
@@ -299,8 +299,10 @@
             let name = values.character_name;
             name = name.split("//")[0].trim();
             let char = values.character;
+log(char)
+            let extraBit = "";
             if (char === "1") {
-                name + " w/ Character";
+                extraBit = " w/ Character";
             }
 
 
@@ -340,6 +342,7 @@
                 "wpn5colour": w5c,
                 "wpn6colour": w6c,
                 "special0": special,
+                "typeextra": extraBit,
 
             });
         });    
