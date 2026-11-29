@@ -3478,9 +3478,9 @@ log(fp)
                 } else if (Units[a].Distance(shooter) > Units[b].Distance(shooter)) {
                     return 1;
                 } else if (Units[a].character === true && Units[b].character === false) {
-                    return -1;
-                } else if (Units[a].character === false && Units[b].character === true) {
                     return 1;
+                } else if (Units[a].character === false && Units[b].character === true) {
+                    return -1;
                 }
                 return 0;
             })
