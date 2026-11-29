@@ -815,16 +815,15 @@ const EA = (() => {
 
                     which += "]";
 
-                    let s = save > 6 ? "No Save":save + "+";
-                    let saveTip = s + which 
-
                     let saveRoll = randomInteger(6);
                     let hitTip;
                     let failedSave = false;
+                    let saveTip = (save > 6) ? "No Save" + which:saveRoll + " vs. " + save + "+" + which;
 
                     if (saveRoll < save) {
                         blastMarkers++;
-                        hitTip = hit + ": Failed = " + saveRoll + " vs. " + saveTip;
+
+                        hitTip = hit + ": Failed = " + saveTip;
                         failedSave = true;
 
                         if (this.special.includes("Reinforced Armour") && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false && weapon.traits.includes("Lance") === false) {
