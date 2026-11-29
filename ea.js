@@ -768,7 +768,9 @@ const EA = (() => {
                     save++;
                     if (save > 6) {
                         if (which.includes("CF")) {
-                            which = " (CF/Sniper"
+                            which = " (CF/Sniper";
+                        } else {
+                            which = " (Sniper";
                         }
                     } else {
                         which += "/Sniper";
