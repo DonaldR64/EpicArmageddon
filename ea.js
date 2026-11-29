@@ -767,34 +767,34 @@ const EA = (() => {
 
                 if (weaponDamage > 0) {
                     let save = armourSave;
-                    let which = " (Armour";
+                    let which = " [Armour";
                     if (weapon.fp.includes("MW") && this.special.includes("Reinforced Armour") === false) {
                         save = 7;
                         which += "/MW";
                     }
                     if (weapon.traits.includes("TK")) {
                         save = 7;
-                        which = " (TK";
+                        which = " [TK";
                     }
 
 
 
                     if (coverSave < 7 && coverSave < armourSave && weapon.traits.includes("Ignore Cover") === false && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false) {
                         save = Math.min(save,coverSave);
-                        which = " (Cover";
+                        which = " [Cover";
                     }
 
-                    if (this.traits.includes("Holofield")) {
+                    if (this.special.includes("Holofield")) {
                         saveRoll = randomInteger(6);
                         armourSave = save;
                         let save = 3;
-                        which = " (Holofield";
+                        which = " [Holofield";
                     }
 
                     if (save < 7 && crossfire && this.special.includes("Thick Rear Armour") === false) {
                         save++;
                         if (save > 6) {
-                            which = " (CF"
+                            which = " [CF"
                         } else {
                             which += "/CF";
                         }
@@ -803,9 +803,9 @@ const EA = (() => {
                         save++;
                         if (save > 6) {
                             if (which.includes("CF")) {
-                                which = " (CF/Sniper";
+                                which = " [CF/Sniper";
                             } else {
-                                which = " (Sniper";
+                                which = " [Sniper";
                             }
                         } else {
                             which += "/Sniper";
@@ -813,9 +813,9 @@ const EA = (() => {
                     }
 
 
-                    which += ")";
+                    which += "]";
 
-                    let s = save > 6 ? "N/A":save + "+";
+                    let s = save > 6 ? "No Save":save + "+";
                     let saveTip = s + which 
 
                     let saveRoll = randomInteger(6);
@@ -829,7 +829,7 @@ const EA = (() => {
 
                         if (this.special.includes("Reinforced Armour") && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false && weapon.traits.includes("Lance") === false) {
                             let saveRoll2 = randomInteger(6);
-                            if (this.traits.includes("Holofield")) {
+                            if (this.special.includes("Holofield")) {
                                 save = armourSave;
                             }
                             if (saveRoll2 > save) {
