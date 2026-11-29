@@ -84,7 +84,10 @@ const EA = (() => {
 
 
     const SM = {
-        redflag: "status_Red_Flag::5610550",
+        reactor: "status_red", //temp,
+
+
+
 
     }; 
 
@@ -719,6 +722,7 @@ const EA = (() => {
 
             let hp = parseInt(this.token.get("bar1_value")) || 1;
             let damageDone = 0;
+            let blastMarkers = 0;
             let shields = parseInt(this.token.get("bar2_value")) || 0;
 
             let armourSave = this.armour;
@@ -738,147 +742,203 @@ const EA = (() => {
             if (this.type === "Infantry" && (this.token.get("aura1_color") === "#9900ff" || this.token.get("aura1_color") === "#ff00ff")) {
                 coverSave = Math.min(coverSave,5);
             }
-
+            let criticals = [];
 
             let hitTips = "";
+            let hit = 0;
 
-            for (let i=0;i<this.hits;i++) {
-                let weapon = this.hits[i];
+            let weapon = this.hits.shift();
+            if (weapon && hp > 0) {
+                hit++;
                 let weaponDamage = 1;
 
-                if (this.traits.includes("Holofield")) {
-                    let holoSave = randomInteger(6);
-                    
-                    //3+
-
-
-
-
-
-                }
-
-
-                if (weapon.traits.includes("TK")) {
+                if (weapon.traits.includes("TK") && (this.type === "War Engine" || this.type === "Super-Heavy Vehicle")) {
                     let tk = weapon.traits.split(",").find(e => e.includes("TK"));
                     weaponDamage = tk.replace(/[^\d]/g,"") || 1;
                 }
 
-
-
-                let save = armourSave;
-                let which = " (Armour";
-                if (weapon.fp.includes("MW") && this.special.includes("Reinforced Armour") === false) {
-                    save = 7;
-                    which += "/MW";
-                }
-                if (weapon.traits.includes("TK")) {
-                    save = 7;
-                    which = " (TK";
+                if (shields > 0) {
+                    let stopped = Math.min(weaponDamage,shields);
+                    weaponDamage -= stopped;
+                    let ss = (stopped === 1) ? "":"s";
+                    hitTips += hit + ": " + stopped + " Shield" + ss + " Down" + "<br>";
+                    shields -= stopped;
                 }
 
-
-
-                if (coverSave < 7 && coverSave < armourSave && weapon.traits.includes("Ignore Cover") === false && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false) {
-                    save = Math.min(save,coverSave);
-                    which = " (Cover";
-                }
-
-                if (save < 7 && crossfire && this.special.includes("Thick Rear Armour") === false) {
-                    save++;
-                    if (save > 6) {
-                        which = " (CF"
-                    } else {
-                        which += "/CF";
+                if (weaponDamage > 0) {
+                    let save = armourSave;
+                    let which = " (Armour";
+                    if (weapon.fp.includes("MW") && this.special.includes("Reinforced Armour") === false) {
+                        save = 7;
+                        which += "/MW";
                     }
-                }
-                if (weapon.traits.includes("Sniper") && save < 7) {
-                    save++;
-                    if (save > 6) {
-                        if (which.includes("CF")) {
-                            which = " (CF/Sniper";
+                    if (weapon.traits.includes("TK")) {
+                        save = 7;
+                        which = " (TK";
+                    }
+
+
+
+                    if (coverSave < 7 && coverSave < armourSave && weapon.traits.includes("Ignore Cover") === false && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false) {
+                        save = Math.min(save,coverSave);
+                        which = " (Cover";
+                    }
+
+                    if (this.traits.includes("Holofield")) {
+                        saveRoll = randomInteger(6);
+                        armourSave = save;
+                        let save = 3;
+                        which = " (Holofield";
+                    }
+
+                    if (save < 7 && crossfire && this.special.includes("Thick Rear Armour") === false) {
+                        save++;
+                        if (save > 6) {
+                            which = " (CF"
                         } else {
-                            which = " (Sniper";
+                            which += "/CF";
                         }
+                    }
+                    if (weapon.traits.includes("Sniper") && save < 7) {
+                        save++;
+                        if (save > 6) {
+                            if (which.includes("CF")) {
+                                which = " (CF/Sniper";
+                            } else {
+                                which = " (Sniper";
+                            }
+                        } else {
+                            which += "/Sniper";
+                        }
+                    }
+
+
+                    which += ")";
+
+                    let s = save > 6 ? "N/A":save + "+";
+                    let saveTip = s + which 
+
+                    let saveRoll = randomInteger(6);
+                    let hitTip;
+                    let failedSave = false;
+
+                    if (saveRoll < save) {
+                        blastMarkers++;
+                        hitTip = hit + ": Failed = " + saveRoll + " vs. " + saveTip;
+                        failedSave = true;
+
+                        if (this.special.includes("Reinforced Armour") && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false && weapon.traits.includes("Lance") === false) {
+                            let saveRoll2 = randomInteger(6);
+                            if (this.traits.includes("Holofield")) {
+                                save = armourSave;
+                            }
+                            if (saveRoll2 > save) {
+                                failedSave = false;
+                            }
+                            hitTip += "<br>Reinforced: " + saveRoll2 + " vs. " + save + "+";
+                        }
+
+                        if (failedSave === true && this.special.find(e => e.includes("Invulnerable"))) {
+                            let inRoll = randomInteger(6);
+                            hitTip += "<br>Invulnerable: " + inRoll + " vs. 6";
+                            if (inRoll === 6) {
+                                failedSave = false;
+                            }
+                        }
+
+
                     } else {
-                        which += "/Sniper";
-                    }
-                }
-
-
-                which += ")";
-
-                let s = save > 6 ? "N/A":save + "+";
-                let saveTip = s + which 
-
-                let saveRoll = randomInteger(6);
-                let hitTip;
-                let failedSave = false;
-
-                if (saveRoll < save) {
-                    hitTip = (i+1) + ": Failed = " + saveRoll + " vs. " + saveTip;
-                    failedSave = true;
-
-                    if (this.special.includes("Reinforced Armour") && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false) {
-                        let saveRoll2 = randomInteger(6);
-                        if (saveRoll2 > save) {
-                            failedSave = false;
-                        }
-                        hitTip += "<br>Reinforced: " + saveRoll2 + " vs. " + save + "+";
-                    }
-
-                    if (failedSave === true && this.special.find(e => e.includes("Invulnerable"))) {
-                        let inRoll = randomInteger(6);
-                        hitTip += "<br>Invulnerable: " + inRoll + " vs. 6";
-                        if (inRoll === 6) {
-                            failedSave = false;
+                        hitTip = hit + ": Saved = " + saveRoll + " vs. " + saveTip;
+                        if (weapon.traits.includes("Disrupt") && which.includes("Holofield") === false) {
+                            blastMarkers++;
                         }
                     }
 
 
-                } else {
-                    hitTip = (i+1) + ": Saved = " + saveRoll + " vs. " + saveTip;
-                }
+                    hitTips += hitTip + "<br>";
 
-
-                hitTips += hitTip + "<br>";
-
-                if (failedSave) {
-                    if (hp > 1 && weapon.traits.includes("TK")) {
-                        let tk = weapon.traits.split(",").find(e => e.includes("TK"));
-                        tk = tk.replace(/[^\d]/g,"") || 1;
-
-
-                    } else {
-                        damageDone++;
-                        hp--;
+                    if (failedSave) {
+                        damageDone += weaponDamage;
+                        hp -= weaponDamage;
+                        if (this.type === "Super-Heavy Vehicle") {
+                            if (randomInteger(6) === 6) {
+                                if (hp > 0) {
+                                    hp = 0;
+                                    blastMarkers++;
+                                }
+                                criticals.push("Destroyed");
+                            }
+                        }
+                        if (this.type === "War Engine") {
+                            if (randomInteger(6) === 6) {
+                                criticals.push(this.critical);
+                                if (this.critical.includes("Destroyed")) {
+                                    if (hp > 0) {
+                                        hp = 0;
+                                        blastMarkers++;
+                                    }
+                                }
+                                if (this.critical.includes("Plasma Reactor Breach")) {
+                                    this.token.set(SM.reactor,true);
+                                }
+                                if (this.critical.includes("Damage")) {
+                                    hp--;
+                                    blastMarkers++;
+                                }
+                            }
+                        }
                     }
-                    if (hp < 0) {
-                        break;
-                    }
                 }
+            } //end hits or hp === 0
 
-
-
+            //check for unused macro hits
+            if (hp < 0 && this.type !== "War Engine" && this.type !== "Super-Heavy Vehicle" && this.hits.length > 0) {
+                _.each(this.hits, hit => {
+                    if (hit.fp.includes("MW")) {
+                        let targetList = hit.targetList;
+                        for (let i=0;i<targetList.length;i++) {
+                            let unit2 = Units[targetList[i]];
+                            if (unit2.hits[0] !== "Resolved") {
+                                unit2.hits.push(hit);
+                                break;
+                            }
+                        }
+                    }
+                });
             }
 
-            if (hp < 0) {
-                //check for macro hits
+            this.hits = ["Resolved"];
 
-
-
-
+            let result = {
+                finalStatus: "",
+                criticals: [],
+                blastMarkers: blastMarkers,
+                casualty: (hp <= 0) ? true:false,
             }
 
+            if (criticals.length > 0) {
+                let cs = criticals.length === 1 ? "":"s";
+                hitTips += "Critical Hit" + cs + ": " + criticals.toString();
+                if (criticals.includes("Explosion")) {
+                    let crit = {type: "Explosion", hexLabel: this.hexLabel};
+                    result.criticals.push(crit);
+                }
+            }
 
+            let text = (hp <= 0) ? " is Destroyed":(damageDone > 0) ? " is Damaged":" Survives";
+            
+            result.finalStatus = '[' + text + '](#" class="showtip" title="' + hitTips + ')';
+            
+            if (hp <= 0) {
+                this.Destroyed();
+            }
 
-
-
-
-
-
+            return result;
         }
 
+        Destroyed() {
 
+        }
 
 
 
@@ -3784,21 +3844,25 @@ log(weapon)
     //damage part, should be applied to closest target first
 
 
+    let totalBlastMarkers = (initialBM) ? 1:0;
+    let finalCriticals = [];
+    let casualties = 0;
+
     for (let i=0;i<targetFormation.unitIDs.length;i++) {
         let unit = Units[targetFormation.unitIDs[i]];
         if (unit.hits.length === 0) {continue};
         let result = unit.Damage(crossfire);
-
-
-
-        outputCard.body.push(unit.name + ": ")
+        totalBlastMarkers += result.blastMarkers;
+        finalCriticals.push(...result.criticals);
+        outputCard.body.push(unit.name + ": " + result.finalStatus);
+        if (result.casualty) {casualties++};
     }
 
-    //apply BMs, initialBM and any for damage, taking into account crossfire
-    //disrupt apply BM for each hit, but no extra for damage
+    if (crossfire && casualties > 0) {
+        totalBlastMarkers++;
+    }
 
-
-
+    //apply BM, check formation status, summarize
 
 
 
