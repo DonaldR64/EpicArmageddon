@@ -524,7 +524,7 @@ const EA = (() => {
             this.player = Player(this.faction);
 
             this.type = attributes.type;
-
+            this.character = attributes.character === "1" ? true:false;
         
             this.speed = parseInt(attributes.speed);
             this.armour = parseInt(attributes.armour) || 7;
@@ -2398,7 +2398,7 @@ log(shooter.name)
             if (!shooter) {
                 log("Shooter ID: " + shooterFormation.unitIDs[i])
             }
-            let info = {
+            let shooterInfo = {
                 closest: 1000,
                 targetInfo: [],
             }
@@ -2417,17 +2417,17 @@ log(shooter.name)
                     info.cover = true;
                     cover = true;
                 }
-                info.closest = Math.min(info.closest, losResult.distance)
+                shooterInfo.closest = Math.min(shooterInfo.closest, losResult.distance)
 
-                info.targetInfo.push({
+                shooterInfo.targetInfo.push({
                     id: target.id,
                     range: losResult.distance,
                     arcs: losResult.arcs,
                     cover: cover,
                 })
             }
-            if (targetIDArray.length > 0) {
-                info.shooterInfo[shooter.id] = info;
+            if (shooterInfo.targetInfo.length > 0) {
+                info.shooterInfo[shooter.id] = shooterInfo;
             }
         }
 
@@ -3375,21 +3375,15 @@ const DirectFire = (msg) => {
     let shooter = Units[shooterID];
     let target = Units[targetID];
 
-    let targetIsFlier = false;
-////
-
-
     let shooterFormation = Formations[shooter.formationID];
     let targetFormation = Formations[target.formationID];
     _.each(targetFormation.unitIDs, unitID => {
         Units[unitID].hits = [];
     })
 
-    let shooterInfo = FormationLOS(shooterFormation,targetFormation);
+    let info = FormationLOS(shooterFormation,targetFormation);
     //array keyed by shooterID, of all targets in LOS of that shooter, with info in range, arcs, cover
     //also FormationLOS has sorted the formations
-
-    log(shooterInfo)
 
     SetupCard(shooterFormation.name,"Direct Fire",shooterFormation.faction);
 
@@ -3398,11 +3392,13 @@ const DirectFire = (msg) => {
     let shooterBM = parseInt(shooterLeader.token.get("bar3_value"));
 
     let initialBM = false;
-    for (let i=0;i<shooterFormation.unitIDs;i++) {
-        let shooter = shooterFormation[unitIDs[i]];
-        let targetInfo = shooterInfo.targetInfo[shooter.id];
+    for (let i=0;i<shooterFormation.unitIDs.length;i++) {
+        let shooter = Units[shooterFormation.unitIDs[i]];
+        let targetInfo = info.shooterInfo[shooter.id].targetInfo;
+log(shooter.name)
+log(targetInfo)
         if (targetInfo.length === 0) {continue}; //no targets in LOS
-        if (shooterInfo.closest > shooter.maxRange) {continue}; //no targets in Range of any weapon
+        if (info.shooterInfo[shooter.id].closest > shooter.maxRange) {continue}; //no targets in Range of any weapon
         if (shooterBM > 0) {
             shooterBM--;
             continue; //suppressed
@@ -3410,10 +3406,11 @@ const DirectFire = (msg) => {
 
         for (let w=0;w<shooter.weapons.length;w++) {
             let weapon = DeepCopy(shooter.weapons[w]);
+log(weapon)
             let shots = weapon.number; //# of weapons firing, multiplies shots
             //range - skip if FF or CC, although FF at <=6 can place initial BM
             if (isNaN(weapon.range)) {
-                if (weapon.range === "FF" && info.closest <= 6) {
+                if (weapon.range === "FF" && info.shooterInfo[shooter.id].closest <= 6) {
                     initialBM = true;
                 }
                 continue;
@@ -3441,15 +3438,18 @@ const DirectFire = (msg) => {
                     fp = fp.find(e => e.includes("AT"));
                 }
             }
-
+log(fp)
             //find targets that weapon has FP, arc, range to
             //and place into a sub array
             let miniList = []; 
             for (let t=0;t<targetInfo.length;t++) {
-                let target = Units[targetInfo.id];
-                if (targetInfo.range > weapon.range) {continue};
-                if (targetInfo.cover && shooterIgnoreCover) {continue};
-                if (findCommonElement(targetInfo.arcs,weapon.arcs) === false) {continue};
+                let item = targetInfo[t];
+                let target = Units[item.id];
+                if (item.id.range > weapon.range) {continue};
+                if (item.id.cover && shooterIgnoreCover) {continue};
+                if (weapon.arcs.length > 0 && findCommonElements(item.arcs,weapon.arcs) === false) {
+                    continue;
+                }
                 if (target.type === "Infantry" && fp.includes("AP") === false && fp.includes("MW") === false) {
                     continue;
                 }
@@ -3469,7 +3469,20 @@ const DirectFire = (msg) => {
 
             //sorted on basis of # of hits and then distance
             miniList.sort((a,b) => {
-                Units[a].hits.length - Units[b].hits.length || Units[a].Distance(shooter) - Units[b].Distance(shooter);
+                if (Units[a].hits.length < Units[b].hits.length) {
+                    return -1;
+                } else if (Units[a].hits.length > Units[b].hits.length) {
+                    return 1;
+                } else if (Units[a].Distance(shooter) < Units[b].Distance(shooter)) {
+                    return -1;
+                } else if (Units[a].Distance(shooter) > Units[b].Distance(shooter)) {
+                    return 1;
+                } else if (Units[a].character === true && Units[b].character === false) {
+                    return -1;
+                } else if (Units[a].character === false && Units[b].character === true) {
+                    return 1;
+                }
+                return 0;
             })
 
             let refTarget = Units[miniList[0]];
@@ -3539,7 +3552,7 @@ const DirectFire = (msg) => {
             }
             let s = hits === 1 ? "":"s";
             hitRolls.sort((a,b) => b-a);
-            tip = "Rolls: " + hitRolls.toString() + tip;
+            tip = "Rolls: " + hitRolls.toString() + " vs. " + needed + "+" + tip;
             if (hits === 0) {
                 tip = '[No](#" class="showtip" title="' + tip + ')';
             } else {
@@ -3550,7 +3563,7 @@ const DirectFire = (msg) => {
             //apply hits to miniList
             let m = 0;
             for (let h=0;h<hits;h++) {
-                miniList[m].hits.push(weapon);
+                Units[miniList[m]].hits.push(weapon);
                 m++;
                 if (m > miniList.length) {m = 0};
             }
@@ -3582,7 +3595,10 @@ const DirectFire = (msg) => {
 
 
 
-    
+    _.each(targetFormation.unitIDs,unitID => {
+        let unit = Units[unitID];
+        outputCard.body.push(unit.name + ": " + unit.hits.length + " hit")
+    })
 
 
 
