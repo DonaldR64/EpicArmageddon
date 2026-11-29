@@ -711,7 +711,128 @@ const EA = (() => {
 
 //note for shields - as shield strength diminishes, reduce opacity of aura
 
-        Damage(weapon) {
+        Damage(crossfire) {
+            //use unit.hits to see what weapon has hit, each entry being a hit to resolve
+            //armour, terrain
+            //if macro weapons left, need to apply to others in list
+            //pass back a tip with save rolls/info and final result
+
+            let hp = parseInt(this.token.get("bar1_value")) || 1;
+            let damage = 0;
+            let shields = parseInt(this.token.get("bar2_value")) || 0;
+            let armourSave = this.armour;
+            let hex = HexMap[this.hexLabel];
+            let coverSave = false;
+            if (this.type === 'Infantry') {
+                coverSave = hex.cover["Infantry"];
+            }
+            if (this.type.includes("Vehicle")) {
+                coverSave = hex.cover["Vehicle"];
+            }
+            if (coverSave === false) {
+                coverSave = 7;
+            } else {
+                coverSave = parseInt(coverSave);
+            }
+            if (this.type === "Infantry" && (this.token.get("aura1_color") === "#9900ff" || this.token.get("aura1_color") === "#ff00ff")) {
+                coverSave = Math.min(coverSave,5);
+            }
+
+
+            let hitTips = "";
+
+            for (let i=0;i<this.hits;i++) {
+                let weapon = this.hits[i];
+                let save = armourSave;
+                let which = " (Armour";
+                if (weapon.fp.includes("MW") && this.special.includes("Reinforced Armour") === false) {
+                    save = 7;
+                    which += "/MW";
+                }
+
+
+                if (coverSave < 7 && coverSave < armourSave && weapon.traits.includes("Ignore Cover") === false && weapon.fp.includes("MW") === false) {
+                    save = Math.min(save,coverSave);
+                    which = " (Cover";
+                }
+
+                if (crossfire) {
+                    save++;
+                    if (save > 6) {
+                        which = " (CF"
+                    } else {
+                        which += "/CF";
+                    }
+                }
+                if (weapon.traits.includes("Sniper")) {
+                    save++;
+                    if (save > 6) {
+                        if (which.includes("CF")) {
+                            which = " (CF/Sniper"
+                        }
+                    } else {
+                        which += "/Sniper";
+                    }
+                }
+
+
+
+                which += ")";
+
+                let s = save > 6 ? "N/A":save + "+";
+                let saveTip = s + which 
+
+                let saveRoll = randomInteger(6);
+                let hitTip;
+                let failedSave = false;
+
+                if (saveRoll < save) {
+                    hitTip = (i+1) + ": Failed = " + saveRoll + " vs. " + saveTip;
+                    failedSave = true;
+
+                    if (this.special.includes("Reinforced Armour") && weapon.fp.includes("MW") === false) {
+                        let saveRoll2 = randomInteger(6);
+                        if (saveRoll2 > save) {
+                            failedSave = false;
+                        }
+                        hitTip += "<br>Reinforced: " + saveRoll2 + " vs. " + save + "+";
+                    }
+
+                    if (failedSave === true && this.special.find(e => e.includes("Invulnerable"))) {
+                        let inRoll = randomInteger(6);
+                        hitTip += "<br>Invulnerable: " + inRoll + " vs. 6";
+                        if (inRoll === 6) {
+                            failedSave = false;
+                        }
+                    }
+
+
+                } else {
+                    hitTip = (i+1) + ": Saved = " + saveRoll + " vs. " + saveTip;
+                }
+
+
+                hitTips += hitTip + "<br>";
+
+                if (failedSave) {
+                    damage++;
+                    hp--;
+                    if (hp < 0) {
+                        break;
+                    }
+                }
+
+
+
+            }
+
+            if (hp < 0) {
+                //check for macro hits
+
+
+
+
+            }
 
 
 
@@ -2226,7 +2347,7 @@ log(shooter.name)
 
         }
 
-        let overwatch = (target.type === "Infantry" && Formations[target.formationID].action === "Overwatch") ? true:false;
+        let overwatch = (target.type === "Infantry" && (target.token.get("aura1_color") === "#9900ff" || target.token.get("aura1_color") === "#ff00ff")) ? true:false;
 
 
 
@@ -2902,8 +3023,6 @@ const FireBarrage = () => {
         crossfire = Crossfire(artFormation.id,targetFormation.id);
     }
 
-log("Indirect: " + indirect)
-log("Crossfire: " + crossfire)
 
     for (let i=0;i<targetUnits.length;i++) {
         let unit = targetUnits[i];
@@ -2961,12 +3080,15 @@ log("Crossfire: " + crossfire)
             outputCard.body.push(unit.name + ": " + tip);
         } else {
             tip = '[Hit](#" class="showtip" title="' + tip + ')';
-            //Damage - get result back as either Saved or Destroyed or Damaged
-            //go = tip + ": " + damageresult as its own tip
-            let status = unit.Damage(artWeapon);
-            outputCard.body.push(unit.name + ": Hit"); ///temp
+            unit.hits = [artWeapon];
+            let result = unit.Damage(crossfire);
 
+
+            outputCard.body.push(unit.name + ": " + tip + " and " );
         }
+
+
+
 
 
 
@@ -3389,6 +3511,7 @@ const DirectFire = (msg) => {
     _.each(targetFormation.unitIDs, unitID => {
         Units[unitID].hits = [];
     })
+    let crossfire = Crossfire(shooterFormation.id,targetFormation.id);
 
     let info = FormationLOS(shooterFormation,targetFormation);
     //array keyed by shooterID, of all targets in LOS of that shooter, with info in range, arcs, cover
@@ -3572,11 +3695,11 @@ log(weapon)
                         hitRoll = "6/" + hitRoll2;
                     }
                     if (needed === 8 && hitRoll2 > 4) {
-                        hit++;
+                        hits++;
                         hitRoll = "6/" + hitRoll2;
                     }
                     if (needed === 9 && hitRoll2 === 6) {
-                        hit++;
+                        hits++;
                         hitRoll = "6/6";
                     }
                 } 
@@ -3623,14 +3746,20 @@ log(weapon)
 
     outputCard.body.push("[hr]");
 
-    //damage part
+    //damage part, should be applied to closest target first
+
+
+    for (let i=0;i<targetFormation.unitIDs.length;i++) {
+        let unit = Units[targetFormation.unitIDs[i]];
+        if (unit.hits.length === 0) {continue};
+        let result = unit.Damage(crossfire);
 
 
 
-    _.each(targetFormation.unitIDs,unitID => {
-        let unit = Units[unitID];
-        outputCard.body.push(unit.name + ": " + unit.hits.length + " hit")
-    })
+        outputCard.body.push(unit.name + ": ")
+    }
+
+    //apply BMs, initialBM and any for damage, taking into account crossfire
 
 
 
