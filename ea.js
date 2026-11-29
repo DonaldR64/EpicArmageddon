@@ -718,8 +718,9 @@ const EA = (() => {
             //pass back a tip with save rolls/info and final result
 
             let hp = parseInt(this.token.get("bar1_value")) || 1;
-            let damage = 0;
+            let damageDone = 0;
             let shields = parseInt(this.token.get("bar2_value")) || 0;
+
             let armourSave = this.armour;
             let hex = HexMap[this.hexLabel];
             let coverSave = false;
@@ -743,20 +744,46 @@ const EA = (() => {
 
             for (let i=0;i<this.hits;i++) {
                 let weapon = this.hits[i];
+                let weaponDamage = 1;
+
+                if (this.traits.includes("Holofield")) {
+                    let holoSave = randomInteger(6);
+                    
+                    //3+
+
+
+
+
+
+                }
+
+
+                if (weapon.traits.includes("TK")) {
+                    let tk = weapon.traits.split(",").find(e => e.includes("TK"));
+                    weaponDamage = tk.replace(/[^\d]/g,"") || 1;
+                }
+
+
+
                 let save = armourSave;
                 let which = " (Armour";
                 if (weapon.fp.includes("MW") && this.special.includes("Reinforced Armour") === false) {
                     save = 7;
                     which += "/MW";
                 }
+                if (weapon.traits.includes("TK")) {
+                    save = 7;
+                    which = " (TK";
+                }
 
 
-                if (coverSave < 7 && coverSave < armourSave && weapon.traits.includes("Ignore Cover") === false && weapon.fp.includes("MW") === false) {
+
+                if (coverSave < 7 && coverSave < armourSave && weapon.traits.includes("Ignore Cover") === false && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false) {
                     save = Math.min(save,coverSave);
                     which = " (Cover";
                 }
 
-                if (crossfire) {
+                if (save < 7 && crossfire && this.special.includes("Thick Rear Armour") === false) {
                     save++;
                     if (save > 6) {
                         which = " (CF"
@@ -764,7 +791,7 @@ const EA = (() => {
                         which += "/CF";
                     }
                 }
-                if (weapon.traits.includes("Sniper")) {
+                if (weapon.traits.includes("Sniper") && save < 7) {
                     save++;
                     if (save > 6) {
                         if (which.includes("CF")) {
@@ -776,7 +803,6 @@ const EA = (() => {
                         which += "/Sniper";
                     }
                 }
-
 
 
                 which += ")";
@@ -792,7 +818,7 @@ const EA = (() => {
                     hitTip = (i+1) + ": Failed = " + saveRoll + " vs. " + saveTip;
                     failedSave = true;
 
-                    if (this.special.includes("Reinforced Armour") && weapon.fp.includes("MW") === false) {
+                    if (this.special.includes("Reinforced Armour") && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false) {
                         let saveRoll2 = randomInteger(6);
                         if (saveRoll2 > save) {
                             failedSave = false;
@@ -817,8 +843,15 @@ const EA = (() => {
                 hitTips += hitTip + "<br>";
 
                 if (failedSave) {
-                    damage++;
-                    hp--;
+                    if (hp > 1 && weapon.traits.includes("TK")) {
+                        let tk = weapon.traits.split(",").find(e => e.includes("TK"));
+                        tk = tk.replace(/[^\d]/g,"") || 1;
+
+
+                    } else {
+                        damageDone++;
+                        hp--;
+                    }
                     if (hp < 0) {
                         break;
                     }
@@ -3101,7 +3134,7 @@ const FireBarrage = () => {
 
     }
 
-
+///disrupt
 
     _.each(templates, template => {
         template.token.remove();
@@ -3762,8 +3795,7 @@ log(weapon)
     }
 
     //apply BMs, initialBM and any for damage, taking into account crossfire
-
-
+    //disrupt apply BM for each hit, but no extra for damage
 
 
 
