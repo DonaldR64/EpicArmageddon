@@ -152,7 +152,7 @@ const EA = (() => {
         "#ff9900": {
             name: "Crops",
             terrainHeight: .5, 
-            cover: {"Infantry": 6, "Vehicles": false}, 
+            cover: {"Infantry": 6, "Vehicle": false}, 
             move: {"Infantry": "Normal", "Vehicle": "Normal", "War Engine": "Normal"},
             los: "Obscures",         
         },
@@ -174,7 +174,7 @@ const EA = (() => {
         "Building 1": {
             name: "Building 1",
             terrainHeight: 1, 
-            cover: {"Infantry": 4, "Vehicles": false}, 
+            cover: {"Infantry": 4, "Vehicle": false}, 
             move: {"Infantry": "Normal", "Vehicle": "Impassable", "War Engine": "Impassable"},
             los: "Solid",         
         },
@@ -2389,7 +2389,8 @@ log(shooter.name)
         )
 
         let info = {
-            cover: false,
+            apcover: false,
+            atcover: false,
             shooterInfo: {},
         }
 
@@ -2414,7 +2415,12 @@ log(shooter.name)
                     continue;
                 }
                 if (losResult.obscured || losResult.cover) {
-                    info.cover = true;
+                    if (target.type === "Infantry") {
+                        info.apcover = true;
+                    }
+                    if (target.type.includes("Vehicle")) {
+                        info.atcover = true;
+                    }
                     cover = true;
                 }
                 shooterInfo.closest = Math.min(shooterInfo.closest, losResult.distance)
@@ -3368,7 +3374,10 @@ const DirectFire = (msg) => {
     let shooterID = Tag[1];
     let targetID = Tag[2];
     let priority = Tag[3]; //All, Armour or Infantry
-    let shooterIgnoreCover = Tag[4] === "Yes" ? true:false;
+    let ic = Tag[4]; //None|All|None|AP|AT|MW
+    let ignoreCoverAP = (ic === "All" || ic.includes("AP")) ? true:false;
+    let ignoreCoverAT = (ic === "All" || ic.includes("AT")) ? true:false;
+    let ignoreCoverMW = (ic === "All" || ic.includes("MW")) ? true:false;
 
     //if target is in open and other units in cover will ignore those in cover
 
@@ -3387,6 +3396,7 @@ const DirectFire = (msg) => {
 
     SetupCard(shooterFormation.name,"Direct Fire",shooterFormation.faction);
 
+log(info)
 
     let shooterLeader = Units[shooterFormation.leaderID];
     let shooterBM = parseInt(shooterLeader.token.get("bar3_value"));
@@ -3438,15 +3448,16 @@ log(weapon)
                     fp = fp.find(e => e.includes("AT"));
                 }
             }
-log(fp)
             //find targets that weapon has FP, arc, range to
             //and place into a sub array
             let miniList = []; 
             for (let t=0;t<targetInfo.length;t++) {
                 let item = targetInfo[t];
                 let target = Units[item.id];
-                if (item.id.range > weapon.range) {continue};
-                if (item.id.cover && shooterIgnoreCover) {continue};
+                if (item.range > weapon.range) {continue};
+                if (target.type === "Infantry" && item.cover && ignoreCoverAP) {continue};
+                if (target.type.includes("Vehicle") && item.cover && ignoreCoverAT) {continue};
+                if (info.cover && ignoreCoverMW) {continue};
                 if (weapon.arcs.length > 0 && findCommonElements(item.arcs,weapon.arcs) === false) {
                     continue;
                 }
@@ -3467,7 +3478,7 @@ log(fp)
                 continue;
             }
 
-            //sorted on basis of # of hits and then distance
+            //sorted on basis of # of hits and then distance then character
             miniList.sort((a,b) => {
                 if (Units[a].hits.length < Units[b].hits.length) {
                     return -1;
@@ -3487,22 +3498,40 @@ log(fp)
 
             let refTarget = Units[miniList[0]];
             let needed = 7;
+            let fpType;
             if (fp.includes("MW")) {
                 needed = parseInt(fp.replace(/[^\d]/g,""));
                 weapon.targetList = miniList; //used to possibly transfer MW Hits
+                fpType = "MW";
             } else {
                 if (refTarget.type === "Infantry") {
                     fp = fp.split("/").find(e => e.includes("AP"));
                     needed = parseInt(fp.replace(/[^\d]/g,""));
+                    fpType = "AP"
                 } else if (refTarget.type === "War Engine" || refTarget.type.includes("Armoured") || refTarget.type.includes("Super")) {
                     fp = fp.split("/").find(e => e.includes("AT"));
                     needed = parseInt(fp.replace(/[^\d]/g,""));
+                    fpType = "AT"
                 } else if (refTarget.type === "Light Vehicle") {
-                    fp = fp.split("/");
-                    for (let f=0;f<fp.length;f++) {
-                        let fpBit = fp[f];
-                        if (fpBit.includes("AT") || fpBit.includes("AP")) {
-                            needed = Math.min(needed,parseInt(fpBit.replace(/[^\d]/g,"")))
+                    if (ignoreCoverAP) {
+                        fp = fp.split("/").find(e => e.includes("AT"));
+                        needed = parseInt(fp.replace(/[^\d]/g,""));
+                        fpType = "AT"
+                    } else if (ignoreCoverAT) {
+                        fp = fp.split("/").find(e => e.includes("AP"));
+                        needed = parseInt(fp.replace(/[^\d]/g,""));
+                        fpType = "AP"
+                    } else {
+                        let fpAT = fp.split("/").find(e => e.includes("AT"));
+                        fpAT = parseInt(fpAT.replace(/[^\d]/g,""));
+                        let fpAP = fp.split("/").find(e => e.includes("AP"));
+                        fpAP = parseInt(fpAP.replace(/[^\d]/g,""));
+                        if (fpAT <= fpAP) {
+                            needed = fpAT;
+                            fpType = "AT";
+                        } else {
+                            needed = fpAP;
+                            fpType = "AP";
                         }
                     }
                 } else if (refTarget.type === "Aircraft") {
@@ -3512,11 +3541,14 @@ log(fp)
                 }
             }
 
-            let tip = "<br>Base: " + needed + "+";
-            if (shooterIgnoreCover === false && info.cover && weapon.traits.includes("Ignore Cover") === false) {
-                tip += "<br>Cover -1";
-                needed++;
+            let tip = "<br>Base: " + fpType + needed + "+";
+            if (weapon.traits.includes("Ignore Cover") === false) {
+                if ((fpType === "AP" && info.apcover && ignoreCoverAP === false) || (fpType === "AT" && info.atcover && ignoreCoverAT === false) || (fpType === "MW" && (info.apcover || info.atcover) && ignoreCoverMW === false)) {
+                    tip += "<br>Units in Cover -1";
+                    needed++;
+                }
             }
+
             if (shooterFormation.action.includes("Double") || shooterFormation.action.includes("Marshal")) {
                 tip += "<br>" + shooterFormation.action + " -1";
                 needed++;
