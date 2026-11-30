@@ -1100,12 +1100,14 @@ const EA = (() => {
                 if (unitID === this.leaderID) {
                     unit.token.set({
                         aura1_color: "#9900ff",
-                        aura1_radius: 0.1
+                        aura1_radius: 0.1,
+                        aura1_opacity: 1,
                     })
                 } else {
                     unit.token.set({
                         aura1_color: "#ff00ff",
-                        aura1_radius: 0.1
+                        aura1_radius: 0.1,
+                        aura1_opacity: 1,
                     })
                 }
             })
@@ -2283,12 +2285,14 @@ log(shooter.name)
                 if (unitID === formation.leaderID) {
                     Units[unitID].token.set({
                         aura1_color: "#0000ff",
-                        aura1_radius: 0.1
+                        aura1_radius: 0.1,
+                        aura1_opacity: 1,
                     })
                 } else {  
                     Units[unitID].token.set({
                         aura1_color: "#00ffff",
-                        aura1_radius: 0.1
+                        aura1_radius: 0.1,
+                        aura1_opacity: 1,
                     })
                 } 
             })
