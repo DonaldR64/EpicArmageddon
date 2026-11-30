@@ -725,7 +725,18 @@ const EA = (() => {
             //armour, terrain
             //if macro weapons left, need to apply to others in list
             //pass back a tip with save rolls/info and final result
-log(this.hits)
+            //move MW hits to 'back'
+            this.hits.sort((a,b) => {
+                if (a.fp.includes("MW") && b.fp.includes("MW") === false) {
+                    return 1;
+                } else if (a.fp.includes("MW") === false && b.fp.includes("MW")) {
+                    return -1;
+                }
+                return 0;
+            })
+
+
+
             let hp = parseInt(this.token.get("bar1_value")) || 1;
             let damageDone = 0;
             let blastMarkers = 0;
@@ -3117,6 +3128,8 @@ const FireBarrage = () => {
     }
 
 
+
+
     for (let i=0;i<targetUnits.length;i++) {
         let unit = targetUnits[i];
         if (unit.formationID !== targetFormation.id) {
@@ -3592,8 +3605,7 @@ const DirectFire = (msg) => {
     let ic = Tag[4]; //None|All|None|AP|AT|MW
     let ignoreCoverAP = (ic === "All" || ic.includes("AP")) ? true:false;
     let ignoreCoverAT = (ic === "All" || ic.includes("AT")) ? true:false;
-    let ignoreCoverMW = (ic === "All" || ic.includes("MW")) ? true:false;
-
+    let ignoreCoverMW = (ic === "None") ? false:true;
     //if target is in open and other units in cover will ignore those in cover
 
     let shooter = Units[shooterID];
@@ -3673,7 +3685,7 @@ log(weapon)
                 if (item.range > weapon.range) {continue};
                 if (target.type === "Infantry" && item.cover && ignoreCoverAP) {continue};
                 if (target.type.includes("Vehicle") && item.cover && ignoreCoverAT) {continue};
-                if (info.cover && ignoreCoverMW) {continue};
+                if (item.cover && ignoreCoverMW) {continue};
                 if (weapon.arcs.length > 0 && findCommonElements(item.arcs,weapon.arcs) === false) {
                     continue;
                 }
@@ -3813,7 +3825,7 @@ log(weapon)
             for (let h=0;h<hits;h++) {
                 Units[miniList[m]].hits.push(weapon);
                 m++;
-                if (m > miniList.length) {m = 0};
+                if (m >= miniList.length) {m = 0};
             }
 
 
