@@ -724,7 +724,8 @@ const EA = (() => {
             //use unit.hits to see what weapon has hit, each entry being a hit to resolve
             //armour, terrain
             //if macro weapons left, need to apply to others in list
-            //pass back a tip with save rolls/info and final result
+            //pass back a result with save rolls/info and final result
+
             //move MW hits to 'back'
             this.hits.sort((a,b) => {
                 if (a.fp.includes("MW") && b.fp.includes("MW") === false) {
@@ -784,63 +785,75 @@ const EA = (() => {
 
                 if (weaponDamage > 0) {
                     let save = armourSave;
-                    let which = " [Armour";
+                    let which = "Armour: ";
+                    let after = [];
                     if (weapon.fp.includes("MW") && this.special.includes("Reinforced Armour") === false) {
                         save = 7;
-                        which += "/MW";
+                        which = "No Save due to MW"
                     }
                     if (weapon.traits.includes("TK")) {
                         save = 7;
-                        which = " [TK";
+                        which = "No Save due to TK";
                     }
+
+///mod to have no save due to ignroe cover in here
+
 
 
 
                     if (coverSave < 7 && coverSave < armourSave && weapon.traits.includes("Ignore Cover") === false && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false) {
                         save = Math.min(save,coverSave);
-                        which = " [Cover";
+                        which = "Cover: ";
                     }
 
                     if (this.special.includes("Holofield")) {
                         saveRoll = randomInteger(6);
                         armourSave = save;
                         let save = 3;
-                        which = " [Holofield";
+                        which = "Holofield: ";
                     }
 
                     if (save < 7 && crossfire && this.special.includes("Thick Rear Armour") === false) {
                         save++;
                         if (save > 6) {
-                            which = " [CF"
+                            which = "No Save due to Crossfire"
                         } else {
-                            which += "/CF";
+                            after.push("CF")
                         }
                     }
                     if (weapon.traits.includes("Sniper") && save < 7) {
                         save++;
                         if (save > 6) {
                             if (which.includes("CF")) {
-                                which = " [CF/Sniper";
+                                which = "No Save due to Crossfire & Sniper";
                             } else {
-                                which = " [Sniper";
+                                which = "No Save due to Sniper";
                             }
                         } else {
-                            which += "/Sniper";
+                            after.push("Sniper")
                         }
                     }
 
-
-                    which += "]";
+                    if (after.length > 0) {
+                        after = " [" + after.toString() + "]";
+                    } else {
+                        after = "";
+                    }
 
                     let saveRoll = randomInteger(6);
-                    let hitTip;
                     let failedSave = false;
-                    let saveTip = (save > 6) ? "No Save" + which:saveRoll + " vs. " + save + "+" + which;
+                    let saveTips = which;
+                    if (save === 7 && which.includes("No Save") === false) {
+                        saveTips += "No Save";
+                    }
+                    if (save < 7) {
+                        let ss = save < 6 ? save + "+":save;
+                        saveTips += saveRoll + " vs. " + ss + after;
+                    }
 
                     if (saveRoll < save) {
                         blastMarkers++;
 
-                        hitTip = hit + ": Failed = " + saveTip;
                         failedSave = true;
 
                         if (this.special.includes("Reinforced Armour") && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false && weapon.traits.includes("Lance") === false) {
@@ -851,12 +864,12 @@ const EA = (() => {
                             if (saveRoll2 > save) {
                                 failedSave = false;
                             }
-                            hitTip += "<br>Reinforced: " + saveRoll2 + " vs. " + save + "+";
+                            saveTips += "<br>Reinforced: " + saveRoll2 + " vs. " + save + "+";
                         }
 
                         if (failedSave === true && this.special.find(e => e.includes("Invulnerable"))) {
                             let inRoll = randomInteger(6);
-                            hitTip += "<br>Invulnerable: " + inRoll + " vs. 6";
+                            saveTips += "<br>Invulnerable: " + inRoll + " vs. 6";
                             if (inRoll === 6) {
                                 failedSave = false;
                             }
@@ -864,14 +877,14 @@ const EA = (() => {
 
 
                     } else {
-                        hitTip = hit + ": Saved = " + saveRoll + " vs. " + saveTip;
                         if (weapon.traits.includes("Disrupt") && which.includes("Holofield") === false) {
                             blastMarkers++;
                         }
                     }
 
-
-                    hitTips += hitTip + "<br>";
+                    let hitTip = failedSave === true ? "Failed":"Saved";
+                    hitTip = hit + ": " + hitTip + "<br>" + saveTips + "<br>-------------<br>"
+                    hitTips += hitTip;
 
                     if (failedSave) {
                         damageDone += weaponDamage;
@@ -941,8 +954,9 @@ const EA = (() => {
                 }
             }
 
-            let text = (hp <= 0) ? " is Destroyed":(damageDone > 0) ? " is Damaged":" Survives";
+            let text = (hp <= 0) ? " Destroyed":(damageDone > 0) ? " " + damageDone + " Damage":" No Damage";
             
+
             result.finalStatus = '[' + text + '](#" class="showtip" title="' + hitTips + ')';
             
             if (hp <= 0) {
