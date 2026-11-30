@@ -665,7 +665,13 @@ const EA = (() => {
             return HexMap[this.hexLabel].Distance(HexMap[hexLabel]);
         }
 
-
+        InterLabels(unit2) {
+            let labels = [];
+            let labels1 = (HexMap[this.hexLabel].cube.linedraw(HexMap[unit2.hexLabel].cube)).map(e => e.label());
+            let labels2 = (HexMap[this.hexLabel].cube.linedraw2(HexMap[unit2.hexLabel].cube)).map(e => e.label());
+            labels = [...new Set([...labels1, ...labels2])];
+            return labels;
+        }
 
 
         MakeLeader() {
@@ -2659,13 +2665,10 @@ log(shooter.name)
     }
 
     const Crossfire = (shooterFormationID,targetFormationID) => {
-        let startTime = Date.now();
         let targetFormation = Formations[targetFormationID];
         let polyLabels = targetFormation.PolyLabels();
         let shooterFormation = Formations[shooterFormationID];
         //find friendly formations to shooterFormation
-        //check if in range etc etc
-        //can use linedrawA and B to see if polyLabels has hex in the line
         let result = false;
         let formKeys = Object.keys(Formations);
         crossLoop1:
@@ -2678,30 +2681,26 @@ log(shooter.name)
             if (formation2.player !== shooterFormation.player) {continue};
             if (formation2.action === "March") {continue};
             if (formation2.Broken()) {continue};
+            //check if distance from a shooter to a friendly is <18
+            //then that friendly must have LOS to a target
             for (let j=0;j<shooterFormation.unitIDs.length;j++) {
                 let unit1 = Units[shooterFormation.unitIDs[j]];
                 for (let k=0;k<formation2.unitIDs.length;k++) {
                     let unit2 = Units[formation2.unitIDs[k]];
                     let distance = unit1.Distance(unit2);
                     if (distance > 18) {continue};
-                    let losResult;
+                    let interLabels = unit1.InterLabels(unit2);
                     for (let k=0;k<targetFormation.unitIDs.length;k++) {
                         let unit3 = Units[targetFormation.unitIDs[k]];
-                        let losResult3 = LOS(unit2,unit3);
-                        if (losResult3.los) {
-                            losResult = losResult3;
-                            break;
+                        let losR = LOS(unit2,unit3);
+                        if (losR.los === true && findCommonElements(interLabels,polyLabels)) {
+                            result = true;
+                            break crossLoop1;
                         }
-                    }
-                    if (losResult.los && findCommonElements(losResult.interLabels,polyLabels)) {
-                        result = true;
-                        break crossLoop1;
                     }
                 }
             }
         }
-        let elapsed = Date.now()-startTime;
-        log("Crossfire: " + elapsed/1000 + " seconds");
         return result;
     }
 
