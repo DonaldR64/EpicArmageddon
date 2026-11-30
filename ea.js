@@ -719,7 +719,7 @@ const EA = (() => {
             //armour, terrain
             //if macro weapons left, need to apply to others in list
             //pass back a tip with save rolls/info and final result
-
+log(this.hits)
             let hp = parseInt(this.token.get("bar1_value")) || 1;
             let damageDone = 0;
             let blastMarkers = 0;
@@ -747,8 +747,8 @@ const EA = (() => {
             let hitTips = "";
             let hit = 0;
 
-            let weapon = this.hits.shift();
-            if (weapon && hp > 0) {
+            do {
+                let weapon = this.hits.shift();
                 hit++;
                 let weaponDamage = 1;
 
@@ -888,7 +888,7 @@ const EA = (() => {
                         }
                     }
                 }
-            } //end hits or hp === 0
+            } while (this.hits.length > 0 && hp > 0);
 
             //check for unused macro hits
             if (hp < 0 && this.type !== "War Engine" && this.type !== "Super-Heavy Vehicle" && this.hits.length > 0) {
