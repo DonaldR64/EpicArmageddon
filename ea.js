@@ -2625,8 +2625,10 @@ log(shooter.name)
         )
 
         let info = {
-            apcover: false,
-            atcover: false,
+            infantryInCover: [],
+            infantryInOpen: [],
+            vehiclesInCover: [],
+            vehiclesInOpen: [],
             shooterInfo: {},
         }
 
@@ -2650,15 +2652,23 @@ log(shooter.name)
                 if (losResult.los === false) {
                     continue;
                 }
-                if (losResult.obscured || losResult.cover) {
-                    if (target.type === "Infantry") {
-                        info.apcover = true;
+                if (target.type === "Infantry") {
+                    if (losResult.obscured || losResult.cover) {
+                        info.infantryInCover.push(target.id);
+                        cover = true;
+                    } else {
+                        info.infantryInOpen.push(target.id);
                     }
-                    if (target.type.includes("Vehicle")) {
-                        info.atcover = true;
-                    }
-                    cover = true;
                 }
+                if (target.type.includes("Vehicle")) {
+                    if (losResult.obscured || losResult.cover) {
+                        info.vehiclesInCover.push(target.id);
+                        cover = true;
+                    } else {
+                        info.vehiclesInOpen.push(target.id);
+                    }
+                }
+
                 shooterInfo.closest = Math.min(shooterInfo.closest, losResult.distance)
 
                 shooterInfo.targetInfo.push({
@@ -2673,6 +2683,10 @@ log(shooter.name)
             }
         }
 
+        info.infantryInCover = [...new Set(info.infantryInCover)];
+        info.infantryInOpen = [...new Set(info.infantryInOpen)];
+        info.vehiclesInCover = [...new Set(info.vehiclesInCover)];
+        info.vehiclesInOpen = [...new Set(info.vehiclesInOpen)];
         //returns array of targets in LOS of shooter
         //will need to determine if in arc, range of a weapon
 
@@ -3606,10 +3620,16 @@ const DirectFire = (msg) => {
     let shooterID = Tag[1];
     let targetID = Tag[2];
     let priority = Tag[3]; //All, Armour or Infantry
-    let ic = Tag[4]; //None|All|None|AP|AT|MW
-    let ignoreCoverAP = (ic === "All" || ic.includes("AP")) ? true:false;
-    let ignoreCoverAT = (ic === "All" || ic.includes("AT")) ? true:false;
-    let ignoreCoverMW = (ic === "None") ? false:true;
+    let ic = Tag[4]; //Ignore Units with Cover|None|All Units with Cover|Infantry with Cover|Vehicles with Cover
+
+    let ignoreCover = {infantry: false, vehicles: false};
+    if (ic.includes("All") || ic.includes("Infantry")) {
+        ignoreCover.infantry = true;
+    }
+    if (ic.includes("All") || ic.includes("Vehicles")) {
+        ignoreCover.vehicles = true;
+    }
+
     //if target is in open and other units in cover will ignore those in cover
 
     let shooter = Units[shooterID];
@@ -3625,10 +3645,10 @@ const DirectFire = (msg) => {
     let info = FormationLOS(shooterFormation,targetFormation);
     //array keyed by shooterID, of all targets in LOS of that shooter, with info in range, arcs, cover
     //also FormationLOS has sorted the formations
-
+    //'fix' ignore cover if all in cover
     SetupCard(shooterFormation.name,"Direct Fire",shooterFormation.faction);
-
-log(info)
+//log("Formation LOS Info")
+//log(info)
 
     let shooterLeader = Units[shooterFormation.leaderID];
     let shooterBM = parseInt(shooterLeader.token.get("bar3_value"));
@@ -3637,9 +3657,23 @@ log(info)
     for (let i=0;i<shooterFormation.unitIDs.length;i++) {
         let shooter = Units[shooterFormation.unitIDs[i]];
         let targetInfo = info.shooterInfo[shooter.id].targetInfo;
-log(shooter.name)
-log(targetInfo)
+//log(shooter.name)
+//log(targetInfo)
         if (targetInfo.length === 0) {continue}; //no targets in LOS
+        let vehicleTargetIDs = []; 
+        //a subarray used to prioritize MW fire towards vehicles
+        //adds vehicles in open if ignoring those with cover
+        _.each(targetInfo, tinfo => {
+            if (Units[tinfo.id].type.includes("Vehicle")) {
+                if (tinfo.cover === false) {
+                    vehicleTargetIDs.push(tinfo.id);
+                } else if (ignoreCover.vehicles === false) {
+                    vehicleTargetIDs.push(tinfo.id);
+                }
+            }
+        })
+
+
         if (info.shooterInfo[shooter.id].closest > shooter.maxRange) {continue}; //no targets in Range of any weapon
         if (shooterBM > 0) {
             shooterBM--;
@@ -3648,7 +3682,6 @@ log(targetInfo)
 
         for (let w=0;w<shooter.weapons.length;w++) {
             let weapon = DeepCopy(shooter.weapons[w]);
-log(weapon)
             let shots = weapon.number; //# of weapons firing, multiplies shots
             //range - skip if FF or CC, although FF at <=6 can place initial BM
             if (isNaN(weapon.range)) {
@@ -3683,16 +3716,23 @@ log(weapon)
             //find targets that weapon has FP, arc, range to
             //and place into a sub array
             let miniList = []; 
+
+
+
             for (let t=0;t<targetInfo.length;t++) {
                 let item = targetInfo[t];
                 let target = Units[item.id];
+                //out of range
                 if (item.range > weapon.range) {continue};
-                if (target.type === "Infantry" && item.cover && ignoreCoverAP) {continue};
-                if (target.type.includes("Vehicle") && item.cover && ignoreCoverAT) {continue};
-                if (item.cover && ignoreCoverMW) {continue};
+                //unit in cover
+                if (target.type === "Infantry" && item.cover && ignoreCover.infantry) {continue};
+                if (target.type.includes("Vehicle") && item.cover && ignoreCover.vehicles) {continue};
+                //arcs
                 if (weapon.arcs.length > 0 && findCommonElements(item.arcs,weapon.arcs) === false) {
                     continue;
                 }
+                //appropriate weapon
+                if (target.type === "Infantry" && fp.includes("MW") && vehicleTargetIDs.length > 0) {continue};
                 if (target.type === "Infantry" && fp.includes("AP") === false && fp.includes("MW") === false) {
                     continue;
                 }
@@ -3704,6 +3744,8 @@ log(weapon)
 
                 miniList.push(target.id);
             }
+
+
 
             if (miniList.length === 0) {
                 outputCard.body.push(shooter.name + " has no Targets with " + weapon.name);
@@ -3727,6 +3769,8 @@ log(weapon)
                 }
                 return 0;
             })
+
+
 
             let refTarget = Units[miniList[0]];
             let needed = 7;
@@ -3773,9 +3817,18 @@ log(weapon)
                 }
             }
 
+            let mwmod = false;
+            if (refTarget.type === "Infantry" && info.infantryInCover.includes(refTarget.id)) {
+                mwmod = true;
+            }
+            if (refTarget.type.includes("Vehicle") && info.vehiclesInCover.includes(refTarget.id)) {
+                mwmod = true;
+            }
+
+
             let tip = "<br>Base: " + fpType + needed + "+";
             if (weapon.traits.includes("Ignore Cover") === false) {
-                if ((fpType === "AP" && info.apcover && ignoreCoverAP === false) || (fpType === "AT" && info.atcover && ignoreCoverAT === false) || (fpType === "MW" && (info.apcover || info.atcover) && ignoreCoverMW === false)) {
+                if ((fpType === "AP" && info.infantryInCover.length > 0 && ignoreCover.infantry === false) || (fpType === "AT" && info.vehiclesInCover.length > 0 && ignoreCover.vehicles === false) || (fpType === "MW" && mwmod)) {
                     tip += "<br>Units in Cover -1";
                     needed++;
                 }
@@ -3831,9 +3884,14 @@ log(weapon)
                 m++;
                 if (m >= miniList.length) {m = 0};
             }
-
-
-
+/*
+log("Weapon MiniList")
+for (let i=0;i<miniList.length;i++) {
+    let unit = Units[miniList[i]];
+    log(unit.name)
+    log(unit.hits)
+}
+*/
 
         }
 
