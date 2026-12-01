@@ -785,27 +785,20 @@ const EA = (() => {
 
                 if (weaponDamage > 0) {
                     let save = armourSave;
+                    let reinforcedSave = armourSave;
                     let which = "Armour: ";
+                    let noSaveReason;
                     let after = [];
-                    if (weapon.fp.includes("MW") && this.special.includes("Reinforced Armour") === false) {
-                        save = 7;
-                        which = "No Save due to MW"
+
+                    if (coverSave < 7 && coverSave < armourSave) {
+                        if (weapon.traits.includes("Ignore Cover") === false && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false) {
+                            save = Math.min(save,coverSave);
+                            which = "Cover: ";
+                        }
+                        if (weapon.traits.includes("Ignore Cover") && save > 6) {
+                            noSaveReason = "No Save due to Ignore Cover";
+                        }
                     }
-                    if (weapon.traits.includes("TK")) {
-                        save = 7;
-                        which = "No Save due to TK";
-                    }
-
-///mod to have no save due to ignroe cover in here
-
-
-
-
-                    if (coverSave < 7 && coverSave < armourSave && weapon.traits.includes("Ignore Cover") === false && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false) {
-                        save = Math.min(save,coverSave);
-                        which = "Cover: ";
-                    }
-
                     if (this.special.includes("Holofield")) {
                         saveRoll = randomInteger(6);
                         armourSave = save;
@@ -815,23 +808,34 @@ const EA = (() => {
 
                     if (save < 7 && crossfire && this.special.includes("Thick Rear Armour") === false) {
                         save++;
+                        reinforcedSave++;
                         if (save > 6) {
-                            which = "No Save due to Crossfire"
+                            noSaveReason = "No Save due to Crossfire"
                         } else {
                             after.push("CF")
                         }
                     }
                     if (weapon.traits.includes("Sniper") && save < 7) {
                         save++;
+                        reinforcedSave++
                         if (save > 6) {
                             if (which.includes("CF")) {
-                                which = "No Save due to Crossfire & Sniper";
+                                noSaveReason = "No Save due to Crossfire & Sniper";
                             } else {
-                                which = "No Save due to Sniper";
+                                noSaveReason = "No Save due to Sniper";
                             }
                         } else {
                             after.push("Sniper")
                         }
+                    }
+
+                    if (weapon.fp.includes("MW") && this.special.includes("Reinforced Armour") === false && this.special.includes("Holofield") === false) {
+                        save = 7;
+                        noSaveReason = "No Save due to MW"
+                    }
+                    if (weapon.traits.includes("TK") && this.special.includes("Holofield") === false) {
+                        save = 7;
+                        noSaveReason = "No Save due to TK";
                     }
 
                     if (after.length > 0) {
@@ -842,13 +846,11 @@ const EA = (() => {
 
                     let saveRoll = randomInteger(6);
                     let failedSave = false;
-                    let saveTips = which;
-                    if (save === 7 && which.includes("No Save") === false) {
-                        saveTips += "No Save";
-                    }
-                    if (save < 7) {
-                        let ss = save < 6 ? save + "+":save;
-                        saveTips += saveRoll + " vs. " + ss + after;
+                    let saveTips;
+                    if (save > 6) {
+                        saveTips = noSaveReason;
+                    } else {
+                        saveTips = which + saveRoll + " vs. " + save + "+" + after;
                     }
 
                     if (saveRoll < save) {
@@ -856,15 +858,23 @@ const EA = (() => {
 
                         failedSave = true;
 
-                        if (this.special.includes("Reinforced Armour") && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false && weapon.traits.includes("Lance") === false) {
-                            let saveRoll2 = randomInteger(6);
-                            if (this.special.includes("Holofield")) {
-                                save = armourSave;
+                        if (this.special.includes("Reinforced Armour")) {
+                            if (weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false && weapon.traits.includes("Lance") === false) {
+                                let saveRoll2 = randomInteger(6);
+                                if (saveRoll2 >= reinforcedSave) {
+                                    failedSave = false;
+                                }
+                                saveTips += "<br>Reinforced: " + saveRoll2 + " vs. " + reinforcedSave + "+";
                             }
-                            if (saveRoll2 > save) {
-                                failedSave = false;
+                            if (weapon.fp.includes("MW")) {
+                                saveTips += "<br>No Reinforced due to Macro-Weapon"
                             }
-                            saveTips += "<br>Reinforced: " + saveRoll2 + " vs. " + save + "+";
+                            if (weapon.traits.includes("TK")) {
+                                saveTips += "<br>No Reinforced due to Lance"
+                            }
+                            if (weapon.traits.includes("Lance")) {
+                                saveTips += "<br>No Reinforced due to Lance"
+                            }
                         }
 
                         if (failedSave === true && this.special.find(e => e.includes("Invulnerable"))) {
@@ -883,7 +893,11 @@ const EA = (() => {
                     }
 
                     let hitTip = failedSave === true ? "Failed":"Saved";
-                    hitTip = hit + ": " + hitTip + "<br>" + saveTips + "<br>-------------<br>"
+                    let line = "";
+                    if (hit > 1) {
+                        line = "<br>-------------<br>"
+                    }
+                    hitTip = line + hit + ": " + hitTip + "<br>" + saveTips
                     hitTips += hitTip;
 
                     if (failedSave) {
@@ -947,7 +961,7 @@ const EA = (() => {
 
             if (criticals.length > 0) {
                 let cs = criticals.length === 1 ? "":"s";
-                hitTips += "Critical Hit" + cs + ": " + criticals.toString();
+                hitTips += "<br>Critical Hit" + cs + ": " + criticals.toString();
                 if (criticals.includes("Explosion")) {
                     let crit = {type: "Explosion", hexLabel: this.hexLabel};
                     result.criticals.push(crit);
@@ -3668,6 +3682,8 @@ const DirectFire = (msg) => {
     let shooterBM = parseInt(shooterLeader.token.get("bar3_value"));
 
     let initialBM = false;
+    let altAutocannon = true;
+
     for (let i=0;i<shooterFormation.unitIDs.length;i++) {
         let shooter = Units[shooterFormation.unitIDs[i]];
         let targetInfo = info.shooterInfo[shooter.id].targetInfo;
@@ -3692,6 +3708,14 @@ const DirectFire = (msg) => {
         if (shooterBM > 0) {
             shooterBM--;
             continue; //suppressed
+        }
+        if (shooter.special.includes("One in every two units (rounding up) has an Autocannon")) {
+            if (altAutocannon) {
+                //fires on every other, starting with first
+                altAutocannon = false;
+            } else {
+                continue;
+            }
         }
 
         for (let w=0;w<shooter.weapons.length;w++) {
@@ -3730,8 +3754,8 @@ const DirectFire = (msg) => {
             //find targets that weapon has FP, arc, range to
             //and place into a sub array
             let miniList = []; 
-
-
+            let targetIDs = targetInfo.map(e => e.id);
+            let reinforcedIDs = targetInfo.filter(e => Units[e.id].special.includes("Reinforced Armour")).map(e => e.id);
 
             for (let t=0;t<targetInfo.length;t++) {
                 let item = targetInfo[t];
@@ -3745,14 +3769,27 @@ const DirectFire = (msg) => {
                 if (weapon.arcs.length > 0 && findCommonElements(item.arcs,weapon.arcs) === false) {
                     continue;
                 }
-                //appropriate weapon
+                //save MW for vehicles if there are any
                 if (target.type === "Infantry" && fp.includes("MW") && vehicleTargetIDs.length > 0) {continue};
+                //appropriate weapon for firepower
                 if (target.type === "Infantry" && fp.includes("AP") === false && fp.includes("MW") === false) {
                     continue;
                 }
                 if ((target.type.includes("Vehicle") || target.type === "War Engine") && fp.includes("AT") === false && fp.includes("MW") === false) {
                     continue;
                 }
+                //save ignore cover weapons for units in cover if any
+                if (target.type === "Infantry" && weapon.traits.includes("Ignore Cover") && item.cover === false && findCommonElements(infantryInCover,targetIDs)) {
+                    continue;
+                }
+                if (target.type === "Vehicle" && weapon.traits.includes("Ignore Cover") && item.cover === false && findCommonElements(vehiclesInCover,targetIDs)) {
+                    continue;
+                }
+                //save lance weapons for units with reinforced armour
+                if (target.type === "Vehicle" && weapon.traits.includes("Lance") && target.special.includes("Reinforced Armour") === false && reinforcedIDs.length > 0) {
+                    continue;
+                }
+
 //fliers // aa also here
 
 
@@ -3765,21 +3802,20 @@ const DirectFire = (msg) => {
                 outputCard.body.push(shooter.name + " has no Targets with " + weapon.name);
                 continue;
             }
-
-            //sorted on basis of # of hits and then distance then character
+            //sorted on basis of # of hits and then character then distance
             miniList.sort((a,b) => {
                 if (Units[a].hits.length < Units[b].hits.length) {
                     return -1;
                 } else if (Units[a].hits.length > Units[b].hits.length) {
                     return 1;
+                } else if (Units[a].character === true && Units[b].character === false && Units[a].type === Units[b].type) {
+                    return 1;
+                } else if (Units[a].character === false && Units[b].character === true && Units[a].type === Units[b].type) {
+                    return -1;
                 } else if (Units[a].Distance(shooter) < Units[b].Distance(shooter)) {
                     return -1;
                 } else if (Units[a].Distance(shooter) > Units[b].Distance(shooter)) {
                     return 1;
-                } else if (Units[a].character === true && Units[b].character === false) {
-                    return 1;
-                } else if (Units[a].character === false && Units[b].character === true) {
-                    return -1;
                 }
                 return 0;
             })
@@ -3898,6 +3934,10 @@ const DirectFire = (msg) => {
                 m++;
                 if (m >= miniList.length) {m = 0};
             }
+
+
+
+
 /*
 log("Weapon MiniList")
 for (let i=0;i<miniList.length;i++) {
@@ -3949,6 +3989,7 @@ for (let i=0;i<miniList.length;i++) {
     }
 
     //apply BM, check formation status, summarize
+    //criticals also go here
 
 
 
