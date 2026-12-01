@@ -692,7 +692,7 @@ const EA = (() => {
         Destroy() {
             this.token.set("status_dead",true);
             this.token.set("layer","map");
-            Formations[this.formationID].RemoveUnit(this.id);
+            Formations[this.formationID].RemoveUnit(this.id);//will also select new leader if needed in this routine
             delete Units[this.id];
         }
 
@@ -974,15 +974,12 @@ const EA = (() => {
             result.finalStatus = '[' + text + '](#" class="showtip" title="' + hitTips + ')';
             
             if (hp <= 0) {
-                this.Destroyed();
+                this.Destroy();
             }
 
             return result;
         }
 
-        Destroyed() {
-
-        }
 
 
 
@@ -1097,11 +1094,22 @@ const EA = (() => {
         AddBM(markers) {
             if (this.Broken()) {
                 //additional units take hits as they rout
-                for (let i=0;i<markers;i++) {
-                    let status = Units[this.unitIDs[i]].Damage("BM");
-                    ///
-
-                }
+                let i = 0;
+                do {    
+                    let unit = Units[this.unitIDs[i]];
+                    if (unit.special.includes("Fearless")) {
+                        i++;
+                    } else {
+                        let hp = parseInt(unit.token.get("bar1_value"));
+                        hp--;
+                        markers--;
+                        if (hp === 0) {
+                            outputCard.body.push(unit.name + " Routs")
+                            unit.Destroy();
+                        }
+                    }
+                 } while (markers > 0 && this.unitIDs.length > 0 && i < this.unitIDs.length);
+                 return;
             };
             let leader = Units[this.leaderID];
             let bm = parseInt(leader.token.get("bar3_value"));
@@ -1110,7 +1118,20 @@ const EA = (() => {
             if (bm >= max) {
                 this.Break();
                 outputCard.body.push(this.name + " Breaks");
-                outputCard.body.push("It may make a Withdrawal Move");
+                //check if all are fearless
+                let fearlessFormation = true;
+                for (let i=0;i<this.unitIDs.length;i++) {
+                    let unit2 = Units[this.unitIDs[i]];
+                    if (unit2.special.includes("Fearless") === false) {
+                        fearlessFormation = false;
+                        break;
+                    }
+                }
+                if (fearlessFormation) {
+                    outputCard.body.push("It may choose to make a Withdrawal Move");
+                } else {
+                    outputCard.body.push("It MUST make a Withdrawal Move");
+                }
             } else {
                 leader.token.set("bar3_value",bm);
             }
@@ -4019,23 +4040,9 @@ const FireBarrage = () => {
     }
     */
 
-            }
+            } //end weapons
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        }
+        } //end shooterformation
 
         outputCard.body.push("[hr]");
 
@@ -4071,7 +4078,6 @@ const FireBarrage = () => {
                 if (critical.type === "Explosion") {
                     Explosion(this.hexLabel);
                 }
-
             })
         }
 
