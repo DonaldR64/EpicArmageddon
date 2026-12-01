@@ -3251,7 +3251,6 @@ const FireBarrage = () => {
     //roll hits, apply damage (damage in class Unit)
     //modify to hit by cover, action (sustained, marshal etc), Ignore Cover,
     let targetFormation = Formations[targetUnits[0].formationID];
-    let tfStatus = targetFormation.Broken();
     targetFormation.AddBM((1 + extraBM));
     let crossfire = false;
     //crossfire for this formation
@@ -3259,22 +3258,16 @@ const FireBarrage = () => {
         crossfire = Crossfire(artFormation.id,targetFormation.id);
     }
 
-
-
-
     for (let i=0;i<targetUnits.length;i++) {
         let unit = targetUnits[i];
         if (unit.formationID !== targetFormation.id) {
-            if (targetFormation.Broken() && tfStatus === false) {
-                //started unbroken, now broken
-                outputCard.body.push(targetFormation.name + " is Broken");
-                outputCard.body.push("It may make a Withdrawal Move");
-            }
             outputCard.body.push("[hr]");
-            targetFormation = Formations[targetUnits[0].formationID];
-            tfStatus = targetFormation.Broken();
-            targetFormation.AddBM(1 + extraBM);
-            //crossfire for new formation
+            let totalBM = 1 + extraBM;
+            outputCard.body.push(targetFormation.name + " takes " + totalBM + " BMs");
+            targetFormation.AddBM(totalBM);
+            outputCard.body.push("[hr]")
+            //new Formation and crossfire for new formation
+            targetFormation = Formations[unit.formationID];
             if (indirect === false && artWeapon.name.includes("Orbital") === false) {
                 crossfire = Crossfire(artFormation.id,targetFormation.id);
             }
