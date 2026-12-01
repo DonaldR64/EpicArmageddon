@@ -744,6 +744,7 @@ const EA = (() => {
             let shields = parseInt(this.token.get("bar2_value")) || 0;
 
             let armourSave = this.armour;
+
             let hex = HexMap[this.hexLabel];
             let coverSave = false;
             if (this.type === 'Infantry') {
@@ -787,7 +788,7 @@ const EA = (() => {
                     let save = armourSave;
                     let reinforcedSave = armourSave;
                     let which = "Armour: ";
-                    let noSaveReason;
+                    let noSaveReason = (save > 6) ? "No Armour Save":"";
                     let after = [];
 
                     if (coverSave < 7 && coverSave < armourSave) {
@@ -3756,6 +3757,7 @@ const DirectFire = (msg) => {
             let miniList = []; 
             let targetIDs = targetInfo.map(e => e.id);
             let reinforcedIDs = targetInfo.filter(e => Units[e.id].special.includes("Reinforced Armour")).map(e => e.id);
+            let backupList = []; //used for macro weapons
 
             for (let t=0;t<targetInfo.length;t++) {
                 let item = targetInfo[t];
@@ -3763,14 +3765,20 @@ const DirectFire = (msg) => {
                 //out of range
                 if (item.range > weapon.range) {continue};
                 //unit in cover
-                if (target.type === "Infantry" && item.cover && ignoreCover.infantry) {continue};
-                if (target.type.includes("Vehicle") && item.cover && ignoreCover.vehicles) {continue};
+                if (target.type === "Infantry" && item.cover && weapon.traits.includes("Ignore Cover") === false && ignoreCover.infantry) {continue};
+                if (target.type.includes("Vehicle") && item.cover && weapon.traits.includes("Ignore Cover") === false && ignoreCover.vehicles) {continue};
                 //arcs
                 if (weapon.arcs.length > 0 && findCommonElements(item.arcs,weapon.arcs) === false) {
                     continue;
                 }
                 //save MW for vehicles if there are any
-                if (target.type === "Infantry" && fp.includes("MW") && vehicleTargetIDs.length > 0) {continue};
+                if (target.type === "Infantry" && fp.includes("MW") && vehicleTargetIDs.length > 0) {
+                    if (item.cover && ignoreCover.infantry === false) {
+                        //a valid infantry unit for macro weapon
+                        backupList.push(target.id);
+                    } 
+                    continue;
+                };
                 //appropriate weapon for firepower
                 if (target.type === "Infantry" && fp.includes("AP") === false && fp.includes("MW") === false) {
                     continue;
@@ -3827,7 +3835,7 @@ const DirectFire = (msg) => {
             let fpType;
             if (fp.includes("MW")) {
                 needed = parseInt(fp.replace(/[^\d]/g,""));
-                weapon.targetList = miniList; //used to possibly transfer MW Hits
+                weapon.targetList = [...new Set(...miniList,...backupList)]; //used to possibly transfer MW Hits
                 fpType = "MW";
             } else {
                 if (refTarget.type === "Infantry") {
