@@ -3244,7 +3244,7 @@ const FireBarrage = () => {
     //swaps a leader with another unit of same type that isnt in artillery barrage
     _.each(targetIDs, id => {
         let unit = Units[id];
-        let formation = Formations[unit];
+        let formation = Formations[unit.formationID];
         let swapUnit;
         if (unit.id === formation.leaderID) {
             for (let t=0;t<formation.unitIDs.length;t++) {
