@@ -3240,6 +3240,40 @@ const FireBarrage = () => {
         })
     })
     targetIDs = [...new Set(targetIDs)];
+    //prevent artillery sniping
+    //swaps a leader with another unit of same type that isnt in artillery barrage
+    _.each(targetIDs, id => {
+        let unit = Units[id];
+        let formation = Formations[unit];
+        let swapUnit;
+        if (unit.id === formation.leaderID) {
+            for (let t=0;t<formation.unitIDs.length;t++) {
+                let unit2ID = formation.unitIDs[t];
+                let unit2 = Units[unit2ID];
+                if (unit2.type === unit.type && targetIDs.includes(unit2ID) === false) {
+                    swapUnit = unit2;
+                    break;
+                }
+            }
+        }
+        if (swapUnit) {
+            let leader = Units[formation.leaderID];
+            let newHexLabel = swapUnit.hexLabel;
+            swapUnit.hexLabel = leader.hexLabel;
+            swapUnit.token.set({
+                left: HexMap[swapUnit.hexLabel].centre.x,
+                top: HexMap[swapUnit.hexLabel].centre.y,
+            })
+            leader.hexLabel = newHexLabel;
+            leader.token.set({
+                left: HexMap[newHexLabel].centre.x,
+                top: HexMap[newHexLabel].centre.y,
+            })
+            let index = targetIDs.indexOf(id);
+            targetIDs[index] = swapUnit.id;
+        }
+    })
+
     let targetUnits = targetIDs.map(id => Units[id]);
     targetUnits.sort((a,b) => 
         a.HexDistance(artFormationCentroid) - b.HexDistance(artFormationCentroid)
@@ -3247,6 +3281,7 @@ const FireBarrage = () => {
     targetUnits.sort((a,b) => 
         a.formationID - b.formationID
     );
+
 
     //roll hits, apply damage (damage in class Unit)
     //modify to hit by cover, action (sustained, marshal etc), Ignore Cover,
