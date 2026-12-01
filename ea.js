@@ -866,11 +866,11 @@ const EA = (() => {
                                 }
                                 saveTips += "<br>Reinforced: " + saveRoll2 + " vs. " + reinforcedSave + "+";
                             }
-                            if (weapon.fp.includes("MW")) {
-                                saveTips += "<br>No Reinforced due to Macro-Weapon"
+                            if (weapon.fp.includes("MW") && weapon.traits.includes("TK") === false) {
+                                saveTips += "<br>No Reinforced due to MW"
                             }
                             if (weapon.traits.includes("TK")) {
-                                saveTips += "<br>No Reinforced due to Lance"
+                                saveTips += "<br>No Reinforced due to TK"
                             }
                             if (weapon.traits.includes("Lance")) {
                                 saveTips += "<br>No Reinforced due to Lance"
