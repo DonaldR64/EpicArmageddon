@@ -551,7 +551,7 @@ const EA = (() => {
 
             this.height = (this.special.includes("Towering")) ? 1:0;
             this.large = (attributes.large = "1") ? true:false;
-            this.formationSize = attributes.formationSize;
+            this.unitSize = attributes.unitsize;
 
 
             let weapons = [];
@@ -2990,6 +2990,10 @@ log(shooter.name)
         let Tag = msg.content.split(";");
         let player = parseInt(Tag[1]);    
         let formName = Tag[2];
+        let formSize = Tag[3];
+        let formName2 = formSize !== "Individual" ? formSize:"";
+        formName += " " + formName2;
+
         let formationID = stringGen();
         let formation = new Formation(formationID,player);
         formation.name = formName;
@@ -3013,6 +3017,10 @@ log(shooter.name)
             let unit = new Unit(id);
             unit.player = player;
             let name = unit.charName;
+            name = name.replace(" Squad","").trim();
+            name = name.replace(" Platoon","").trim();
+            name = name.replace(" Plt","").trim();
+
             if (!nameList[name]) {
                 nameList[name] = [id]
             } else {
@@ -3020,6 +3028,7 @@ log(shooter.name)
             }
             state.EA.unitInfo[id] = formationID;
             unit.formationID = formationID;
+            unit.token.set("statusmarkers","");
             if (msg.selected.length > 1) {
                 unit.token.set("status_" + marker,true);
             }
@@ -3053,40 +3062,38 @@ log(shooter.name)
 
         Units[formation.unitIDs[0]].MakeLeader();
         
+        let unitNames = [" 1st "," 2nd "," 3rd "," 4th "," 5th "," 6th "," 7th "," 8th "," 9th "];
+        let coNames = [" A Co/"," B Co/"," C Co/"," D Co/"," E Co/"];
+
+
         let names = Object.keys(nameList);
         for (let i=0;i<names.length;i++) {
             let name = names[i];
             let ids = nameList[name];
-            let pltNum = 0;
-            let pltName = ["1st Plt","2nd Plt","3rd Plt","4th Plt","5th Plt","6th Plt"];
+            let unitNum = 0;
             let coNum = 0;
-            let coName = [" A "," B "," C "," D "," E "];
             _.each(ids, id => {
                 let unit = Units[id];
                 let unitName;
-                let size = unit.formationSize;
-                if (size === "Battalion") {
+                if (formSize === "Battalion") {
                     if (name.includes("HQ")) {
-                        unitName = name + " Plt";
+                        unitName = name + unit.unitSize;
                     } else {
-                        unitName = name + coName[coNum] + "Co/" + pltName[pltNum];
-                        pltNum++;
-                        if (pltNum > 2) {
-                            pltNum = 0;
+                        unitName = name + coNames[coNum] + unitNames[unitNum] + unit.unitSize;
+                        unitNum++;
+                        if (unitNum > 2) {
+                            unitNum = 0;
                             coNum++;
                         }
                     }
-                } else if (size === "Company" || (size === "Battery")) {
+                } else if (formSize === "Company" || (formSize === "Battery")) {
                     if (name.includes("HQ")) {
-                        unitName = name + " Plt";
+                        unitName = name + unit.unitSize;
                     } else {
-                        unitName = name + pltName[pltNum];
-                        pltNum++;
-                        if (pltNum > 5) {
-                            pltNum = 0;
-                        }
+                        unitName = name + unitNames[unitNum] + unit.unitSize;
+                        unitNum++;
                     }
-                } else if (size === "Individual") {
+                } else if (formSize === "Individual") {
                     unitName = name;
                 }
                 unit.name = unitName;
