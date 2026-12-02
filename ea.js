@@ -3363,19 +3363,7 @@ const FireBarrage = () => {
                 let cs = result.criticalText.length === 1 ? "":"s";
                 outputCard.body.push("Critical Hit" + cs + ": " + result.criticalText.toString());
             }
-
         }
-
-
-
-
-
-
-
-
-
-
-
     }
     PrintCard();
 
