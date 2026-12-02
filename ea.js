@@ -179,8 +179,13 @@ const EA = (() => {
             move: {"Infantry": 1, "Vehicle": 2, "War Engine": "Impassable"},
             los: "Solid",         
         },
-
-
+        "Rough": {
+            name: "Rough",
+            terrainHeight: 0, 
+            cover: {"Infantry": 6, "Vehicle": false}, 
+            move: {"Infantry": 1, "Vehicle": 2, "War Engine": 2},
+            los: "Solid",         
+        },
 
 
 
