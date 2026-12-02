@@ -112,7 +112,6 @@ const EA = (() => {
             "borderColour": "#000000",
             "borderStyle": "5px groove",
             "strategy": 2,
-            "size": "Platoon",
         },
         "Collegia Titanica": {
             "image": "https://files.d20.io/images/507708819/hms3sPkiv0gTPDdmge7UaA/thumb.png?1794882695",
@@ -123,7 +122,6 @@ const EA = (() => {
             "borderColour": "#BDB76B",
             "borderStyle": "5px groove",
             "strategy": 3,
-            "size": "Individual",
         },
         "Blood Pact": {
             "image": "https://files.d20.io/images/507708996/EoMDSLLUFPULZ_dp--6xCg/thumb.png?1794882888",
@@ -134,7 +132,6 @@ const EA = (() => {
             "borderColour": "#000000",
             "borderStyle": "5px groove",
             "strategy": 1,
-            "size": "Platoon",
 
         },
 
@@ -554,6 +551,8 @@ const EA = (() => {
 
             this.height = (this.special.includes("Towering")) ? 1:0;
             this.large = (attributes.large = "1") ? true:false;
+            this.formationSize = attributes.formationSize;
+
 
             let weapons = [];
             let maxRange = 0;
@@ -3059,21 +3058,17 @@ log(shooter.name)
             let name = names[i];
             let ids = nameList[name];
             let pltNum = 0;
-            let pltName = ["1st Plt","2nd Plt","3rd Plt"]
+            let pltName = ["1st Plt","2nd Plt","3rd Plt","4th Plt","5th Plt","6th Plt"];
             let coNum = 0;
             let coName = [" A "," B "," C "," D "," E "];
             _.each(ids, id => {
                 let unit = Units[id];
                 let unitName;
-                let size = Factions[unit.faction].size;
-                if (name.includes("HQ")) {
-                    if (size === "Platoon") {
+                let size = unit.formationSize;
+                if (size === "Battalion") {
+                    if (name.includes("HQ")) {
                         unitName = name + " Plt";
                     } else {
-                        unitName = name;
-                    }
-                } else {
-                    if (size === "Platoon") {
                         unitName = name + coName[coNum] + "Co/" + pltName[pltNum];
                         pltNum++;
                         if (pltNum > 2) {
@@ -3081,6 +3076,18 @@ log(shooter.name)
                             coNum++;
                         }
                     }
+                } else if (size === "Company" || (size === "Battery")) {
+                    if (name.includes("HQ")) {
+                        unitName = name + " Plt";
+                    } else {
+                        unitName = name + pltName[pltNum];
+                        pltNum++;
+                        if (pltNum > 5) {
+                            pltNum = 0;
+                        }
+                    }
+                } else if (size === "Individual") {
+                    unitName = name;
                 }
                 unit.name = unitName;
                 unit.token.set("name",unitName);
