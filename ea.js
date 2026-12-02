@@ -3086,7 +3086,7 @@ log(shooter.name)
                             coNum++;
                         }
                     }
-                } else if (formSize === "Company" || (formSize === "Battery")) {
+                } else if (formSize === "Company" || (formSize === "Battery") || formSize === "Squadron") {
                     if (name.includes("HQ")) {
                         unitName = name + unit.unitSize;
                     } else {
