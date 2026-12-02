@@ -2417,7 +2417,7 @@ log(shooter.name)
         })
         unitIDs = [...new Set(unitIDs)];
         if (unitIDs.length === 0) {return};
-        let finalCriticals = [];
+        let explosionCriticals = [];
         let formationIDs = [];
         SetupCard("Plasma Core Explosion","","Neutral");
         _.each(unitIDs, id => {
@@ -2431,7 +2431,7 @@ log(shooter.name)
                 if (result.criticalText.length > 0) {
                     let cs = result.criticalText.length === 1 ? "":"s";
                     outputCard.body.push("Critical Hit" + cs + ": " + result.criticalText.toString());
-                    finalCriticals.push(...result.criticals);
+                    explosionCriticals.push(...result.criticals);
                 }
             } else {
                 outputCard.body.push(unit.name + " is missed");
@@ -2448,8 +2448,8 @@ log(shooter.name)
 
         PrintCard();
 
-        if (finalCriticals.length > 0) {
-            _.each(finalCriticals, critical => {
+        if (explosionCriticals.length > 0) {
+            _.each(explosionCriticals, critical => {
                 if (critical.type === "Explosion") {
                     Explosion(this.hexLabel);
                 }
@@ -3293,12 +3293,18 @@ const FireBarrage = () => {
     if (indirect === false && artWeapon.name.includes("Orbital") === false) {
         crossfire = Crossfire(artFormation.id,targetFormation.id);
     }
+    let casualtyBM = 0;
+    let finalCriticals = [];
+
 
     for (let i=0;i<targetUnits.length;i++) {
         let unit = targetUnits[i];
         if (unit.formationID !== targetFormation.id) {
             outputCard.body.push("[hr]");
-            let totalBM = 1 + extraBM;
+            let totalBM = 1 + extraBM + casualtyBM;
+            if (crossfire && casualtyBM > 0) {
+                totalBM++;
+            }
             outputCard.body.push(targetFormation.name + " takes " + totalBM + " BMs");
             targetFormation.AddBM(totalBM);
             outputCard.body.push("[hr]")
@@ -3307,6 +3313,7 @@ const FireBarrage = () => {
             if (indirect === false && artWeapon.name.includes("Orbital") === false) {
                 crossfire = Crossfire(artFormation.id,targetFormation.id);
             }
+            casualtyBM = 0;
         }
         if (unit.type === "Infantry" || unit.type === "Light Vehicle") {
             needed = AP;
@@ -3349,9 +3356,14 @@ const FireBarrage = () => {
             tip = '[Hit](#" class="showtip" title="' + tip + ')';
             unit.hits = [artWeapon];
             let result = unit.Damage(crossfire);
+            outputCard.body.push(unit.name + ": " + tip + " and " + result.finalStatus);
+            if (result.casualty) {casualtyBM++};
+            finalCriticals.push(...result.criticals);
+            if (result.criticalText.length > 0) {
+                let cs = result.criticalText.length === 1 ? "":"s";
+                outputCard.body.push("Critical Hit" + cs + ": " + result.criticalText.toString());
+            }
 
-
-            outputCard.body.push(unit.name + ": " + tip + " and " );
         }
 
 
@@ -3365,6 +3377,20 @@ const FireBarrage = () => {
 
 
     }
+    PrintCard();
+
+    if (finalCriticals.length > 0) {
+        _.each(finalCriticals, critical => {
+            if (critical.type === "Explosion") {
+                Explosion(this.hexLabel);
+            }
+        })
+    }
+
+
+
+
+
 
 ///disrupt
 
@@ -3374,7 +3400,6 @@ const FireBarrage = () => {
     })
 
 
-    PrintCard();
 
 
 
