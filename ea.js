@@ -552,6 +552,7 @@ const EA = (() => {
             
 
             this.height = (this.special.includes("Towering")) ? 1:0;
+            this.large = (attributes.large = "1") ? true:false;
 
             let weapons = [];
             let maxRange = 0;
@@ -2561,7 +2562,7 @@ log(shooter.name)
 
         let arcs = shooter.Arc(target);
 
-        if (target.type === "War Engine") {
+        if (target.large) {
             //hexes with clear los to target hex
             let neighbours = targetHexes[0].cube.neighbours();
             let neighbourLabels = neighbours.map(cube => cube.label());
@@ -3725,7 +3726,7 @@ const FireBarrage = () => {
         let prevHex = HexMap[prevLabel];
         let oldLabels = [prevLabel];
         let newLabels = [newLabel];
-        if (unit.type === "War Engine") {
+        if (unit.large) {
             _.each(newHex.cube.neighbours(),neighbour => {
                 newLabels.push(neighbour.label())
             })
