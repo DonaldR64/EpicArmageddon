@@ -2390,6 +2390,7 @@ log(shooter.name)
     const Explosion = (hexLabel,hitOn = 6) => {
         //for plasma breach, feed a hitOn of 5
         //radius will be 2
+        spawnFx(HexMap[hexLabel].centre.x,HexMap[hexLabel].centre.y,"burst-fire");
         let labels = HexMap[hexLabel].cube.radius(2).map(e => e.label());
         labels.splice(labels.indexOf(hexLabel),1);
         let unitIDs = [];
