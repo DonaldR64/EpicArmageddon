@@ -112,7 +112,7 @@ const EA = (() => {
             "borderColour": "#000000",
             "borderStyle": "5px groove",
             "strategy": 2,
-
+            "size": "Platoon",
         },
         "Collegia Titanica": {
             "image": "https://files.d20.io/images/507708819/hms3sPkiv0gTPDdmge7UaA/thumb.png?1794882695",
@@ -123,7 +123,7 @@ const EA = (() => {
             "borderColour": "#BDB76B",
             "borderStyle": "5px groove",
             "strategy": 3,
-
+            "size": "Individual",
         },
         "Blood Pact": {
             "image": "https://files.d20.io/images/507708996/EoMDSLLUFPULZ_dp--6xCg/thumb.png?1794882888",
@@ -134,6 +134,7 @@ const EA = (() => {
             "borderColour": "#000000",
             "borderStyle": "5px groove",
             "strategy": 1,
+            "size": "Platoon",
 
         },
 
@@ -3004,21 +3005,20 @@ log(shooter.name)
         }
         let marker = state.EA.formationMarkers[player][state.EA.formations[player]];
 
+
+
+
+
         _.each(msg.selected,selected => {
             let id = selected._id;
             let unit = new Unit(id);
             unit.player = player;
             let name = unit.charName;
-            if (nameList[name]) {
-                nameList[name].units++;
-                name += " " + nameList[name].units;
+            if (!nameList[name]) {
+                nameList[name] = [id]
             } else {
-                nameList[name] = {
-                    firstID: id,
-                    units: 1,
-                }
+                nameList[name].push(id);
             }
-            unit.token.set("name",name);
             state.EA.unitInfo[id] = formationID;
             unit.formationID = formationID;
             if (msg.selected.length > 1) {
@@ -3054,14 +3054,40 @@ log(shooter.name)
 
         Units[formation.unitIDs[0]].MakeLeader();
         
-        _.each(nameList,info => {
-            if (info.units > 1) {
-                let unit = Units[info.firstID];
-                let newName = unit.token.get("name") + " 1";
-                unit.name = newName;
-                unit.token.set("name",newName);
-            }
-        })
+        let names = Object.keys(nameList);
+        for (let i=0;i<names.length;i++) {
+            let name = names[i];
+            let ids = nameList[name];
+            let pltNum = 0;
+            let pltName = ["1st Plt","2nd Plt","3rd Plt"]
+            let coNum = 0;
+            let coName = [" A "," B "," C "," D "," E "];
+            _.each(ids, id => {
+                let unit = Units[id];
+                let unitName;
+                let size = Factions[unit.faction].size;
+                if (name.includes("HQ")) {
+                    if (size === "Platoon") {
+                        unitName = name + " Plt";
+                    } else {
+                        unitName = name;
+                    }
+                } else {
+                    if (size === "Platoon") {
+                        unitName = name + coName[coNum] + "Co/" + pltName[pltNum];
+                        pltNum++;
+                        if (pltNum > 2) {
+                            pltNum = 0;
+                            coNum++;
+                        }
+                    }
+                }
+                unit.name = unitName;
+                unit.token.set("name",unitName);
+            })
+
+
+        }
 
         state.EA.formationInfo[formationID] = {
             startingHealth: formation.health,
