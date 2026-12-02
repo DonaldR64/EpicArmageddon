@@ -154,7 +154,7 @@ const EA = (() => {
             name: "Crops",
             terrainHeight: .5, 
             cover: {"Infantry": 6, "Vehicle": false}, 
-            move: {"Infantry": "Normal", "Vehicle": "Normal", "War Engine": "Normal"},
+            move: {"Infantry": 1, "Vehicle": 1, "War Engine": 1},
             los: "Obscures",         
         },
 
@@ -167,16 +167,16 @@ const EA = (() => {
     const HexTerrain = {
         "Woods": {
             name: "Woods",
-            terrainHeight: 2, 
+            terrainHeight: 1, 
             cover: {"Infantry": 5, "Vehicle": false}, 
-            move: {"Infantry": "Normal", "Vehicle": "Dangerous", "War Engine": "Dangerous"},
+            move: {"Infantry": 1, "Vehicle": 2, "War Engine": 2},
             los: "Solid",         
         },
-        "Building 1": {
-            name: "Building 1",
+        "Buildings": {
+            name: "Buildings",
             terrainHeight: 1, 
-            cover: {"Infantry": 4, "Vehicle": false}, 
-            move: {"Infantry": "Normal", "Vehicle": "Impassable", "War Engine": "Impassable"},
+            cover: {"Infantry": 4, "Vehicle": 5}, 
+            move: {"Infantry": 1, "Vehicle": 2, "War Engine": "Impassable"},
             los: "Solid",         
         },
 
