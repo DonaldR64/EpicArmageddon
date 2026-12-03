@@ -707,7 +707,7 @@ const EA = (() => {
                     hlB = Units[b.transportID].hexLabel;
                 }
             }
-            let distance = HexMap[hlA].Distance(HexMap[b.hlB]);
+            let distance = HexMap[hlA].Distance(HexMap[hlB]);
             if (this.type === "War Engine" || b.type === "War Engine") {
                 distance -= 1;
             }
@@ -4280,8 +4280,8 @@ log(hex.move)
 
                 let fxInfo = {
                     shooterLabel: shooter.hexLabel,
-                    targetIDs: miniList,
-                    weaponFX: fx,
+                    targetIDs: miniList.map(e => Units[e].hexLabel),
+                    weaponFX: weapon.fx,
                 }
 
                 fxArray.push(fxInfo);
