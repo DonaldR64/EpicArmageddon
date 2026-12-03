@@ -840,6 +840,9 @@ const EA = (() => {
             if (this.type.includes("Vehicle")) {
                 coverSave = hex.cover["Vehicle"];
             }
+            if (transported === true) {
+                coverSave = 6;
+            }
             if (coverSave === false) {
                 coverSave = 7;
             } else {
