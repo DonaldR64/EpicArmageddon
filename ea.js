@@ -3677,7 +3677,7 @@ const FireBarrage = () => {
 
 
 
-    const DirectFX = (shooterLabel,targetLabel,type) => {
+    const DirectFX = (shooterLabel,targetLabel,fx) => {
 
 
 
@@ -4132,6 +4132,9 @@ log(hex.move)
         let initialBM = false;
         let altAutocannon = true;
 
+        let fxArray = [];
+
+
         for (let i=0;i<shooterFormation.unitIDs.length;i++) {
             let shooter = Units[shooterFormation.unitIDs[i]];
             let targetInfo = info.shooterInfo[shooter.id].targetInfo;
@@ -4275,10 +4278,13 @@ log(hex.move)
                     return 0;
                 })
 
-                let fxTarget = Units[miniList[randomInteger(miniList.length) - 1]];
-                DirectFx()
+                let fxInfo = {
+                    shooterLabel: shooter.hexLabel,
+                    targetIDs: miniList,
+                    weaponFX: fx,
+                }
 
-
+                fxArray.push(fxInfo);
 
 
                 let refTarget = Units[miniList[0]];
@@ -4438,6 +4444,10 @@ log(hex.move)
         outputCard.body.push("Blast Markers: " + totalBlastMarkers);
         targetFormation.AddBM(totalBlastMarkers);
         PrintCard();
+
+    //FX.  fxArray
+log(fxArray)
+
 
         if (finalCriticals.length > 0) {
             _.each(finalCriticals, critical => {
