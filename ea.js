@@ -3826,7 +3826,6 @@ const FireBarrage = () => {
         let prevHex = HexMap[prevLabel];
         let oldLabels = [prevLabel];
         let newLabels = [newLabel];
-    log(unit.large)
         if (unit.large) {
             _.each(newHex.cube.neighbours(),neighbour => {
                 newLabels.push(neighbour.label())
@@ -3836,15 +3835,49 @@ const FireBarrage = () => {
             })
         }
         let illegal = false;
+
+
         for (let i=0;i<newLabels.length;i++) {
             let label = newLabels[i];
             let hex = HexMap[label];
-log(hex)
-            if ((hex.move["Infantry"] === "Impassable" && unit.type === "Infantry") || (hex.move["Vehicle"] === "Impassable" && unit.type.includes("Vehicle")) || (hex.move["War Engine"] === "Impassable" && unit.type === "War Engine")) {
-                illegal = true;
-                break;
+log(hex.label)
+log(hex.move)
+            let moveType = unit.type;
+            if (unit.type.includes("Vehicle")) {
+                moveType = "Vehicle";
             }
+            if (hex.move[moveType] === "Impassable") {
+                illegal = true;
+            }
+            if (unit.special.includes("Skimmer") || unit.special.includes("Support")) {
+                illegal = false;
+            }
+
+
+            let tIDs = hex.tokenIDs;
+            for (let j=0;j<tIDs.length;j++) {
+                let unit2 = Units[tIDs[j]];
+                if (unit2.faction !== unit.faction) {
+                    illegal = true;
+                } else if ((unit2.type.includes("Vehicle") || unit2.type === "War Engine") && (unit.special.includes("Skimmer") || unit.special.includes("Support"))) {
+                    illegal = true;
+                }
+            }
+
+            if (unit.special.includes("Aircraft")) {
+
+            }
+
+
+
+            if (illegal === true) {break};
         }
+
+        if (state.EA.turn === 0) {
+            illegal = false;
+        }
+
+
         if (illegal === true) {
             PlaySound("Bap")
             unit.token.set({
@@ -3853,6 +3886,10 @@ log(hex)
             })        
             return;
         }
+
+
+
+
 
         unit.hexLabel = newLabel;
 
