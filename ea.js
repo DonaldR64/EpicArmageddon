@@ -751,11 +751,36 @@ const EA = (() => {
             formation.leaderID = this.id;
         }
 
-        Destroy() {
+        Destroy(lastHit,crossfire) {
+            let passengerIDs = [];
+            if (state.EA.passengerID[this.id]) {
+                _.each(state.EA.passengerID[this.id], id => {
+                    passengerIDs.push(id);
+                })
+            }
+
             this.token.set("status_dead",true);
             this.token.set("layer","map");
             Formations[this.formationID].RemoveUnit(this.id);//will also select new leader if needed in this routine
             delete Units[this.id];
+
+            if (passengerIDs.length > 0) {
+                outputCard.body.push("[hr]");
+                _.each(passengerIDs, id => {
+                    let passenger = Units[id];
+                    passenger.Damage(crossfire,true);
+/////display results, also need to feed any blast markers back
+
+
+
+                })
+
+
+
+
+            }
+
+
         }
 
         Arc(b) {
@@ -782,7 +807,7 @@ const EA = (() => {
 
 //note for shields - as shield strength diminishes, reduce opacity of aura
 
-        Damage(crossfire = false) {
+        Damage(crossfire = false,transported = false) {
             //use unit.hits to see what weapon has hit, each entry being a hit to resolve
             //armour, terrain
             //if macro weapons left, need to apply to others in list
@@ -827,9 +852,11 @@ const EA = (() => {
 
             let hitTips = "";
             let hit = 0;
+            let lastHit;
 
             do {
                 let weapon = this.hits.shift();
+                lastHit = weapon;
                 hit++;
                 let weaponDamage = 1;
 
@@ -1036,7 +1063,7 @@ const EA = (() => {
             result.finalStatus = '[' + text + '](#" class="showtip" title="' + hitTips + ')';
             
             if (hp <= 0) {
-                this.Destroy();
+                this.Destroy(lastHit,crossfire);
             }
 
             return result;
