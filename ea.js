@@ -191,7 +191,7 @@ const EA = (() => {
             terrainHeight: 0, 
             cover: {"Infantry": 6, "Vehicle": false}, 
             move: {"Infantry": 1, "Vehicle": 2, "War Engine": 2},
-            los: "",         
+            los: "Normal",         
         },
         "Imperial Building 1": {
             name: "Imperial Building 1",
@@ -205,7 +205,7 @@ const EA = (() => {
             terrainHeight: 0, 
             cover: {"Infantry": false, "Vehicle": false}, 
             move: {"Infantry": "Impassable", "Vehicle": "Impassable", "War Engine": "Impassable"},
-            los: "",         
+            los: "Normal",         
         },
 
     }
@@ -512,7 +512,8 @@ const EA = (() => {
             this.offboard = true;
             this.los = "Normal";
             this.cover = {"Infantry": false, "Vehicle": false},
-            this.move = {"Infantry": "Normal", "Vehicle": "Normal", "War Engine": "Normal"},
+            this.move = {"Infantry": 1, "Vehicle": 1, "War Engine": 1},
+            this.road = false;
 
             HexMap[this.label] = this;
         }
