@@ -172,25 +172,43 @@ const EA = (() => {
             move: {"Infantry": 1, "Vehicle": 2, "War Engine": 2},
             los: "Solid",         
         },
-        "Buildings": {
-            name: "Buildings",
+        "Light Trees": {
+            name: "Light Trees",
+            terrainHeight: 1, 
+            cover: {"Infantry": 6, "Vehicle": false}, 
+            move: {"Infantry": 1, "Vehicle": 1, "War Engine": 2},
+            los: "Obscures",         
+        },
+        "Built Up": {
+            name: "Built Up",
             terrainHeight: 1, 
             cover: {"Infantry": 4, "Vehicle": 5}, 
             move: {"Infantry": 1, "Vehicle": 2, "War Engine": "Impassable"},
             los: "Solid",         
         },
         "Rough": {
-            name: "Rough",
+            name: "Rough Ground",
             terrainHeight: 0, 
             cover: {"Infantry": 6, "Vehicle": false}, 
             move: {"Infantry": 1, "Vehicle": 2, "War Engine": 2},
+            los: "",         
+        },
+        "Imperial Building 1": {
+            name: "Imperial Building 1",
+            terrainHeight: 1, 
+            cover: {"Infantry": 4, "Vehicle": 5}, 
+            move: {"Infantry": 1, "Vehicle": "Impassable", "War Engine": "Impassable"},
             los: "Solid",         
         },
-
-
+        "Water": {
+            name: "Water",
+            terrainHeight: 0, 
+            cover: {"Infantry": false, "Vehicle": false}, 
+            move: {"Infantry": "Impassable", "Vehicle": "Impassable", "War Engine": "Impassable"},
+            los: "",         
+        },
 
     }
-
 
 
 
