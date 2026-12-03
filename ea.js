@@ -10,6 +10,7 @@ const EA = (() => {
     let Units = {};
     let Formations = {};
     let HexMap = {}; 
+    let PlayerBoxes = ["",""];
     let strategyFlag = [false,false];
     let Craftworlds = ["Biel-Tan","Ulthwe","Iyanden","Saim-Hann","Exodites"];
 
@@ -85,7 +86,7 @@ const EA = (() => {
 
     const SM = {
         reactor: "status_red", //temp,
-
+        transport: "status_green",
 
 
 
@@ -672,7 +673,10 @@ const EA = (() => {
             this.formationID = formationID;
             this.hits = []; //used during direct fire
 
-            //let transportID = Object.keys(state.EA.passengerID).find(key => state.EA.passengerID[key] === id);
+            let transportID = Object.keys(state.EA.passengerID).find(key => state.EA.passengerID[key] === id) || "";
+
+
+
 
             Units[id] = this;
             log(this)
@@ -687,10 +691,27 @@ const EA = (() => {
 
 
         Distance(b) {
-            let distance = HexMap[this.hexLabel].Distance(HexMap[b.hexLabel]);
+            //is either a passenger - if so, get hexlabel for transport
+            let hlA = this.hexLabel;
+            let hlB = b.hexLabel;
+            let trans1, trans2;
+            if (this.token.get(SM.transport)) {
+                trans1 = Units[this.transportID];
+                if (trans1) {
+                    hlA = Units[this.transportID].hexLabel;
+                }
+            }
+            if (b.token.get(SM.transport)) {
+                trans2 = Units[b.transportID];
+                if (trans2) {
+                    hlB = Units[b.transportID].hexLabel;
+                }
+            }
+            let distance = HexMap[hlA].Distance(HexMap[b.hlB]);
             if (this.type === "War Engine" || b.type === "War Engine") {
                 distance -= 1;
             }
+
             return distance;
         }
 
@@ -710,6 +731,7 @@ const EA = (() => {
         MakeLeader() {
             let formation = Formations[this.formationID];
             let aura = formation.action === "" ? "#00ff00":(formation.action === "Overwatch") ? "#9900ff":"#000000";
+            let oldAura = this.token.get("aura1_color");
             this.token.set({
                 aura1_color: aura,
                 aura1_opacity: 1,
@@ -719,6 +741,13 @@ const EA = (() => {
                 bar3_max: formation.health,
                 showplayers_bar3: true,
             })
+            let oldLeader = Units[formation.leaderID];
+            if (oldLeader) {
+                oldLeader.token.set({
+                    aura1_color: oldAura,
+                    showplayers_bar3: false,
+                })
+            }
             formation.leaderID = this.id;
         }
 
@@ -1300,6 +1329,7 @@ const EA = (() => {
 
 
     const DefineMap = () => {
+        //offboard
         let tokens = findObjs({_pageid: Campaign().get("playerpageid"),_type: "graphic",_subtype: "token",layer: "map"});
         let map = tokens.find(e => e.get("name") === "Map");
         let cX = map.get("left");
@@ -1312,6 +1342,13 @@ const EA = (() => {
         _.each(HexMap,hex => {
              if (hex.centre.x >= x0 && hex.centre.x <= x1 && hex.centre.y >= y0 && hex.centre.y <= y1) {hex.offboard = false};
         })
+
+        //transport squares
+        for (let i=0;i<2;i++) {
+            let box = tokens.find(e => e.get("name") === "Player " + i + " Box");
+            let point = new Point(box.get("left"),box.get("top"));
+            PlayerBoxes[i] = point;
+        }
     }
 
 
@@ -1966,8 +2003,7 @@ const EA = (() => {
             phase: "End",
             formationInfo: {}, //ref by formation ID, list of tokenIDs in formation
             unitInfo: {}, //ref by token ID, is the formationID of that token
-            passengerID: {}, //ref by tokenID for the transport is the ID of the passenger
-            attachedIDs: {}, //ref by tokenID of the main unit, is the IDs in an array of leaders, HQs attached to it
+            passengerID: {}, //ref by tokenID for the transport is the ID of the passengers
            
             factions: [[],[]],
             formations: [0,0],
@@ -1977,6 +2013,10 @@ const EA = (() => {
             deployLines: [],
             currentBarrage: "",
             lastFormationID: "",
+
+
+
+
         }
     
 
@@ -2517,6 +2557,97 @@ log(shooter.name)
             })
         }
     } 
+
+
+    const LoadUnload = (msg) => {
+        let Tag = msg.content.split(";");
+        let action = Tag[1];
+        let transportUnitID = Tag[2];
+        let transportUnit = Units[transportUnitID];
+        let hex = HexMap[transportUnit.hexLabel];
+        let centre = hex.centre;
+        let passengerUnitID = Tag[3]; //only in load
+        let transportCapacity = transportUnit.special.find(e => e.includes("Transport")) || "0";
+        transportCapacity = parseInt(transportCapacity.replace(/[^\d]/g,""));
+log(transportCapacity)
+
+        SetupCard(transportUnit.name,action,transportUnit.faction);
+
+        if (action === "Load") {
+            let passengerUnit = Units[passengerUnitID];
+            let dist = passengerUnit.Distance(transportUnit);
+            if (dist > 1 && state.EA.turn > 0) {
+                outputCard.body.push("Too Far");
+                PrintCard();
+                return;
+            }
+            let size = passengerUnit.special.find(e => e.includes("Size")) || "1";
+            size =  parseInt(size.replace(/[^\d]/g,""));
+            let passengerIDs = state.EA.passengerID[transportUnitID];
+            let used = 0;
+            _.each(passengerIDs,id => {
+                let unit2 = Units[id];
+                let unit2Size = unit2.special.find(e => e.includes("Size")) || "1";
+                unit2Size =  parseInt(unit2Size.replace(/[^\d]/g,""));
+                used += unit2Size;
+            })
+            if (used + size > transportCapacity) {
+                outputCard.body.push("Transport Capacity is Full");
+            } else {
+                outputCard.body.push(passengerUnit.name + " is Loaded");
+                //move passenger off map to square, update the state
+                if (!state.EA.passengerID[transportUnitID]) {
+                    state.EA.passengerID[transportUnitID] = [];
+                }
+                state.EA.passengerID[transportUnitID].push(passengerUnitID);
+                let point =  PlayerBoxes[passengerUnit.player];
+                let boxLabel = point.label();                
+                MoveHex(boxLabel,passengerUnit.hexLabel,passengerUnit);
+                passengerUnit.transportID = transportUnitID;
+
+                transportUnit.token.set(SM.transport,true);
+                passengerUnit.token.set(SM.transport,true);
+                //if passenger is a leader - if transport is in own formation transfer leadership to it
+                //if not in own formation, see if others in own formation still on map
+                let passFormation = Formations[passengerUnit.formationID];
+                if (passengerUnit.id === passFormation.leaderID) {
+                    if (passengerUnit.formationID === transportUnit.formationID) {
+                        transportUnit.MakeLeader();
+                    } else {
+                        for (let j=0;j<passFormation.unitIDs.length;j++) {
+                            let unit3 = Units[passFormation.unitIDs[j]];
+                            if (unit3.token.get(SM.transport) === false) {
+                                unit3.MakeLeader();
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (action === "Unload") {
+            let passengerIDs = state.EA.passengerID[transportUnitID];
+            if (passengerIDs.length === 0) {
+                outputCard.body.push("No Passengers");
+            } else {
+                toBack(transportUnit.token);
+                _.each(passengerIDs, id => {    
+                    let passenger = Units[id];
+                    MoveHex(transportUnit.hexLabel,passenger.hexLabel,passenger);
+                    passenger.token.set(SM.transport,false);
+                    passenger.transportID = "";
+                })
+                outputCard.body.push("Disembarking units can be move up to 2 hexes away");
+            }
+            state.EA.passengerID[transportUnitID] = [];   
+            transportUnit.token.set(SM.transport,false);     
+        }
+
+
+
+        PrintCard();
+
+    }
 
 
 
@@ -3876,6 +4007,9 @@ log(hex.move)
         if (state.EA.turn === 0) {
             illegal = false;
         }
+        if (newHex.offboard === true) {
+            illegal = false;
+        }
 
 
         if (illegal === true) {
@@ -3890,8 +4024,13 @@ log(hex.move)
 
 
 
-
+        
         unit.hexLabel = newLabel;
+        unit.token.set({
+            left: newHex.centre.x,
+            top: newHex.centre.y
+        })
+
 
         _.each(oldLabels,label => {
             let hex = HexMap[label];
@@ -4328,6 +4467,7 @@ log(hex.move)
         switch(args[0]) {
             case '!Dump':   
                 log(pageInfo);
+                log(PlayerBoxes);
                 log("STATE");
                 log(state.EA);
                 log("Formations");
@@ -4380,6 +4520,9 @@ log(hex.move)
                 break;
             case '!DirectFire':
                 DirectFire(msg);
+                break;
+            case '!LoadUnload':
+                LoadUnload(msg);
                 break;
 
         }
