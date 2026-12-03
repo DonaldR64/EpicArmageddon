@@ -3677,7 +3677,15 @@ const FireBarrage = () => {
 
 
 
+    const DirectFX = (shooterLabel,targetLabel,type) => {
 
+
+
+
+
+
+
+    }
 
 
 
@@ -4266,6 +4274,10 @@ log(hex.move)
                     }
                     return 0;
                 })
+
+                let fxTarget = Units[miniList[randomInteger(miniList.length) - 1]];
+                DirectFx()
+
 
 
 
