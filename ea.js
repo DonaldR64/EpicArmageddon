@@ -179,8 +179,8 @@ const EA = (() => {
             move: {"Infantry": 1, "Vehicle": 1, "War Engine": 2},
             los: "Obscures",         
         },
-        "Built Up": {
-            name: "Built Up",
+        "Urban": {
+            name: "Urban",
             terrainHeight: 1, 
             cover: {"Infantry": 4, "Vehicle": 5}, 
             move: {"Infantry": 1, "Vehicle": 2, "War Engine": "Impassable"},
@@ -574,7 +574,7 @@ const EA = (() => {
             
 
             this.height = (this.special.includes("Towering")) ? 1:0;
-            this.large = (attributes.large = "1") ? true:false;
+            this.large = (attributes.large === "1") ? true:false;
             this.unitSize = attributes.unitsize;
 
 
@@ -1677,7 +1677,9 @@ const EA = (() => {
 
         AddAreaTerrain();
         AddHexTerrain();
-        AddTokens();        
+        AddRoads();
+        AddTokens();       
+
         DefineMap();
         
         let elapsed = Date.now()-startTime;
@@ -1728,21 +1730,47 @@ const EA = (() => {
                 let c = new Point(token.get("left"), token.get("top"));
                 let label = c.label();
                 let hex = HexMap[label];
-                let index = hex.terrain.indexOf("Clear");
-                if (index > -1) {
-                    hex.terrain[index] = terrain.name;
+                if (hex) {
+                    let index = hex.terrain.indexOf("Clear");
+                    if (index > -1) {
+                        hex.terrain[index] = terrain.name;
+                    }
+                    hex.height = terrain.terrainHeight;
+                    hex.cover = terrain.cover;
+                    hex.move = terrain.move;
+                    hex.los = terrain.los;
                 }
-                hex.height = terrain.terrainHeight;
-                hex.cover = terrain.cover;
-                hex.move = terrain.move;
-                hex.los = terrain.los;
+
             }
-
-
-
-
         })
     }
+
+    AddRoads = () => {
+        let paths = findObjs({_pageid: Campaign().get("playerpageid"),_type: "pathv2",layer: "map",});
+        _.each(paths,path => {
+            if (path.get("stroke").toLowerCase() === "#ffffff") {
+                let vertices = translatePoly(path);
+                for (let i=0;i<(vertices.length -1);i++) {
+                    let pt1 = vertices[i];
+                    let pt2 = vertices[i+1];
+                    let hex1 = HexMap[pt1.label()];
+                    let hex2 = HexMap[pt2.label()];
+                    hex1.road = true;
+                    hex2.road = true;
+                    hex1.move = {"Infantry": 1, "Vehicle": 1, "War Engine": 1};
+                    hex2.move = {"Infantry": 1, "Vehicle": 1, "War Engine": 1};
+                    let interCubes = hex1.cube.linedraw(hex2.cube);
+                    _.each(interCubes,cube => {
+                        let hex3 = HexMap[cube.label()];
+                        hex3.road = true;
+                        hex1.move = {"Infantry": 1, "Vehicle": 1, "War Engine": 1};
+                    })
+                }
+            }   
+        })
+    }
+
+
 
 
     const DrawLine = (pt1,pt2,colour = "#ff0000",type = "Deploy") => {
@@ -3790,6 +3818,7 @@ const FireBarrage = () => {
         let prevHex = HexMap[prevLabel];
         let oldLabels = [prevLabel];
         let newLabels = [newLabel];
+    log(unit.large)
         if (unit.large) {
             _.each(newHex.cube.neighbours(),neighbour => {
                 newLabels.push(neighbour.label())
@@ -3802,6 +3831,7 @@ const FireBarrage = () => {
         for (let i=0;i<newLabels.length;i++) {
             let label = newLabels[i];
             let hex = HexMap[label];
+log(hex)
             if ((hex.move["Infantry"] === "Impassable" && unit.type === "Infantry") || (hex.move["Vehicle"] === "Impassable" && unit.type.includes("Vehicle")) || (hex.move["War Engine"] === "Impassable" && unit.type === "War Engine")) {
                 illegal = true;
                 break;
