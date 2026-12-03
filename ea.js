@@ -763,24 +763,25 @@ const EA = (() => {
             this.token.set("layer","map");
             Formations[this.formationID].RemoveUnit(this.id);//will also select new leader if needed in this routine
             delete Units[this.id];
+            let passengerInfo = {
+                casualties: 0,
+                bm: 0,
+            }
 
             if (passengerIDs.length > 0) {
                 outputCard.body.push("[hr]");
                 _.each(passengerIDs, id => {
                     let passenger = Units[id];
-                    passenger.Damage(crossfire,true);
-/////display results, also need to feed any blast markers back
-
-
-
+                    let result = passenger.Damage(crossfire,true);
+                    outputCard.body.push("P: " + passenger.name + ": " + result.finalStatus);
+                    if (result.casualty) {
+                        passengerInfo.casualties++;
+                    }
+                    passengerInfo.bm += result.blastMarkers;
                 })
-
-
-
-
             }
 
-
+            return passengerInfo;
         }
 
         Arc(b) {
@@ -1066,7 +1067,9 @@ const EA = (() => {
             result.finalStatus = '[' + text + '](#" class="showtip" title="' + hitTips + ')';
             
             if (hp <= 0) {
-                this.Destroy(lastHit,crossfire);
+                passInfo = this.Destroy(lastHit,crossfire);
+                if (passInfo.casualties > 0) {result.casualty = true};
+                if (passInfo.bm > 0) {result.blastMarkers += passInfo.bm};
             }
 
             return result;
@@ -4431,6 +4434,8 @@ log(hex.move)
                 }
             })
         }
+
+
 
 
 
