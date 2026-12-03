@@ -176,7 +176,7 @@ const EA = (() => {
             name: "Light Trees",
             terrainHeight: 1, 
             cover: {"Infantry": 6, "Vehicle": false}, 
-            move: {"Infantry": 1, "Vehicle": 1, "War Engine": 2},
+            move: {"Infantry": 1, "Vehicle": 2, "War Engine": 2},
             los: "Obscures",         
         },
         "Urban": {
@@ -200,6 +200,14 @@ const EA = (() => {
             move: {"Infantry": 1, "Vehicle": "Impassable", "War Engine": "Impassable"},
             los: "Solid",         
         },
+        "Imperial Building 2": {
+            name: "Imperial Building 2",
+            terrainHeight: 2, 
+            cover: {"Infantry": 4, "Vehicle": 5}, 
+            move: {"Infantry": 1, "Vehicle": "Impassable", "War Engine": "Impassable"},
+            los: "Solid",         
+        },
+
         "Water": {
             name: "Water",
             terrainHeight: 0, 
