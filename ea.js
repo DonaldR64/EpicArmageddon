@@ -13,8 +13,12 @@ const EA = (() => {
     let PlayerBoxes = ["",""];
     let strategyFlag = [false,false];
     let Craftworlds = ["Biel-Tan","Ulthwe","Iyanden","Saim-Hann","Exodites"];
-
-
+    let AssaultInfo = {
+        attackerFormationIDs: [],
+        defenderFormationIDs: [],
+    }
+    let commanderFlag = false;
+    let intermingledIDs = [];
 
     let HexSize, HexInfo, DIRECTIONS;
 
@@ -2366,7 +2370,7 @@ log(shooter.name)
 
         let retained = false;
         let doubleRetain = false;
-        if (leaderUnit.player === state.EA.activations[state.EA.activations.length - 1]) {  
+        if (leaderUnit.player === state.EA.activations[state.EA.activations.length - 1] && commanderFlag === false) {  
             retained = true;
             if (leaderUnit.player === state.EA.activations[state.EA.activations.length - 2]) {
                 if (Craftworlds.includes(leaderUnit.faction)) {
@@ -2410,7 +2414,9 @@ log(shooter.name)
         if (formation.Broken()) {
             errorMsg.push("Formation is Broken and Cannot Activate");
         }
-
+        if (action === "Engage" && commanderFlag && AssaultInfo.attackerFormationIDs.length > 2) {
+            errorMsg.push("Too Many Formations Chosen, must run the Assault");
+        }
 
         SetupCard("Activate",action,leaderUnit.faction);
         if (errorMsg.length > 0) {
@@ -2425,15 +2431,27 @@ log(shooter.name)
 
         tip = '[' + target + '](#" class="showtip" title="' + tip + ')';
 
+        if (commanderFlag === false) {
+            outputCard.body.push(DisplayDice(roll,Factions[leaderUnit.faction].dice,32) + " vs. " + tip + "+");
+        }
 
-        outputCard.body.push(DisplayDice(roll,Factions[leaderUnit.faction].dice,32) + " vs. " + tip + "+");
-
-        if (roll >= target) {
+        if (roll >= target || commanderFlag) {
             if (action === "Advance") {
                 outputCard.body.push("The Formation may make one Move and then Shoot");
             }
             if (action === "Engage") {
-                outputCard.body.push("The Formation may make a Charge Move then Fight an Assault");
+                outputCard.body.push("The Formation may make a Charge Move. After Any Overwatch fire, defenders may countercharge.");
+                if (leaderUnit.special.includes("Commander") && commanderFlag === false) {
+                    outputCard.body.push("Up to 2 other adjacent unactivated formations may join the Charge and Assault");
+                    outputCard.body.push("They should activate and Engage after the Commander's Formation has finished Movement");
+                    commanderFlag = true;
+                }
+                outputCard.body.push("Run the Assault after all units have charged/countercharged and any overwatch fire has been conducted");
+                if (commanderFlag === false) {
+                    AssaultInfo.attackerFormationIDs = [formation.id];
+                } else {
+                    AssaultInfo.attackerFormationIDs.push(formation.id);
+                }
             }
             if (action === "Double") {
                 outputCard.body.push("The Formation may make two Moves and then Shoot with a -1 modifier");
@@ -4539,7 +4557,122 @@ return
     }
 
 
+const Assault = (msg) => {
+    let Tag = msg.content.split(";");
+    let part = Tag[1];
 
+    if (part === "One") {
+        //determine initial combatants, check re intermingled, if so, popup and then feed back as "Two" otherwise go to next routine
+        let attackerID = Tag[2];
+        let defenderID = Tag[3];
+
+        let attackerFormation = Formations[Units[attackerID].formationID];
+        let defenderFormation = Formations[Units[defenderID].formationID];
+
+        //is it one of formations just activated
+        if (AssaultInfo.attackerFormationIDs.includes(attackerFormation.id) === false) {
+            sendChat("","Not part of Formation(s) activated");
+            return;
+        }
+
+        //is someone in range of a defender
+        let inRange = false;
+        inRangeLoop:
+        for (let i=0;i<AssaultInfo.attackerFormationIDs.length;i++) {
+            let attFormation = Formations[AssaultInfo.attackerFormationIDs[i]];
+            for (let j=0;j<attFormation.unitIDs.length;j++) {
+                let attUnit = Units[attFormation.unitIDs[j]];
+                for (let k=0;k<defenderFormation.unitIDs.length;k++) {
+                    let defUnit = Units[defenderFormation.unitIDs[k]];
+                    let dist = attUnit.Distance(defUnit);
+                    if (dist <= 6) {
+                        inRange = true;
+                        break inRangeLoop;
+                    }
+                }
+            }
+        }
+        if (inRange === false) {
+            sendChat("","No Defender within 6 of an Assaulting Unit");
+            return;
+        }
+
+        //look to see if any other defending formations are in CC, with any of attackers, if so, are auto added, not needing to see if intermingled
+        AssaultInfo.defenderFormationIDs = [defenderFormation.id];
+        let keys = Object.keys(Formations);
+
+        _.each(AssaultInfo.attackerFormationIDs, attackerFormationID => {
+            let attackerFormation = Formations[attackerFormationID];
+            _.each(attackerFormation.unitIDs, unitID => {
+                let unit1 = Units[unitID];
+                _.each(Formations, formation => {
+                    if (formation.player === defenderFormation.player && AssaultInfo.defenderFormationIDs.includes(formation.id) === false) {
+                        for (let i=0;i<formation.unitIDs.length;i++) {
+                            let unit2 = Units[formation.unitIDs[i]];
+                            let dist = unit1.Distance(unit2);
+                            if (dist < 2) {
+                                AssaultInfo.defenderFormationIDs.push(formation.id);
+                                break;
+                            }
+                        }
+                    }
+                })
+            })
+        })
+
+        //check for intermingled
+        intermingledIDs = [];
+        intermingledLoop:
+        for (let f=0;f<keys.length;f++) {
+            let formation = Formations[keys[f]]
+            if (formation.player === defenderFormation.player && AssaultInfo.defenderFormationIDs.includes(formation.id) === false) {
+                for (let i=0;i<defenderFormation.unitIDs.length;i++) {
+                    let unit1 = Units[defenderFormation.unitIDs[i]];
+                    for (let j=0;j<formation.unitIDs.length;j++) {
+                        let unit2 = Units[formation.unitIDs[j]];
+                        let dist = unit1.Distance(unit2);
+                        if (dist < 3) {
+                            intermingledIDs.push(formation.id);
+                            continue intermingledLoop;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (intermingledIDs.length > 0) {
+            SetupCard(attackerFormation.name,"",attackerFormation.faction);
+            outputCard.body.push("There are Intermingled Defenders");
+            _.each(intermingledIDs,id => {
+                outputCard.body.push("[B]" + Formations[id].name + " is Intermingled[/b]");
+            })
+            outputCard.body.push("They may be included or not");
+            outputCard.body.push("If included, units of the Intermingled formation may make Counter Charges")
+            outputCard.body.push("Then Click Appropriate Button to Proceed with the Assault");
+            ButtonInfo("Include and Continue","!Assault;Two;Include");
+            ButtonInfo("Exclude and Continue","!Assault;Two;Exclude");
+            PrintCard();
+        } else {
+            //onto part 3
+            AssaultThree();
+        }
+    }
+    if (part === "Two") {
+        let choice = Tag[2];
+        if (choice === "Include") {
+            AssaultInfo.defenderFormationIDs.push(...intermingledIDs);
+        }
+        AssaultThree();
+    }
+}
+
+const AssaultThree = () => {
+
+
+    log(AssaultInfo)
+
+    
+}
 
 
 
@@ -4653,6 +4786,11 @@ return
             case '!LoadUnload':
                 LoadUnload(msg);
                 break;
+            case '!Assault':
+                Assault(msg);
+                break;
+
+
 
         }
     };
