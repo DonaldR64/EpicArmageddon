@@ -761,7 +761,15 @@ const EA = (() => {
 
             this.token.set("status_dead",true);
             this.token.set("layer","map");
-            Formations[this.formationID].RemoveUnit(this.id);//will also select new leader if needed in this routine
+            let hp = parseInt(this.token.get("bar1_max"));
+
+            let formation = Formations[this.formationID]
+            formation.RemoveUnit(this.id);//will also select new leader if needed in this routine
+            let leader = Units[formation.leaderID];
+            let max = parseInt(leader.token.get("bar3_max"));
+            max -= hp;
+            leader.token.set("bar3_max",max);
+
             delete Units[this.id];
             let passengerInfo = {
                 casualties: 0,
@@ -4148,20 +4156,29 @@ log(hex.move)
         let shooter = Units[shooterID];
         let target = Units[targetID];
 
+
         let shooterFormation = Formations[shooter.formationID];
         let targetFormation = Formations[target.formationID];
+        let targetCentroid = targetFormation.Centroid();
         _.each(targetFormation.unitIDs, unitID => {
             Units[unitID].hits = [];
         })
         let crossfire = Crossfire(shooterFormation.id,targetFormation.id);
 
+
+        if (shooterFormation.action !== "Sustained Fire") {
+            _.each(shooterFormation.unitIDs, unitID => {
+                let angle = HexMap[Units[unitID].hexLabel].cube.angle(HexMap[targetCentroid].cube);
+                Units[unitID].token.set("rotation",angle);
+            })
+        }
+
+
         let info = FormationLOS(shooterFormation,targetFormation);
-        //array keyed by shooterID, of all targets in LOS of that shooter, with info in range, arcs, cover
-        //also FormationLOS has sorted the formations
-        //'fix' ignore cover if all in cover
+
         SetupCard(shooterFormation.name,"Direct Fire",shooterFormation.faction);
-    //log("Formation LOS Info")
-    //log(info)
+    log("Formation LOS Info")
+    log(info)
 
         let shooterLeader = Units[shooterFormation.leaderID];
         let shooterBM = parseInt(shooterLeader.token.get("bar3_value"));
@@ -4171,19 +4188,13 @@ log(hex.move)
 
         let fxArray = [];
 
-
+return
         for (let i=0;i<shooterFormation.unitIDs.length;i++) {
             let shooter = Units[shooterFormation.unitIDs[i]];
-            let shooterInfo = info.shooterInfo[shooter.id];
-            if (shooterInfo) {
-                targetInfo = shooterInfo[shooter.id] || [];
-            } else {
-                log(Units[shooter.id].name + " - no targetInfo")
-                continue;
-            }
 
-    //log(shooter.name)
-    //log(targetInfo)
+            let targetInfo = info.shooterInfo[shooter.id];
+    log(shooter.name)
+    log(targetInfo)
             if (targetInfo.length === 0) {continue}; //no targets in LOS
             let vehicleTargetIDs = []; 
             //a subarray used to prioritize MW fire towards vehicles
