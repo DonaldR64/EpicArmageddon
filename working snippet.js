@@ -24,8 +24,11 @@ const AssaultThree = () => {
 
     //run through any units with First Strike, these all happen first but simultaneously
     //have to check if appropriate target for the weapon with first strike
-    //if weapon also has extra attack, dont mark unit done
+    //mark any weapon used as done
 
+    
+
+    
 
 
 
