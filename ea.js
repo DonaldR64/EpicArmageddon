@@ -761,7 +761,7 @@ const EA = (() => {
 
             this.token.set("status_dead",true);
             this.token.set("layer","map");
-            let hp = parseInt(this.token.get("bar1_max"));
+            let hp = parseInt(this.token.get("bar1_max")) || 1;
 
             let formation = Formations[this.formationID]
             formation.RemoveUnit(this.id);//will also select new leader if needed in this routine
