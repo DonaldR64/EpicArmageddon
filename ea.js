@@ -595,6 +595,7 @@ const EA = (() => {
             let weapons = [];
             let maxRange = 0;
             let barrageWeapon;
+            let firstStrikeCapable = false;
 
             for (let i=1;i<6;i++) {
                 let equip = attributes["weapon" + i + "equipped"] || "Off";
@@ -643,7 +644,9 @@ const EA = (() => {
                 if (wtraits.includes("Right")) {
                     warcs.push("Right")
                 }
-
+                if (wtraits.includes("First Strike")) {
+                    firstStrikeCapable = true;
+                }
 
                 let weapon = {
                     name: wname,
@@ -662,6 +665,7 @@ const EA = (() => {
             this.weapons = weapons;
             this.maxRange = maxRange;
             this.barrageWeapon = barrageWeapon;
+            this.firstStrikeCapable = firstStrikeCapable;
 
             this.name = token.get("name");
             this.id = id;
