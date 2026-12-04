@@ -16,6 +16,7 @@ const EA = (() => {
     let AssaultInfo = {
         attackerFormationIDs: [],
         defenderFormationIDs: [],
+
     }
     let commanderFlag = false;
     let intermingledIDs = [];
@@ -676,6 +677,7 @@ const EA = (() => {
             }
             this.formationID = formationID;
             this.hits = []; //used during direct fire
+            this.adjacent = 0; //used during CC
 
             let transportID = Object.keys(state.EA.passengerID).find(key => state.EA.passengerID[key] === id) || "";
 
@@ -2544,6 +2546,10 @@ log(shooter.name)
         }
 
         PrintCard();
+        
+
+
+
 
     }
 
