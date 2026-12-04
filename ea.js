@@ -1165,7 +1165,7 @@ const EA = (() => {
                 while (queue.length > 0) {
                     const curr = queue.shift();
                     for (let j = 0; j < n; j++) {
-                        if (!visited[j] && Units[this.unitIDs[curr]].Distance(Units[this.unitIDs[j]]) <= 3) {
+                        if (!visited[j] && Units[this.unitIDs[curr]].Distance(Units[this.unitIDs[j]]) <= ((Units[this.unitIDs[curr]].dc * 2) + 1)) {
                             visited[j] = true;
                             cluster.push(this.unitIDs[j]);
                             queue.push(j);
@@ -4084,7 +4084,7 @@ log(hex.move)
             if (unit.special.includes("Aircraft")) {
 
             }
-
+            
 
 
             if (illegal === true) {break};
