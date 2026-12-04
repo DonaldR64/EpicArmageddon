@@ -7,6 +7,7 @@ const AssaultThree = () => {
         _.each(Formations[formationID].unitIDs, unitID => {
             Units[unitID].hits = [];
             Units[unitID].adjacent = 0;
+            Units[unitID].usedWeapons = [];
             if (Units[unitID].firstStrikeCapable) {
                 firstStrikeIDs.push(unitID);
             }
@@ -16,6 +17,7 @@ const AssaultThree = () => {
         _.each(Formations[formationID].unitIDs, unitID => {
             Units[unitID].hits = [];
             Units[unitID].adjacent = 0;
+            Units[unitID].usedWeapons = [];
             if (Units[unitID].firstStrikeCapable) {
                 firstStrikeIDs.push(unitID);
             }
@@ -26,7 +28,7 @@ const AssaultThree = () => {
     //have to check if appropriate target for the weapon with first strike
     //mark any weapon used as done
 
-    
+
 
     
 
