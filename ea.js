@@ -772,6 +772,7 @@ const EA = (() => {
                 outputCard.body.push("[hr]");
                 _.each(passengerIDs, id => {
                     let passenger = Units[id];
+                    passenger.hits = [lastHit];
                     let result = passenger.Damage(crossfire,true);
                     outputCard.body.push("P: " + passenger.name + ": " + result.finalStatus);
                     if (result.casualty) {
@@ -1067,7 +1068,7 @@ const EA = (() => {
             result.finalStatus = '[' + text + '](#" class="showtip" title="' + hitTips + ')';
             
             if (hp <= 0) {
-                passInfo = this.Destroy(lastHit,crossfire);
+                let passInfo = this.Destroy(lastHit,crossfire);
                 if (passInfo.casualties > 0) {result.casualty = true};
                 if (passInfo.bm > 0) {result.blastMarkers += passInfo.bm};
             }
@@ -3677,14 +3678,44 @@ const FireBarrage = () => {
 
 
 
-    const DirectFX = (shooterLabel,targetLabel,fx) => {
+    const DirectFX = (fxArray) => {
+log(fxArray)
+        let lineNumber = 0;
 
+        const CreateFX = () => {
+            let line = fxArray[lineNumber];
+            let dx = randomInteger(71) - 36;
+            let dy = randomInteger(71) - 36;
+            let x = HexMap[line.shooterLabel].centre.x + dx;
+            let y = HexMap[line.shooterLabel].centre.y + dy;
+            let pt1 = new Point(x,y);
+            let hexL = line.targetLabels[randomInteger(line.targetLabels.length) - 1];
+            let pt2 = HexMap[hexL].centre;
 
+            let fxType =  findObjs({_type: "custfx", name: line.weaponFX})[0];
 
+            if (fxType) {
+                spawnFxBetweenPoints(pt1, pt2, fxType.id);
+            } else {
+                if (line.weaponFx === "Flame") {
+                    spawnFxBetweenPoints(pt1, pt2, "breath-fire");
+                }
+            }
+            lineNumber++;
+            if (lineNumber > (fxArray.length -1)) {lineNumber = 0};
+        }
 
+        let numShots = fxArray.length * 3;
 
+        const ChainFire = () => {
+            if (numShots > 0) {
+                CreateFX();
+                setTimeout(ChainFire,50);
+                numShots--
+            }
+        }
 
-
+        ChainFire();
     }
 
 
@@ -4137,7 +4168,14 @@ log(hex.move)
 
         for (let i=0;i<shooterFormation.unitIDs.length;i++) {
             let shooter = Units[shooterFormation.unitIDs[i]];
-            let targetInfo = info.shooterInfo[shooter.id].targetInfo;
+            let shooterInfo = info.shooterInfo[shooter.id];
+            if (shooterInfo) {
+                targetInfo = shooterInfo[shooter.id] || [];
+            } else {
+                log(Units[shooter.id].name + " - no targetInfo")
+                continue;
+            }
+
     //log(shooter.name)
     //log(targetInfo)
             if (targetInfo.length === 0) {continue}; //no targets in LOS
@@ -4280,7 +4318,7 @@ log(hex.move)
 
                 let fxInfo = {
                     shooterLabel: shooter.hexLabel,
-                    targetIDs: miniList.map(e => Units[e].hexLabel),
+                    targetLabels: miniList.map(e => Units[e].hexLabel),
                     weaponFX: weapon.fx,
                 }
 
@@ -4445,8 +4483,8 @@ log(hex.move)
         targetFormation.AddBM(totalBlastMarkers);
         PrintCard();
 
-    //FX.  fxArray
-log(fxArray)
+        DirectFX(fxArray);
+        
 
 
         if (finalCriticals.length > 0) {
@@ -4529,6 +4567,7 @@ log(fxArray)
                 log(state.EA);
                 log("Formations");
                 log(Formations);
+                log(findObjs({type: "custfx"}))
                 break;
             case '!ClearState':
                 ClearState(msg);
