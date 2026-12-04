@@ -3684,10 +3684,16 @@ log(fxArray)
 
         const CreateFX = () => {
             let line = fxArray[lineNumber];
-            let dx = randomInteger(71) - 36;
-            let dy = randomInteger(71) - 36;
-            let x = HexMap[line.shooterLabel].centre.x + dx;
-            let y = HexMap[line.shooterLabel].centre.y + dy;
+            let dx = randomInteger(71) - 26;
+            let dy = randomInteger(71) - 26;
+            let shooter = Units[shooter.id];
+//maybe redo this later to be based on frontage 
+
+
+
+            let shooterLabel = shooter.hexLabel;
+            let x = HexMap[shooterLabel].centre.x + dx;
+            let y = HexMap[shooterLabel].centre.y + dy;
             let pt1 = new Point(x,y);
             let hexL = line.targetLabels[randomInteger(line.targetLabels.length) - 1];
             let pt2 = HexMap[hexL].centre;
@@ -4317,7 +4323,7 @@ log(hex.move)
                 })
 
                 let fxInfo = {
-                    shooterLabel: shooter.hexLabel,
+                    shooterID: shooter.id,
                     targetLabels: miniList.map(e => Units[e].hexLabel),
                     weaponFX: weapon.fx,
                 }
