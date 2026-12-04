@@ -2606,23 +2606,29 @@ log(shooter.name)
         let action = Tag[1];
         let transportUnitID = Tag[2];
         let transportUnit = Units[transportUnitID];
-        let hex = HexMap[transportUnit.hexLabel];
-        let centre = hex.centre;
         let passengerUnitID = Tag[3]; //only in load
         let transportCapacity = transportUnit.special.find(e => e.includes("Transport")) || "0";
         transportCapacity = parseInt(transportCapacity.replace(/[^\d]/g,""));
 log(transportCapacity)
 
+
         SetupCard(transportUnit.name,action,transportUnit.faction);
+
+
+
+
 
         if (action === "Load") {
             let passengerUnit = Units[passengerUnitID];
             let dist = passengerUnit.Distance(transportUnit);
+            let errorMsg = [];
             if (dist > 1 && state.EA.turn > 0) {
-                outputCard.body.push("Too Far");
-                PrintCard();
-                return;
+                errorMsg.push("Too Far Apart");
             }
+            if (transportUnit.type !== "War Engine" && transportUnit.formationID !== passengerUnit.formationID) {
+                errorMsg.push("Can only Load Units from own Formation");
+            }
+
             let size = passengerUnit.special.find(e => e.includes("Size")) || "1";
             size =  parseInt(size.replace(/[^\d]/g,""));
             let passengerIDs = state.EA.passengerID[transportUnitID];
@@ -2633,39 +2639,49 @@ log(transportCapacity)
                 unit2Size =  parseInt(unit2Size.replace(/[^\d]/g,""));
                 used += unit2Size;
             })
+        
             if (used + size > transportCapacity) {
-                outputCard.body.push("Transport Capacity is Full");
-            } else {
-                outputCard.body.push(passengerUnit.name + " is Loaded");
-                //move passenger off map to square, update the state
-                if (!state.EA.passengerID[transportUnitID]) {
-                    state.EA.passengerID[transportUnitID] = [];
-                }
-                state.EA.passengerID[transportUnitID].push(passengerUnitID);
-                let point =  PlayerBoxes[passengerUnit.player];
-                let boxLabel = point.label();                
-                MoveHex(boxLabel,passengerUnit.hexLabel,passengerUnit);
-                passengerUnit.transportID = transportUnitID;
+                errorMsg.push("Transport Capacity is Full");
+            }
 
-                transportUnit.token.set(SM.transport,true);
-                passengerUnit.token.set(SM.transport,true);
-                //if passenger is a leader - if transport is in own formation transfer leadership to it
-                //if not in own formation, see if others in own formation still on map
-                let passFormation = Formations[passengerUnit.formationID];
-                if (passengerUnit.id === passFormation.leaderID) {
-                    if (passengerUnit.formationID === transportUnit.formationID) {
-                        transportUnit.MakeLeader();
-                    } else {
-                        for (let j=0;j<passFormation.unitIDs.length;j++) {
-                            let unit3 = Units[passFormation.unitIDs[j]];
-                            if (unit3.token.get(SM.transport) === false) {
-                                unit3.MakeLeader();
-                                break;
-                            }
+            if (errorMsg.length > 0) {
+                _.each(errorMsg,msg => {
+                    outputCard.body.push(msg);
+                })
+                PrintCard();
+                return;
+            }
+
+            outputCard.body.push(passengerUnit.name + " is Loaded");
+            //move passenger off map to square, update the state
+            if (!state.EA.passengerID[transportUnitID]) {
+                state.EA.passengerID[transportUnitID] = [];
+            }
+            state.EA.passengerID[transportUnitID].push(passengerUnitID);
+            let point =  PlayerBoxes[passengerUnit.player];
+            let boxLabel = point.label();                
+            MoveHex(boxLabel,passengerUnit.hexLabel,passengerUnit);
+            passengerUnit.transportID = transportUnitID;
+
+            transportUnit.token.set(SM.transport,true);
+            passengerUnit.token.set(SM.transport,true);
+            //if passenger is a leader - if transport is in own formation transfer leadership to it
+            //if not in own formation, see if others in own formation still on map
+            let passFormation = Formations[passengerUnit.formationID];
+            if (passengerUnit.id === passFormation.leaderID) {
+                if (passengerUnit.formationID === transportUnit.formationID) {
+                    transportUnit.MakeLeader();
+                } else {
+                    for (let j=0;j<passFormation.unitIDs.length;j++) {
+                        let unit3 = Units[passFormation.unitIDs[j]];
+                        if (unit3.token.get(SM.transport) === false) {
+                            unit3.MakeLeader();
+                            break;
                         }
                     }
                 }
             }
+            
         }
         if (action === "Unload") {
             let passengerIDs = state.EA.passengerID[transportUnitID];
