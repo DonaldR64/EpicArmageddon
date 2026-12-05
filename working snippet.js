@@ -2,14 +2,17 @@
 const AssaultThree = () => {
     //clear hits and adjacent
     //collect first strike ids
-    let firstStrikeIDs = [];
+    //create master array of all units in fight
+    let attacker = AssaultInfo.attacker;
+    let defender = attacker === 0 ? 1:0;
+    let firstStrikeIDs = [[],[]];
     _.each(AssaultInfo.defenderFormationIDs, formationID => {
         _.each(Formations[formationID].unitIDs, unitID => {
             Units[unitID].hits = [];
             Units[unitID].adjacent = 0;
             Units[unitID].usedWeapons = [];
             if (Units[unitID].firstStrikeCapable) {
-                firstStrikeIDs.push(unitID);
+                firstStrikeIDs[defender].push(unitID);
             }
             AssaultInfo.defenderIDs.push(unitID);
         })
@@ -31,7 +34,7 @@ const AssaultThree = () => {
             }
             if (involved) {
                 if (Units[unitID].firstStrikeCapable) {
-                    firstStrikeIDs.push(unitID);
+                    firstStrikeIDs[attacker].push(unitID);
                 }
                 AssaultInfo.attackerIDs.push(unitID);
             }
@@ -39,40 +42,48 @@ const AssaultThree = () => {
     })
 
 
-
-    if (firstStrikeIDs.length > 0) {
+    //first strikes
+    if (firstStrikeIDs[attacker].length > 0 || firstStrikeIDs[defender].length > 0) {
         SetupCard("Assault - First Strikes","",state.EA.factions[attacker][0]);
-        AssaultAttacksLoop(firstStrikeIDs,true);
+        if (firstStrikeIDs[attacker].length > 0) {
+            outputCard.body.push(Factions[attacker][0] + " - First Strike");
+            AssaultAttacksLoop(firstStrikeIDs[attacker],true);
+            outputCard.body.push("[hr]");
+        }
+        if (firstStrikeIDs[defender].length > 0) {
+            outputCard.body.push(Factions[defender][0] + " - First Strike");
+            AssaultAttacksLoop(firstStrikeIDs[defender],true);
+            outputCard.body.push("[hr]");
+        }
         outputCard.body.push("[hr]");
-        AssaultDefenseLoop(AssaultInfo.attacker);
-        let defender = AssaultInfo.attacker === 0 ? 1:0;
+        outputCard.body.push("[hr]");
+        AssaultDefenseLoop(attacker);
+        outputCard.body.push("[hr]");
         AssaultDefenseLoop(defender);
         PrintCard();
+        if (AssaultInfo.criticals.length > 0) {
+            _.each(AssaultInfo.criticals, critical => {
+                if (critical.type === "Explosion") {
+                    Explosion(critical.hexLabel);
+                }
+            })
+        }
+        AssaultInfo.criticals = [];
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    //main combat
+    SetupCard("Assault - Main Combat","",state.EA.factions[attacker][0]);
+    AssaultAttacksLoop(AssaultInfo.attackerIDs)
+    outputCard.body.push("[hr]");
+    AssaultAttacksLoop(AssaultInfo.defenderIDs)
+    outputCard.body.push("[hr]");
+    outputCard.body.push("[hr]");
+    AssaultDefenseLoop(attacker);
+    outputCard.body.push("[hr]");
+    AssaultDefenseLoop(defender);
+    PrintCard();
+    if (AssaultInfo.defenderIDs.length === 0 && AssaultInfo.attackerIDs.length > 0 || AssaultInfo.attackerIDs.length === 0) {
+        EndAssault();
+    } else {
+        SupportingFire();
+    }
 }

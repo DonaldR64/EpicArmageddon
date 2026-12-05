@@ -19,6 +19,9 @@ const EA = (() => {
         attackerIDs: [],
         defenderFormationIDs: [],
         defenderIDs: [],
+        criticals: [],
+        supportingFormationIDs: [[],[]],
+        casualties: {}, //sorted by formationID
     }
     let commanderFlag = false;
     let intermingledIDs = [];
@@ -774,6 +777,14 @@ const EA = (() => {
                 })
             }
 
+            let index = AssaultInfo.attackerIDs.indexOf(this.id);
+            if (index > -1) {
+                AssaultInfo.attackerIDs.splice(index,1);
+            }
+            index = AssaultInfo.defenderIDs.indexOf(this.id);
+            if (index > -1) {
+                AssaultInfo.defenderIDs.splice(index,1);
+            }
             this.token.set("status_dead",true);
             this.token.set("layer","map");
             let hp = parseInt(this.token.get("bar1_max")) || 1;
@@ -787,7 +798,7 @@ const EA = (() => {
 
             delete Units[this.id];
             let passengerInfo = {
-                casualties: 0,
+                casualties: [],
                 bm: 0,
             }
 
@@ -795,11 +806,12 @@ const EA = (() => {
                 outputCard.body.push("[hr]");
                 _.each(passengerIDs, id => {
                     let passenger = Units[id];
+                    let formID = passenger.formationID;
                     passenger.hits = [lastHit];
                     let result = passenger.Damage(crossfire,true);
                     outputCard.body.push("P: " + passenger.name + ": " + result.finalStatus);
-                    if (result.casualty > 0) {
-                        passengerInfo.casualties++;
+                    if (result.casualty === true) {
+                        passengerInfo.casualties.push(formID)
                     }
                     passengerInfo.bm += result.blastMarkers;
                 })
@@ -1075,7 +1087,8 @@ const EA = (() => {
                 criticalText: criticalText, //for display
                 criticals: [], //for calculations after damage
                 blastMarkers: blastMarkers,
-                casualty: (hp <= 0) ? 1:0,
+                casualty: (hp <= 0) ? true:false,
+                passengerCasualties: [], //formationIDs of passengers
             }
 
             if (criticalText.length > 0) {
@@ -1092,8 +1105,10 @@ const EA = (() => {
             
             if (hp <= 0) {
                 let passInfo = this.Destroy(lastHit,crossfire);
-                if (passInfo.casualties > 0) {result.casualty += passInfo.casualties};
+                if (passInfo.casualties.length > 0) {result.passengerCasualties = passInfo.casualties};
                 if (passInfo.bm > 0) {result.blastMarkers += passInfo.bm};
+
+
             }
 
             return result;
@@ -1210,8 +1225,9 @@ const EA = (() => {
             return broken;
         }
 
-        AddBM(markers) {
-            if (this.Broken()) {
+        AddBM(markers, winner = false) {
+            //winner is if winner of assault, as doesnt have to withdraw
+            if (this.Broken() && winner === false) {
                 //additional units take hits as they rout
                 let i = 0;
                 do {    
@@ -1227,32 +1243,34 @@ const EA = (() => {
                             unit.Destroy();
                         }
                     }
-                 } while (markers > 0 && this.unitIDs.length > 0 && i < this.unitIDs.length);
+                 } while (markers > 0 && this && i < this.unitIDs.length);
                  return;
             };
-            let leader = Units[this.leaderID];
-            let bm = parseInt(leader.token.get("bar3_value"));
-            let max = parseInt(leader.token.get("bar3_max"));
-            bm += markers;
-            if (bm >= max) {
-                this.Break();
-                outputCard.body.push(this.name + " Breaks");
-                //check if all are fearless
-                let fearlessFormation = true;
-                for (let i=0;i<this.unitIDs.length;i++) {
-                    let unit2 = Units[this.unitIDs[i]];
-                    if (unit2.special.includes("Fearless") === false) {
-                        fearlessFormation = false;
-                        break;
+            if (this) {
+                let leader = Units[this.leaderID];
+                let bm = parseInt(leader.token.get("bar3_value"));
+                let max = parseInt(leader.token.get("bar3_max"));
+                bm += markers;
+                if (bm >= max) {
+                    this.Break();
+                    outputCard.body.push(this.name + " Breaks");
+                    //check if all are fearless
+                    let fearlessFormation = true;
+                    for (let i=0;i<this.unitIDs.length;i++) {
+                        let unit2 = Units[this.unitIDs[i]];
+                        if (unit2.special.includes("Fearless") === false) {
+                            fearlessFormation = false;
+                            break;
+                        }
                     }
-                }
-                if (fearlessFormation) {
-                    outputCard.body.push("It may choose to make a Withdrawal Move");
+                    if (fearlessFormation || winner) {
+                        outputCard.body.push("It may choose to make a Withdrawal Move");
+                    } else {
+                        outputCard.body.push("It MUST make a Withdrawal Move");
+                    }
                 } else {
-                    outputCard.body.push("It MUST make a Withdrawal Move");
+                    leader.token.set("bar3_value",bm);
                 }
-            } else {
-                leader.token.set("bar3_value",bm);
             }
         }
 
@@ -2627,7 +2645,7 @@ log(shooter.name)
         if (explosionCriticals.length > 0) {
             _.each(explosionCriticals, critical => {
                 if (critical.type === "Explosion") {
-                    Explosion(this.hexLabel);
+                    Explosion(critical.hexLabel);
                 }
             })
         }
@@ -4524,7 +4542,7 @@ return
 
         let totalBlastMarkers = (initialBM) ? 1:0;
         let finalCriticals = []; //ones dealt with after all damage
-        let casualties = 0;
+        let casualties = false;
 
         for (let i=0;i<targetFormation.unitIDs.length;i++) {
             let unit = Units[targetFormation.unitIDs[i]];
@@ -4537,10 +4555,10 @@ return
                 let cs = result.criticalText.length === 1 ? "":"s";
                 outputCard.body.push("Critical Hit" + cs + ": " + result.criticalText.toString());
             }
-            casualties += result.casualties;
+            if (result.casualty) {casualties = true};
         }
 
-        if (crossfire && casualties > 0) {
+        if (crossfire && casualties === true) {
             totalBlastMarkers++;
         }
 
@@ -4556,7 +4574,7 @@ return
         if (finalCriticals.length > 0) {
             _.each(finalCriticals, critical => {
                 if (critical.type === "Explosion") {
-                    Explosion(this.hexLabel);
+                    Explosion(critical.hexLabel);
                 }
             })
         }
