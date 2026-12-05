@@ -15,8 +15,9 @@ const EA = (() => {
     let Craftworlds = ["Biel-Tan","Ulthwe","Iyanden","Saim-Hann","Exodites"];
     let AssaultInfo = {
         attackerFormationIDs: [],
+        attackerIDs: [],
         defenderFormationIDs: [],
-
+        defenderIDs: [],
     }
     let commanderFlag = false;
     let intermingledIDs = [];
