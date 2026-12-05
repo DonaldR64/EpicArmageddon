@@ -4591,7 +4591,7 @@ const Assault = (msg) => {
         }
 
         //is someone in range of a defender
-        let inRange = false;
+        let inRangeLOS = false;
         inRangeLoop:
         for (let i=0;i<AssaultInfo.attackerFormationIDs.length;i++) {
             let attFormation = Formations[AssaultInfo.attackerFormationIDs[i]];
@@ -4599,16 +4599,19 @@ const Assault = (msg) => {
                 let attUnit = Units[attFormation.unitIDs[j]];
                 for (let k=0;k<defenderFormation.unitIDs.length;k++) {
                     let defUnit = Units[defenderFormation.unitIDs[k]];
-                    let dist = attUnit.Distance(defUnit);
-                    if (dist <= 6) {
-                        inRange = true;
+                    let los = LOS(defUnit,attUnit);
+                    if (los.distance <= 6 && los) {
+                        inRangeLOS = true;
                         break inRangeLoop;
                     }
                 }
             }
         }
-        if (inRange === false) {
-            sendChat("","No Defender within 6 of an Assaulting Unit");
+        if (inRangeLOS === false) {
+            SetupCard("Failed Assault","",attackerFormation.faction);
+            outputCard.body.push("No Attacker is within 6 hexes with LOS to a Defender");
+            outputCard.body.push("The Assault Stalls");
+            PrintCard();
             return;
         }
 

@@ -83,6 +83,8 @@ const AssaultAttacksLoop = (ids,fs) => {
 
         let targetNum = 0;
         for (let w=0;w<weapons.length;w++) {
+            let weapon = DeepCopy(weapons[w]);
+            weapon.targetList = [...targetIDs]; //used to possibly transfer MW Hits
             let rolls = [];
             for (let i=0;i<weapon.number;i++) {
                 let roll = randomInteger(6);
