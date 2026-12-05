@@ -1,0 +1,129 @@
+//ids - ids to run through
+//first strike true/false
+const AssaultAttacksLoop = (ids,fs) => {
+    let outLines = [[],[]];
+
+    assaultLoop1:
+    for (let f=0;f<ids.length;f++) {
+        let unit = Units[ids[f]];
+        let targetIDs = [];
+        if (unit.player === AssaultInfo.attacker) {
+            targetIDs = DeepCopy(AssaultInfo.defenderIDs);
+        } else {
+            targetIDs = DeepCopy(AssaultInfo.attackerIDs);
+        }
+        //sorted by hits then distance
+        targetIDs.sort((a,b) => {
+            if (Units[a].hits.length < Units[b].hits.length) {
+                return -1;
+            } else if (Units[a].hits.length > Units[b].hits.length) {
+                return 1;
+            } else if (Units[a].Distance(unit) < Units[b].Distance(unit)) {
+                return -1;
+            } else if (Units[a].Distance(unit) > Units[b].Distance(unit)) {
+                return 1;
+            }
+            return 0;
+        });
+        let ccTargetIDs = [];
+        let ffTargetIDs = [];
+        for (let t=0;t<targetIDs.length;t++) {
+            let losResult = LOS(unit,Units[targetIDs[t]]);
+            if (losResult.distance === 1) {
+                ccTargetIDs.push(targetIDs[t]);
+            };
+            if (losResult.distance > 6) {break}; //any others after this will be out of range
+            if (losResult.los === true) {
+                ffTargetIDs.push(targetIDs[t]);
+            };
+        }
+        //combat type and needed, narrow targetIDs
+        let combatType = "FF";
+        let needed = unit.ff;
+        targetIDs = ffTargetIDs;
+        if (losResult.distance < 2 && targetUnit.type !== "Support" && unit.type !== "Support") {
+            //skimmers ?
+            combatType = "CC";
+            needed = unit.cc;
+            targetIDs = ccTargetIDs;
+        }
+        if (targetIDs.length === 0) {
+            outputCard.body.push(unit.name + ": No Targets");
+            continue assaultLoop1;
+        }
+
+        let hits = 0;
+        let weapons = [];
+        let ranged = false;
+        for (let w=0;w<unit.weapons.length;w++) {
+            let weapon = unit.weapons[w];
+            if (isNaN(weapon.range) === false) {
+                ranged = weapon.name; //has a ranged weapon
+            }
+            if (fs && weapon.traits.includes("First Strike") === false) {
+                continue;
+            }
+            if (weapon.range !== combatType) {
+                continue;
+            }
+            weapons.push(weapon);
+        }
+        if (weapons.length === 0) {
+            if (combatType === "CC") {
+                weapons = [{name: "Assault Weapons", number: 1, traits: " "}];
+            } else if (combatType === "FF" && ranged !== false) {
+                weapons = [ranged];
+            }
+        }
+        if (weapons.length === 0) {
+            outputCard.body.push(unit.name + ": No Targets");
+            continue assaultLoop1;
+        }
+
+
+        let targetNum = 0;
+        for (let w=0;w<weapons.length;w++) {
+            let rolls = [];
+            for (let i=0;i<weapon.number;i++) {
+                let roll = randomInteger(6);
+                rolls.push(roll);
+                if (roll >= needed) {
+                    hits++;
+                    Units[targetIDs[targetNum]].hits.push(weapon);
+                    targetNum++;
+                    if (targetNum >= (targetIDs.length)) {
+                        targetNum = 0;
+                    }
+                }
+            }
+            rolls.sort().reverse();
+            let s = (hits === 1) ? "":"s";
+            let phrase = (hits > 0) ? hits + s + " Hits":"Misses"; 
+            let tip = rolls.toString + " vs. " + needed + "+";
+            tip += "<br>" + combatType;
+            tip = '[' + phrase + '](#" class="showtip" title="' + tip + ')';
+            line = unit.name + ": " + phrase + " with " + weapon.name;
+            outLines[unit.player].push(line);
+        }
+    }
+
+    //output organized by player
+    for (let i=0;i<2;i++) {
+        if (i===1 && outLines[1].length > 0) {
+            outputCard.body.push("[hr]");
+        }
+        for (let j=0;j<outLines[i].length;i++) {
+            outputCard.body.push(outLines[i][j]);
+        }
+    }
+}
+
+const AssaultDefenseLoop = () => {
+    
+
+
+
+
+
+
+}

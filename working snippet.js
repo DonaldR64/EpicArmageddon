@@ -26,21 +26,13 @@ const AssaultThree = () => {
         })
     })
 
-    //run through any units with First Strike, these all happen first but simultaneously
-    //have to check if appropriate target for the weapon with first strike
-    //mark any weapon used as done
-
-    _.each(firstStrikeIDs, id => {
-        
-
-
-
-
-
-    })
-
-    
-
+    if (firstStrikeIDs.length > 0) {
+        SetupCard("Assault - First Strikes","",state.EA.factions[attacker][0]);
+        AssaultAttacksLoop(firstStrikeIDs,true);
+        outputCard.body.push("[hr]");
+        AssaultDefenseLoop();
+        PrintCard();
+    }
 
 
 

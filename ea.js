@@ -14,6 +14,7 @@ const EA = (() => {
     let strategyFlag = [false,false];
     let Craftworlds = ["Biel-Tan","Ulthwe","Iyanden","Saim-Hann","Exodites"];
     let AssaultInfo = {
+        attacker: 2,
         attackerFormationIDs: [],
         attackerIDs: [],
         defenderFormationIDs: [],
@@ -618,6 +619,8 @@ const EA = (() => {
                 if (isNaN(wrange) === false) {
                     wrange = parseInt(wrange);
                     maxRange = Math.max(maxRange,wrange);
+                } else {
+                    wrange = wrange.trim();
                 }
 
 
@@ -4608,6 +4611,8 @@ const Assault = (msg) => {
             sendChat("","No Defender within 6 of an Assaulting Unit");
             return;
         }
+
+        AssaultInfo.attacker = attackerFormation.player;
 
         //look to see if any other defending formations are in CC, with any of attackers, if so, are auto added, not needing to see if intermingled
         AssaultInfo.defenderFormationIDs = [defenderFormation.id];
