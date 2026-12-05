@@ -798,7 +798,7 @@ const EA = (() => {
                     passenger.hits = [lastHit];
                     let result = passenger.Damage(crossfire,true);
                     outputCard.body.push("P: " + passenger.name + ": " + result.finalStatus);
-                    if (result.casualty) {
+                    if (result.casualty > 0) {
                         passengerInfo.casualties++;
                     }
                     passengerInfo.bm += result.blastMarkers;
@@ -832,7 +832,7 @@ const EA = (() => {
 
 //note for shields - as shield strength diminishes, reduce opacity of aura
 
-        Damage(crossfire = false,transported = false) {
+        Damage(crossfire = false,transported = false, assaulter = false) {
             //use unit.hits to see what weapon has hit, each entry being a hit to resolve
             //armour, terrain
             //if macro weapons left, need to apply to others in list
@@ -868,12 +868,12 @@ const EA = (() => {
             if (transported === true) {
                 coverSave = 6;
             }
-            if (coverSave === false) {
+            if (coverSave === false || assaulter === true) {
                 coverSave = 7;
             } else {
                 coverSave = parseInt(coverSave);
             }
-            if (this.type === "Infantry" && (this.token.get("aura1_color") === "#9900ff" || this.token.get("aura1_color") === "#ff00ff")) {
+            if (this.type === "Infantry" && (this.token.get("aura1_color") === "#9900ff" || this.token.get("aura1_color") === "#ff00ff") && assaulter === false) {
                 coverSave = Math.min(coverSave,5);
             }
             let criticalText = [];
@@ -1075,7 +1075,7 @@ const EA = (() => {
                 criticalText: criticalText, //for display
                 criticals: [], //for calculations after damage
                 blastMarkers: blastMarkers,
-                casualty: (hp <= 0) ? true:false,
+                casualty: (hp <= 0) ? 1:0,
             }
 
             if (criticalText.length > 0) {
@@ -1092,7 +1092,7 @@ const EA = (() => {
             
             if (hp <= 0) {
                 let passInfo = this.Destroy(lastHit,crossfire);
-                if (passInfo.casualties > 0) {result.casualty = true};
+                if (passInfo.casualties > 0) {result.casualty += passInfo.casualties};
                 if (passInfo.bm > 0) {result.blastMarkers += passInfo.bm};
             }
 
@@ -2602,7 +2602,7 @@ log(shooter.name)
                 outputCard.body.push(unit.name + " is hit by the Explosion");
                 unit.hits = [{name: "Explosion",fp: "AP/AT"}];
                 let result = unit.Damage();
-                if (result.casualty) {formationIDs.push(unit.formationID)};
+                if (result.casualty > 0) {formationIDs.push(unit.formationID)};
                 outputCard.body.push(unit.name + ": " + result.finalStatus);
                 if (result.criticalText.length > 0) {
                     let cs = result.criticalText.length === 1 ? "":"s";
@@ -3680,7 +3680,7 @@ const FireBarrage = () => {
             unit.hits = [artWeapon];
             let result = unit.Damage(crossfire);
             outputCard.body.push(unit.name + ": " + tip + " and " + result.finalStatus);
-            if (result.casualty) {casualtyBM++};
+            if (result.casualty > 0) {casualtyBM++};
             finalCriticals.push(...result.criticals);
             if (result.criticalText.length > 0) {
                 let cs = result.criticalText.length === 1 ? "":"s";
@@ -4537,7 +4537,7 @@ return
                 let cs = result.criticalText.length === 1 ? "":"s";
                 outputCard.body.push("Critical Hit" + cs + ": " + result.criticalText.toString());
             }
-            if (result.casualty) {casualties++};
+            casualties += result.casualties;
         }
 
         if (crossfire && casualties > 0) {

@@ -125,9 +125,25 @@ const AssaultAttacksLoop = (ids,fs) => {
     }
 }
 
-const AssaultDefenseLoop = () => {
-    
+const AssaultDefenseLoop = (player) => {
+    let flag = false;
+    let assaulter = false;
+    if (player === AssaultInfo.attacker) {
+        assaulter = true; //loses cover saves in Damage routine
+    }
 
+//need to track criticals, passengers, casualties
+
+    _.each(Units, unit => {
+        if (unit.player === player && unit.hits.length > 0 && unit.hits[0] !== "Resolved") {
+            let result = unit.Damage(false,false,assaulter);
+
+
+
+
+
+        }
+    })
 
 
 

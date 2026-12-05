@@ -30,7 +30,9 @@ const AssaultThree = () => {
         SetupCard("Assault - First Strikes","",state.EA.factions[attacker][0]);
         AssaultAttacksLoop(firstStrikeIDs,true);
         outputCard.body.push("[hr]");
-        AssaultDefenseLoop();
+        AssaultDefenseLoop(AssaultInfo.attacker);
+        let defender = AssaultInfo.attacker === 0 ? 1:0;
+        AssaultDefenseLoop(defender);
         PrintCard();
     }
 
