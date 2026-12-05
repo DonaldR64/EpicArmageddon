@@ -109,11 +109,7 @@ const AssaultAttacksLoop = (ids,fs = false) => {
 }
 
 const AssaultDefenseLoop = (player) => {
-    let flag = false;
-    let assaulter = false;
-    if (player === AssaultInfo.attacker) {
-        assaulter = true; //loses cover saves in Damage routine
-    }
+    let assaulter = (player === AssaultInfo.attacker) ? true:false; //loses cover save in assault
     _.each(Units, unit => {
         if (unit.player === player && unit.hits.length > 0 && unit.hits[0] !== "Resolved") {
             let formID = unit.formationID;
@@ -167,8 +163,10 @@ const EndAssault = () => {
         //attackers take BMs
         _.each(AssaultInfo.attackerFormationIDs, formID => {
             let formation = Formations[formID];
-            let bm = AssaultInfo.casualties[formID] || 0;
-            formation.AddBM(0,true);
+            if (formation) {
+                let bm = AssaultInfo.casualties[formID] || 0;
+                formation.AddBM(0,true);
+            }
         })
         outputCard.body.push("Attacking Units may consolidate");
     } else if (AssaultInfo.attackerIDs.length === 0) {
@@ -193,8 +191,10 @@ const EndAssault = () => {
         //defenders take BMs
         _.each(AssaultInfo.defenderFormationIDs, formID => {
             let formation = Formations[formID];
-            let bm = AssaultInfo.casualties[formID] || 0;
-            formation.AddBM(0,true);
+            if (formation) {
+                let bm = AssaultInfo.casualties[formID] || 0;
+                formation.AddBM(0,true);
+            }
         })
         outputCard.body.push("Defending Units may consolidate");
     } else {

@@ -89,11 +89,15 @@ const AssaultThree = () => {
 }
 
 const SupportingFire = () => {
+    //check if any formations in 6 of an enemy
+    //ignore if broken or marched
 
 
 
 
 
 
-    
+
+
+
 }
