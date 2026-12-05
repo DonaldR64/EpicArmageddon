@@ -108,8 +108,15 @@ const AssaultAttacksLoop = (ids,fs) => {
     }
 
     //output organized by player
-    for (let i=0;i<2;i++) {
-        if (i===1 && outLines[1].length > 0) {
+    let direction = -1;
+    if (AssaultInfo.attacker === 0) {
+        direction = 1;
+    };
+    let start = (direction === 1) ? 0 : 1;
+    let end = (direction === 1) ? 1 : 0;
+    //go through each player, roll hits
+    for (let i=start; direction === 1 ? i <= end: i >= end; i += direction) {
+        if (i === end && outLines[i].length > 0) {
             outputCard.body.push("[hr]");
         }
         for (let j=0;j<outLines[i].length;i++) {
