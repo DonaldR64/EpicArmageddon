@@ -4801,7 +4801,6 @@ const AssaultThree = () => {
         AssaultInfo.criticals = [];
     }
 
-log(AssaultInfo)
 
     //main combat
     SetupCard("Assault - Main Combat","",state.EA.factions[attacker][0]);
@@ -4813,6 +4812,9 @@ log(AssaultInfo)
     outputCard.body.push("[hr]");
     AssaultDefenseLoop(defender);
     PrintCard();
+//////
+
+
     if (AssaultInfo.defenderIDs.length === 0 && AssaultInfo.attackerIDs.length > 0 || AssaultInfo.attackerIDs.length === 0) {
         EndAssault();
     } else {
