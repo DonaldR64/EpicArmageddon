@@ -866,6 +866,7 @@ const EA = (() => {
             let hp = parseInt(this.token.get("bar1_value")) || 1;
             let startingHP = hp;
             let damageDone = 0;
+            let blastMarkers = 0;
             let disrupt = false;
             let shields = parseInt(this.token.get("bar2_value")) || 0;
 
@@ -963,7 +964,7 @@ const EA = (() => {
                         }
                     }
 
-                    if (weapon.fp.includes("MW") && this.special.includes("Reinforced Armour") === false && this.special.includes("Holofield") === false) {
+                    if (weapon.fp && weapon.fp.includes("MW") && this.special.includes("Reinforced Armour") === false && this.special.includes("Holofield") === false) {
                         save = 7;
                         noSaveReason = "No Save due to MW"
                     }
@@ -1080,7 +1081,7 @@ const EA = (() => {
             }
 
             this.hits = ["Resolved"];
-            damageDone = Math.max(startingHP, damageDone);
+            damageDone = Math.min(startingHP, damageDone);
             blastMarkers = damageDone;
             if (disrupt && hp > 0) {
                 blastMarkers++;
@@ -1180,7 +1181,7 @@ const EA = (() => {
                 if (index > -1) {AssaultInfo.attackerFormationIDs.splice(index,1)};
                 index = AssaultInfo.defenderFormationIDs.indexOf(this.id);
                 if (index > -1) {AssaultInfo.defenderFormationIDs.splice(index,1)};
-                delete Formations(this.id);
+                delete Formations[this.id];
                 outputCard.body.push("Formation Destroyed!");
             }
         }
@@ -1244,7 +1245,7 @@ const EA = (() => {
                 } else {
                     let hp = parseInt(unit.token.get("bar1_value"));
                     hp--;
-                    markers--;
+                    casualties--;
 //critical hits in here also
 
 
@@ -1253,7 +1254,7 @@ const EA = (() => {
                         unit.Destroy();
                     }
                 }
-            } while (markers > 0 && this && i < this.unitIDs.length);
+            } while (casualties > 0 && this && i < this.unitIDs.length);
         }
 
         AddBM(markers, winner = false) {
@@ -4734,35 +4735,39 @@ const AssaultThree = () => {
     AssaultInfo.attackerIDs = [];
     _.each(AssaultInfo.defenderFormationIDs, formationID => {
         _.each(Formations[formationID].unitIDs, unitID => {
-            Units[unitID].hits = [];
-            Units[unitID].adjacent = 0;
-            Units[unitID].usedWeapons = [];
-            if (Units[unitID].firstStrikeCapable) {
-                firstStrikeIDs[defender].push(unitID);
+            let unit = Units[unitID];
+            if (unit) {
+                unit.hits = [];
+                unit.adjacent = 0;
+                if (unit.firstStrikeCapable) {
+                    firstStrikeIDs[defender].push(unitID);
+                }
+                AssaultInfo.defenderIDs.push(unitID);
             }
-            AssaultInfo.defenderIDs.push(unitID);
         })
     })
     _.each(AssaultInfo.attackerFormationIDs, formationID => {
         _.each(Formations[formationID].unitIDs, unitID => {
-            Units[unitID].hits = [];
-            Units[unitID].adjacent = 0;
-            Units[unitID].usedWeapons = [];
-            //check if is an 'Involved' unit - within 6 of a defender and has LOS 
-            let involved = false;
-            for (let i=0;i<AssaultInfo.defenderIDs.length;i++) {
-                let unit2 = AssaultInfo.defenderIDs[i];
-                let los = LOS(Units[unitID],unit2);
-                if (los.los && los.distance <= 6) {
-                    involved = true;
-                    break;
+            let unit = Units[unitID];
+            if (unit) {
+                unit.hits = [];
+                unit.adjacent = 0;
+                //check if is an 'Involved' unit - within 6 of a defender and has LOS 
+                let involved = false;
+                for (let i=0;i<AssaultInfo.defenderIDs.length;i++) {
+                    let unit2 = Units[AssaultInfo.defenderIDs[i]];
+                    let los = LOS(unit,unit2);
+                    if (los.los && los.distance <= 6) {
+                        involved = true;
+                        break;
+                    }
                 }
-            }
-            if (involved) {
-                if (Units[unitID].firstStrikeCapable) {
-                    firstStrikeIDs[attacker].push(unitID);
+                if (involved) {
+                    if (unit.firstStrikeCapable) {
+                        firstStrikeIDs[attacker].push(unitID);
+                    }
+                    AssaultInfo.attackerIDs.push(unitID);
                 }
-                AssaultInfo.attackerIDs.push(unitID);
             }
         })
     })
@@ -4795,12 +4800,14 @@ const AssaultThree = () => {
         }
         AssaultInfo.criticals = [];
     }
+
+log(AssaultInfo)
+
     //main combat
     SetupCard("Assault - Main Combat","",state.EA.factions[attacker][0]);
     AssaultAttacksLoop(AssaultInfo.attackerIDs)
     outputCard.body.push("[hr]");
     AssaultAttacksLoop(AssaultInfo.defenderIDs)
-    outputCard.body.push("[hr]");
     outputCard.body.push("[hr]");
     AssaultDefenseLoop(attacker);
     outputCard.body.push("[hr]");
@@ -5084,8 +5091,8 @@ const Contested = () => {
         DefendersWin(Math.abs(delta));
     } else {
         SetupCard("Tie!","","Neutral");
-        let attTip = '[' + attackerTotal + '](#" class="showtip" title="' + attTip + ')';
-        let defTip = '[' + defenderTotal + '](#" class="showtip" title="' + defTip + ')';
+        attTip = '[' + attackerTotal + '](#" class="showtip" title="' + attTip + ')';
+        defTip = '[' + defenderTotal + '](#" class="showtip" title="' + defTip + ')';
         outputCard.body.push("Attacker: " + attTip);
         outputCard.body.push("Defender: " + defTip);
         outputCard.body.push("[hr]");
@@ -5184,11 +5191,11 @@ const AssaultAttacksLoop = (ids,fs = false) => {
                 }
             }
             if (ccAtt > 0) {
-                let weapon = {name: "Assault Weapons", number: ccAtt, traits: " "}
+                let weapon = {name: "Assault Weapons", number: ccAtt, traits: " ", range: "CC"}
                 weapons.push(weapon);
             }
             if (ffAtt > 0) {
-                let weapon = {name: "Small Arms", number: ffAtt, traits: " "}
+                let weapon = {name: "Small Arms", number: ffAtt, traits: " ", range: "FF"}
                 weapons.push(weapon);
             }
 
@@ -5198,28 +5205,28 @@ const AssaultAttacksLoop = (ids,fs = false) => {
         let ranged = false;
         for (let w=0;w<unit.weapons.length;w++) {
             let weapon = DeepCopy(unit.weapons[w]);
-            if (isNaN(weapon.range)) {ranged = weapon.name};
+            if (isNaN(weapon.range) === false) {ranged = weapon.name};
             //above line adds a ranged FF if has a ranged weapon, as not all units do
-            if (fs && weapon.traits.includes("First Strike") === false) {continue};
+            if (fs !== weapon.traits.includes("First Strike")) {continue};
             if (ccTargetIDs.length > 0 && weapon.range === "CC") {
                 weapons.push(weapon);
             } else if (ccTargetIDs.length === 0 && weapon.range === "FF") {
-                weapon.push(weapon);
+                weapons.push(weapon);
             }
         }
 
         if (weapons.length === 0) {
             if (ccTargetIDs.length > 0) {
-                weapons.push({name: "Assault Weapons", number: 1, traits: " "});
+                weapons.push({name: "Assault Weapons", number: 1, traits: " ", range: "CC"});
             } else if (ranged !== false) {
-                weapons.push({name: ranged, number: ffAtt, traits: " "});
+                weapons.push({name: ranged, number: 1, traits: " ", range: "FF"});
             }
         }
-
 
         let targetNum = 0;
         for (let w=0;w<weapons.length;w++) {
             let weapon = DeepCopy(weapons[w]);
+            let hits = 0;
             weapon.targetList = [...targetIDs]; //used to possibly transfer MW Hits
             let rolls = [];
             let needed = 10;
@@ -5242,11 +5249,10 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             }
             rolls.sort().reverse();
             let s = (hits === 1) ? "":"s";
-            let phrase = (hits > 0) ? hits + s + " Hits":"Misses"; 
-            let tip = rolls.toString + " vs. " + needed + "+";
-            tip += "<br>" + combatType;
+            let phrase = (hits > 0) ? hits + " Hit" + s:"Misses"; 
+            let tip = rolls.toString() + " vs. " + weapon.range + " " + needed + "+"
             tip = '[' + phrase + '](#" class="showtip" title="' + tip + ')';
-            line = unit.name + ": " + phrase + " with " + weapon.name;
+            line = unit.name + ": " + tip + " with " + weapon.name;
             outputCard.body.push(line);
         }
     }
