@@ -91,7 +91,28 @@ const AssaultThree = () => {
 const SupportingFire = () => {
     //check if any formations in 6 of an enemy
     //ignore if broken or marched
-
+    let keys = Object.keys(Formations);
+    sfLoop:
+    for (let i=0;i<keys.length;i++) {
+        let formation = Formations[keys[i]];
+        if (AssaultInfo.attackerFormationIDs.includes(formation.id)) {continue};
+        if (AssaultInfo.defenderFormationIDs.includes(formation.id)) {continue};
+        if (formation.Broken()) {continue};
+        if (formation.action === "March") {continue};
+        for (let j=0;j<formation.unitIDs.length;j++) {
+            let unit1 = Units[formation.unitIDs[j]];
+            if (formation.player === AssaultInfo.attacker) {
+                for (let k=0;k<AssaultInfo.defenderIDs.length;k++) {
+                    let unit2 = Units[AssaultInfo.defenderIDs[k]];
+                    let los = LOS(unit1,unit2);
+                    if (los.los && los.distance <= 6) {
+                        AssaultInfo.supportingFormationIDs[formation.player].push(formation.id);
+                        continue sfLoop;
+                    }
+                }
+            }
+        }
+    }
 
 
 
