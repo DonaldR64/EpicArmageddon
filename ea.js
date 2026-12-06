@@ -21,7 +21,8 @@ const EA = (() => {
         defenderIDs: [],
         criticals: [],
         supportingFormationIDs: [[],[]],
-        casualties: {}, //sorted by formationID
+        supportingIDs:[[],[]],
+        casualties: {}, //sorted by formationID,
     }
     let commanderFlag = false;
     let intermingledIDs = [];
@@ -4595,6 +4596,8 @@ const Assault = (msg) => {
     let part = Tag[1];
 
     if (part === "One") {
+
+
         //determine initial combatants, check re intermingled, if so, popup and then feed back as "Two" otherwise go to next routine
         let attackerID = Tag[2];
         let defenderID = Tag[3];

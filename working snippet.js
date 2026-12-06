@@ -6,6 +6,8 @@ const AssaultThree = () => {
     let attacker = AssaultInfo.attacker;
     let defender = attacker === 0 ? 1:0;
     let firstStrikeIDs = [[],[]];
+    AssaultInfo.defenderIDs = [];
+    AssaultInfo.attackerIDs = [];
     _.each(AssaultInfo.defenderFormationIDs, formationID => {
         _.each(Formations[formationID].unitIDs, unitID => {
             Units[unitID].hits = [];
@@ -56,7 +58,6 @@ const AssaultThree = () => {
             outputCard.body.push("[hr]");
         }
         outputCard.body.push("[hr]");
-        outputCard.body.push("[hr]");
         AssaultDefenseLoop(attacker);
         outputCard.body.push("[hr]");
         AssaultDefenseLoop(defender);
@@ -92,6 +93,11 @@ const SupportingFire = () => {
     //check if any formations in 6 of an enemy
     //ignore if broken or marched
     let keys = Object.keys(Formations);
+    let attacker = AssaultInfo.attacker;
+    let defender = attacker === 0 ? 1:0;    
+    AssaultInfo.supportingFormationIDs = [[],[]];
+    AssaultInfo.supportingIDs = [[],[]];
+
     sfLoop:
     for (let i=0;i<keys.length;i++) {
         let formation = Formations[keys[i]];
@@ -101,17 +107,248 @@ const SupportingFire = () => {
         if (formation.action === "March") {continue};
         for (let j=0;j<formation.unitIDs.length;j++) {
             let unit1 = Units[formation.unitIDs[j]];
-            if (formation.player === AssaultInfo.attacker) {
+            if (formation.player === attacker) {
                 for (let k=0;k<AssaultInfo.defenderIDs.length;k++) {
                     let unit2 = Units[AssaultInfo.defenderIDs[k]];
+                    let dist = unit2.Distance(unit1);
+                    if (dist > 6) {continue};
                     let los = LOS(unit1,unit2);
-                    if (los.los && los.distance <= 6) {
+                    if (los.los) {
                         AssaultInfo.supportingFormationIDs[formation.player].push(formation.id);
-                        continue sfLoop;
+                        AssaultInfo.supportingIDs[formation.player].push(unit1.id);
+                        break;
+                    }
+                }
+            } else {
+                for (let k=0;k<AssaultInfo.attackerIDs.length;k++) {
+                    let unit2 = Units[AssaultInfo.attackerIDs[k]];
+                    let dist = unit2.Distance(unit1);
+                    if (dist > 6) {continue};
+                    let los = LOS(unit1,unit2);
+                    if (los.los) {
+                        AssaultInfo.supportingFormationIDs[formation.player].push(formation.id);
+                        AssaultInfo.supportingIDs[formation.player].push(unit1.id);
+                        break;
                     }
                 }
             }
         }
+    }
+    if (AssaultInfo.supportingIDs[0].length > 0 || AssaultInfo.supportingIDs[1].length > 0) {
+        SetupCard("Supporting Fire","",state.EA.factions[attacker][0]);
+        if (AssaultInfo.supportingIDs[attacker].length > 0) {
+            outputCard.body.push(Factions[attacker][0] + " - Supporting Fire");
+            AssaultAttacksLoop(AssaultInfo.supportingIDs[attacker]);
+            outputCard.body.push("[hr]");
+        }
+        if (AssaultInfo.supportingIDs[defender].length > 0) {
+            outputCard.body.push(Factions[defender][0] + " - Supporting Fire");
+            AssaultAttacksLoop(AssaultInfo.supportingIDs[defender]);
+            outputCard.body.push("[hr]");
+        }
+        outputCard.body.push("[hr]");
+        AssaultDefenseLoop(attacker);
+        outputCard.body.push("[hr]");
+        AssaultDefenseLoop(defender);
+        PrintCard();
+        if (AssaultInfo.criticals.length > 0) {
+            _.each(AssaultInfo.criticals, critical => {
+                if (critical.type === "Explosion") {
+                    Explosion(critical.hexLabel);
+                }
+            })
+        }
+        AssaultInfo.criticals = [];
+    }
+    EndAssault();
+}
+
+const AttackersWin = (info) => {
+    let attacker = AssaultInfo.attacker;
+    let defender = attacker === 0 ? 1:0;
+    SetupCard("Attackers Win","",state.EA.factions[attacker][0]);
+    if (info === "Defenders Destroyed") {
+        outputCard.body.push("All Defenders Destroyed");
+    } else if (info === "") {
+
+
+
+    }
+
+
+
+    let supportingFormationIDs = AssaultInfo.supportingFormationIDs[defender];
+    if (supportingFormationIDs.length > 0) {
+        outputCard.body.push("Supporting Formations gain 1 Blast Marker");
+        _.each(supportingFormationIDs, formID => {
+            let formation = Formations[formID];
+            formation.AddBM(1);
+        })
+    }
+    //attackers take BMs
+    _.each(AssaultInfo.attackerFormationIDs, formID => {
+        let formation = Formations[formID];
+        if (formation) {
+            let bm = AssaultInfo.casualties[formID] || 0;
+            formation.AddBM(0,true);
+        }
+    })
+    outputCard.body.push("Attacking Units may consolidate");
+    PrintCard();
+    ClearAssaultInfo();
+}
+
+const DefendersWin = (info) => {
+    let attacker = AssaultInfo.attacker;
+    let defender = attacker === 0 ? 1:0;
+    SetupCard("Defenders Win","",state.EA.factions[defender][0]);
+    if (info === "Attackers Destroyed") {
+        outputCard.body.push("All Initial Attackers Destroyed");
+    }
+
+
+    //check if any left in formation
+    _.each(AssaultInfo.attackerFormationIDs, formID => {
+        let formation = Formations[formID];
+        if (formation) {
+            formation.AddBM(30); 
+            //should break unit, killing all that arent fearless
+        }
+    })
+    let supportingFormationIDs = AssaultInfo.supportingFormationIDs[attacker];
+    if (supportingFormationIDs.length > 0) {
+        outputCard.body.push("Supporting Formations gain 1 Blast Marker");
+        _.each(supportingFormationIDs, formID => {
+            let formation = Formations[formID];
+            formation.AddBM(1);
+        })
+    }
+    //defenders take BMs
+    _.each(AssaultInfo.defenderFormationIDs, formID => {
+        let formation = Formations[formID];
+        if (formation) {
+            let bm = AssaultInfo.casualties[formID] || 0;
+            formation.AddBM(0,true);
+        }
+    })
+    outputCard.body.push("Defending Units may consolidate");
+    PrintCard();
+    ClearAssaultInfo();
+}
+
+const Contested = () => {
+    //rolls
+    let attacker = AssaultInfo.attacker;
+    let defender = attacker === 0 ? 1:0;
+    let attackerRolls = [randomInteger(6),randomInteger(6)].sort().reverse();
+    let defenderRolls = [randomInteger(6),randomInteger(6)].sort().reverse();
+    let attackerTotal = attackerRolls[0];
+    let defenderTotal = defenderRolls[0];
+    let attTip = "Rolls: " + attackerRolls.toString();
+    let defTip = "Rolls: " + defenderRolls.toString();
+
+    //kills
+    let attackerKills = 0;
+    let defenderKills = 0;
+    let keys = Object.keys(AssaultInfo.casualties);
+    for (let i=0;i<keys.length;i++) {
+        let formation = Formations[keys[i]];
+        if (formation.player === attacker) {
+            defenderKills += AssaultInfo.casualties[keys[i]];
+        }
+        if (formation.player === defender) {
+            attackerKills += AssaultInfo.casualties[keys[i]];
+        }
+    }
+    attackerTotal += attackerKills;
+    defenderTotal += defenderKills;
+    attTip += "<br>Kills: +" + attackerKills;
+    defTip += "<br>Kills: +" + defenderKills;
+
+    //numbers remaining and blast markers
+    let attackerBM = 0;
+    let defenderBM = 0;
+    let attackerNumber = 0;
+    let defenderNumber = 0;
+
+    _.each(AssaultInfo.attackerFormationIDs, formationID => {
+        let formation = Formations[formationID];
+        _.each(formation.unitIDs, unitID => {
+            let unit = Units[unitID];
+            if (unit.id === formation.leaderID) {
+                if (formation.Broken()) {
+                    attackerBM += formation.unitIDs.length;
+                } else {
+                    attackerBM += parseInt(unit.token.get("bar3_value"));
+                }
+            }
+            attackerNumber += unit.dc;
+        })
+    })
+    _.each(AssaultInfo.defenderFormationIDs, formationID => {
+        let formation = Formations[formationID];
+        _.each(formation.unitIDs, unitID => {
+            let unit = Units[unitID];
+            if (unit.id === formation.leaderID) {
+                if (formation.Broken()) {
+                    defenderBM += formation.unitIDs.length;
+                } else {
+                    defenderBM += parseInt(unit.token.get("bar3_value"));
+                }
+            }
+            attackerNumber += unit.dc;
+        })
+    })
+    if (attackerNumber > defenderNumber) {
+        attackerTotal ++
+        attTip += "<br>More Units +1";
+    };
+    if (defenderNumber > attackerNumber) {
+        defenderTotal ++
+        defTip += "<br>More Units +1";
+    };
+    if (attackerNumber > 2 * defenderNumber) {
+        attackerTotal ++
+        attTip += "<br>2x More Units +1";
+    };
+    if (defenderNumber > 2 * attackerNumber) {
+        defenderTotal ++
+        defTip += "<br>2x More Units +1";
+    };
+    if (attackerBM === 0) {
+        attackerTotal++;
+        attTip += "<br>No Blast Markers +1";
+    }
+    if (defenderBM === 0) {
+        defenderTotal++;
+        defTip += "<br>No Blast Markers +1";
+    }
+    if (attackerBM < defenderBM) {
+        attackerTotal++;
+        attTip += "<br>Fewer Blast Markers +1";
+    }
+    if (defenderBM < attackerBM) {
+        defenderTotal++;
+        attTip += "<br>Fewer Blast Markers +1";
+    }
+
+    if (attackerTotal > defenderTotal) {
+        
+        
+    } else if (defenderTotal > attackerTotal) {
+
+
+
+    } else {
+        SetupCard("Tie!","","Neutral");
+        let attTip = '[' + attackerTotal + '](#" class="showtip" title="' + attTip + ')';
+        let defTip = '[' + defenderTotal + '](#" class="showtip" title="' + defTip + ')';
+        outputCard.body.push("Attacker: " + attTip);
+        outputCard.body.push("Defender: " + defTip);
+        outputCard.body.push("[hr]");
+        outputCard.body.push("Both Sides Units may make Counter-Charge Moves");
+        outputCard.body.push("Then Fight another Assault Round");
+        PrintCard();
     }
 
 
@@ -121,4 +358,19 @@ const SupportingFire = () => {
 
 
 
+}
+
+
+const ClearAssaultInfo = () => {
+    AssaultInfo = {
+        attacker: 2,
+        attackerFormationIDs: [],
+        attackerIDs: [],
+        defenderFormationIDs: [],
+        defenderIDs: [],
+        criticals: [],
+        supportingFormationIDs: [[],[]],
+        supportingIDs:[[],[]],
+        casualties: {}, //sorted by formationID,
+    }
 }

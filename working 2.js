@@ -145,73 +145,12 @@ const AssaultDefenseLoop = (player) => {
 }
 
 const EndAssault = () => {
-    let attacker = AssaultInfo.attacker;
-    let defender = attacker === 0 ? 1:0;
-
     //check defender and attacker ID lengths first
     if (AssaultInfo.defenderIDs.length === 0 && AssaultInfo.attackerIDs.length > 0) {
-        SetupCard("Attackers Win","",state.EA.factions[attacker][0]);
-        outputCard.body.push("All Defenders Destroyed");
-        let supportingFormationIDs = AssaultInfo.supportingFormationIDs[defender];
-        if (supportingFormationIDs.length > 0) {
-            outputCard.body.push("Supporting Formations gain 1 Blast Marker");
-            _.each(supportingFormationIDs, formID => {
-                let formation = Formations[formID];
-                formation.AddBM(1);
-            })
-        }
-        //attackers take BMs
-        _.each(AssaultInfo.attackerFormationIDs, formID => {
-            let formation = Formations[formID];
-            if (formation) {
-                let bm = AssaultInfo.casualties[formID] || 0;
-                formation.AddBM(0,true);
-            }
-        })
-        outputCard.body.push("Attacking Units may consolidate");
+        AttackersWin("Defenders Destroyed");
     } else if (AssaultInfo.attackerIDs.length === 0) {
-        SetupCard("Defenders Win","",state.EA.factions[defender][0]);
-        outputCard.body.push("All Initial Attackers Destroyed");
-        //check if any left in formation
-        _.each(AssaultInfo.attackerFormationIDs, formID => {
-            let formation = Formations[formID];
-            if (formation) {
-                formation.AddBM(30); 
-                //should break unit, killing all that arent fearless
-            }
-        })
-        let supportingFormationIDs = AssaultInfo.supportingFormationIDs[attacker];
-        if (supportingFormationIDs.length > 0) {
-            outputCard.body.push("Supporting Formations gain 1 Blast Marker");
-            _.each(supportingFormationIDs, formID => {
-                let formation = Formations[formID];
-                formation.AddBM(1);
-            })
-        }
-        //defenders take BMs
-        _.each(AssaultInfo.defenderFormationIDs, formID => {
-            let formation = Formations[formID];
-            if (formation) {
-                let bm = AssaultInfo.casualties[formID] || 0;
-                formation.AddBM(0,true);
-            }
-        })
-        outputCard.body.push("Defending Units may consolidate");
+        DefendersWin("Attackers Destroyed");
     } else {
-
-
-
-
-
-
+        Contested();
     }
-
-
-
-
-
-
-
-
-
 }
