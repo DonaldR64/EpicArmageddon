@@ -1172,6 +1172,10 @@ const EA = (() => {
                 Units[this.unitIDs[0]].MakeLeader();
             }
             if (this.unitIDs.length === 0) {
+                let index = AssaultInfo.attackerFormationIDs.indexOf(this.id);
+                if (index > -1) {AssaultInfo.attackerFormationIDs.splice(index,1)};
+                index = AssaultInfo.defenderFormationIDs.indexOf(this.id);
+                if (index > -1) {AssaultInfo.defenderFormationIDs.splice(index,1)};
                 delete Formations(this.id);
                 outputCard.body.push("Formation Destroyed!");
             }
@@ -1226,26 +1230,30 @@ const EA = (() => {
             return broken;
         }
 
-        AddBM(markers, winner = false) {
-            //winner is if winner of assault, as doesnt have to withdraw
-            if (this.Broken() && winner === false) {
-                //additional units take hits as they rout
-                let i = 0;
-                do {    
-                    let unit = Units[this.unitIDs[i]];
-                    if (unit.special.includes("Fearless")) {
-                        i++;
-                    } else {
-                        let hp = parseInt(unit.token.get("bar1_value"));
-                        hp--;
-                        markers--;
-                        if (hp === 0) {
-                            outputCard.body.push(unit.name + " Routs")
-                            unit.Destroy();
-                        }
+        Casualties(casualties) {
+            //additional units take hits as they rout
+            let i = 0;
+            do {    
+                let unit = Units[this.unitIDs[i]];
+                if (unit.special.includes("Fearless")) {
+                    i++;
+                } else {
+                    let hp = parseInt(unit.token.get("bar1_value"));
+                    hp--;
+                    markers--;
+                    if (hp === 0) {
+                        outputCard.body.push(unit.name + " Routs")
+                        unit.Destroy();
                     }
-                 } while (markers > 0 && this && i < this.unitIDs.length);
-                 return;
+                }
+            } while (markers > 0 && this && i < this.unitIDs.length);
+        }
+
+        AddBM(markers, winner = false) {
+            //winner is if winner of an assault, as doesnt have to withdraw or take extra casualties
+            if (this.Broken() && winner === false) {
+                this.Casualties(markers);
+                return;
             };
             if (this) {
                 let leader = Units[this.leaderID];

@@ -169,14 +169,23 @@ const AttackersWin = (info) => {
     SetupCard("Attackers Win","",state.EA.factions[attacker][0]);
     if (info === "Defenders Destroyed") {
         outputCard.body.push("All Defenders Destroyed");
-    } else if (info === "") {
-
-
-
+    } else {
+        let per = Math.max(Math.ceil(info/AssaultInfo.defenderFormationIDs.length),1);
+        for (let i=0;i<AssaultInfo.defenderFormationIDs.length;i++) {
+            let formation = Formations[AssaultInfo.defenderFormationIDs[i]];
+            let casualties = Math.min(per,info);
+            if (casualties > 0) {
+                formation.Casualties(casualties);
+                info -= casualties;
+            }
+        }
+        _.each(AssaultInfo.defenderFormationIDs, formationID => {
+            let formation = Formations[AssaultInfo.defenderFormationIDs[formationID]];
+            if (formation) {
+                formation.AddBM(30);
+            }
+        })
     }
-
-
-
     let supportingFormationIDs = AssaultInfo.supportingFormationIDs[defender];
     if (supportingFormationIDs.length > 0) {
         outputCard.body.push("Supporting Formations gain 1 Blast Marker");
@@ -204,15 +213,25 @@ const DefendersWin = (info) => {
     SetupCard("Defenders Win","",state.EA.factions[defender][0]);
     if (info === "Attackers Destroyed") {
         outputCard.body.push("All Initial Attackers Destroyed");
+        info = 0; //could be non-engaged attackers, this sees that they break but take no casualties
+    } 
+    let per = 0; //per formation casualties
+    if (AssaultInfo.attackerFormationIDs.length > 0) {
+        per = Math.max(Math.ceil(info/AssaultInfo.attackerFormationIDs.length),1);
     }
-
-
-    //check if any left in formation
-    _.each(AssaultInfo.attackerFormationIDs, formID => {
-        let formation = Formations[formID];
+    for (let i=0;i<AssaultInfo.attackerFormationIDs.length;i++) {
+        let formation = Formations[AssaultInfo.attackerFormationIDs[i]];
+        let casualties = Math.min(per,info);
+        if (casualties > 0) {
+            formation.Casualties(casualties);
+            info -= casualties;
+        }
+    }
+    //break remaining formations
+    _.each(AssaultInfo.attackerFormationIDs, formationID => {
+        let formation = Formations[AssaultInfo.attackerFormationIDs[formationID]];
         if (formation) {
-            formation.AddBM(30); 
-            //should break unit, killing all that arent fearless
+            formation.AddBM(30);
         }
     })
     let supportingFormationIDs = AssaultInfo.supportingFormationIDs[attacker];
@@ -332,13 +351,13 @@ const Contested = () => {
         attTip += "<br>Fewer Blast Markers +1";
     }
 
-    if (attackerTotal > defenderTotal) {
-        
-        
-    } else if (defenderTotal > attackerTotal) {
+    let delta = attackerTotal - defenderTotal;
 
 
-
+    if (delta > 0) {
+        AttackersWin(delta);
+    } else if (delta < 0) {
+        DefendersWin(Math.abs(delta));
     } else {
         SetupCard("Tie!","","Neutral");
         let attTip = '[' + attackerTotal + '](#" class="showtip" title="' + attTip + ')';
@@ -350,14 +369,6 @@ const Contested = () => {
         outputCard.body.push("Then Fight another Assault Round");
         PrintCard();
     }
-
-
-
-
-
-
-
-
 }
 
 
@@ -374,3 +385,5 @@ const ClearAssaultInfo = () => {
         casualties: {}, //sorted by formationID,
     }
 }
+
+
