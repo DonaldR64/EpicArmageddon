@@ -1,9 +1,8 @@
-//ids - ids to run through
-//first strike true/false
+
 const AssaultAttacksLoop = (ids,fs = false) => {
-    assaultLoop1:
     for (let f=0;f<ids.length;f++) {
         let unit = Units[ids[f]];
+        let weapons = [];
         let targetIDs = [];
         if (unit.player === AssaultInfo.attacker) {
             targetIDs = DeepCopy(AssaultInfo.defenderIDs);
@@ -26,56 +25,82 @@ const AssaultAttacksLoop = (ids,fs = false) => {
         let ccTargetIDs = [];
         let ffTargetIDs = [];
         for (let t=0;t<targetIDs.length;t++) {
-            let losResult = LOS(unit,Units[targetIDs[t]]);
-            if (losResult.distance === 1) {
-                ccTargetIDs.push(targetIDs[t]);
-            };
-            if (losResult.distance > 6) {break}; //any others after this will be out of range
-            if (losResult.los === true) {
-                ffTargetIDs.push(targetIDs[t]);
-            };
+            let target = Units[targetIDs[t]];
+            let distance = unit.Distance(target);
+            if (distance > 6) {break};
+            if (distance === 1) {
+                ccTargetIDs.push(target.id);
+                if (unit.type !== "War Engine") {
+                    ffTargetIDs.push(target.id);
+                }
+            } else {
+                losResult = LOS(unit,target);
+                if (losResult.los) {
+                    ffTargetIDs.push(targetIDs[t]);
+                }
+            }
         }
-        //combat type and needed, narrow targetIDs
-        let combatType = "FF";
-        let needed = unit.ff;
-        targetIDs = ffTargetIDs;
-        if (losResult.distance < 2 && targetUnit.type !== "Support" && unit.type !== "Support") {
-            //skimmers ?
-            combatType = "CC";
-            needed = unit.cc;
-            targetIDs = ccTargetIDs;
-        }
-        if (targetIDs.length === 0) {
+        if (ccTargetIDs.length === 0 && ffTargetIDs.length === 0) {
             outputCard.body.push(unit.name + ": No Targets");
-            continue assaultLoop1;
+            continue;
         }
 
-        let hits = 0;
-        let weapons = [];
+        let ffAtt, ccAtt;
+        let totalAtt = unit.dc;
+        //war engines get 1 attack per DC, split
+        if (unit.type === "War Engine" || unit.type === "Super-Heavy Vehicle") {
+            totalAtt = unit.dc;
+            ffAtt = 0;
+            ccAtt = 0;
+            //split attacks based on targets, and cc/ff #s
+            if (ccTargetIDs.length === 0) {
+                ffAtt = totalAtt;
+            } else if (ffTargetIDs.length === 0) {
+                ccAtt = totalAtt;
+            } else {
+                if (unit.cc < unit.ff) {
+                    ccAtt = Math.min(ccTargetIDs.length * 2, totalAtt);
+                    ffAtt = totalAtt - ccAtt;
+                } else if (unit.cc === unit.ff) {
+                    ccAtt = Math.min(ccTargetIDs.length,totalAtt);
+                    ffAtt = totalAtt - ccAtt;
+                } else {
+                    ffAtt = Math.min(totalAtt,ffTargetIDs.length * 2);
+                    ccAtt = Math.min(totalAtt - ffAtt, ccTargetIDs.length * 2);
+                    ffAtt += totalAtt - ffAtt - ccAtt;
+                }
+            }
+            if (ccAtt > 0) {
+                let weapon = {name: "Assault Weapons", number: ccAtt, traits: " "}
+                weapons.push(weapon);
+            }
+            if (ffAtt > 0) {
+                let weapon = {name: "Small Arms", number: ffAtt, traits: " "}
+                weapons.push(weapon);
+            }
+
+
+        }
+
         let ranged = false;
         for (let w=0;w<unit.weapons.length;w++) {
-            let weapon = unit.weapons[w];
-            if (isNaN(weapon.range) === false) {
-                ranged = weapon.name; //has a ranged weapon
-            }
-            if (fs && weapon.traits.includes("First Strike") === false) {
-                continue;
-            }
-            if (weapon.range !== combatType) {
-                continue;
-            }
-            weapons.push(weapon);
-        }
-        if (weapons.length === 0) {
-            if (combatType === "CC") {
-                weapons = [{name: "Assault Weapons", number: 1, traits: " "}];
-            } else if (combatType === "FF" && ranged !== false) {
-                weapons = [ranged];
+            let weapon = DeepCopy(unit.weapons[w]);
+            if (isNaN(weapon.range)) {ranged = weapon.name};
+            //above line adds a ranged FF if has a ranged weapon, as not all units do
+            if (fs && weapon.traits.includes("First Strike") === false) {continue};
+            if (ccTargetIDs.length > 0 && weapon.range === "CC") {
+                weapons.push(weapon);
+            } else if (ccTargetIDs.length === 0 && weapon.range === "FF") {
+                weapon.push(weapon);
             }
         }
+
         if (weapons.length === 0) {
-            outputCard.body.push(unit.name + ": No Targets");
-            continue assaultLoop1;
+            if (ccTargetIDs.length > 0) {
+                weapons.push({name: "Assault Weapons", number: 1, traits: " "});
+            } else if (ranged !== false) {
+                weapons.push({name: ranged, number: ffAtt, traits: " "});
+            }
         }
 
 
@@ -84,6 +109,12 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             let weapon = DeepCopy(weapons[w]);
             weapon.targetList = [...targetIDs]; //used to possibly transfer MW Hits
             let rolls = [];
+            let needed = 10;
+            if (weapon.range === "CC") {
+                needed = unit.cc;
+            } else if (weapon.range === "FF") {
+                needed = unit.ff
+            }
             for (let i=0;i<weapon.number;i++) {
                 let roll = randomInteger(6);
                 rolls.push(roll);
@@ -115,14 +146,13 @@ const AssaultDefenseLoop = (player) => {
             let formID = unit.formationID;
             let result = unit.Damage(false,false,assaulter);
 
-            ///need to sort casualties into formations
-            if (result.casualty) {
-                if (AssaultInfo.casualties[formID]) {
-                    AssaultInfo.casualties[formID]++;
-                } else {
-                    AssaultInfo.casualties[formID] = 1;
-                }
+            ///need to sort casualties into formations, uses damageDone as each damge to war engine counts as a casualty
+            if (AssaultInfo.casualties[formID]) {
+                AssaultInfo.casualties[formID] += result.damageDone;
+            } else {
+                AssaultInfo.casualties[formID] = result.damageDone;
             }
+            
             if (result.passengerCasualties.length > 0) {
                 _.each(result.passengerCasualties, fID => {
                     if (AssaultInfo.casualties[fID]) {

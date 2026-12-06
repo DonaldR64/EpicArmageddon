@@ -24,7 +24,7 @@ const AssaultThree = () => {
             Units[unitID].hits = [];
             Units[unitID].adjacent = 0;
             Units[unitID].usedWeapons = [];
-            //check if is an 'Involved' unit - within 6 of a defender and has LOS
+            //check if is an 'Involved' unit - within 6 of a defender and has LOS 
             let involved = false;
             for (let i=0;i<AssaultInfo.defenderIDs.length;i++) {
                 let unit2 = AssaultInfo.defenderIDs[i];
@@ -385,5 +385,6 @@ const ClearAssaultInfo = () => {
         casualties: {}, //sorted by formationID,
     }
 }
+
 
 
