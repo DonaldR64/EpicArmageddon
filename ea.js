@@ -752,26 +752,35 @@ const EA = (() => {
 
 
         MakeLeader() {
-log("In Make Leader")
+log("New Leader - " + this.name)
             let formation = Formations[this.formationID];
-            let aura = formation.action === "" ? "#00ff00":(formation.action === "Overwatch") ? "#9900ff":"#000000";
+            let auraColour = "#000000";
+            if (formation.action === "Overwatch") {
+                auraColour = "#9900ff";
+            }
+            if (!formation.action || formation.action === "") {
+                auraColour = "#00ff00";
+            }
             let oldAura = this.token.get("aura1_color");
             this.token.set({
-                aura1_color: aura,
+                aura1_color: auraColour,
                 aura1_opacity: 1,
                 aura1_radius: 0.1,
+                showplayers_aura1: true,
                 aura1_options: "circleborder",
                 bar3_value: formation.blastMarkers,
                 bar3_max: formation.health,
                 showplayers_bar3: true,
             })
             //below only happens if swapping
-            let oldLeader = Units[formation.leaderID];
-            if (oldLeader) {
-                oldLeader.token.set({
-                    aura1_color: oldAura,
-                    showplayers_bar3: false,
-                })
+            if (formation.leaderID !== this.id) {
+                let oldLeader = Units[formation.leaderID];
+                if (oldLeader) {
+                    oldLeader.token.set({
+                        aura1_color: oldAura,
+                        showplayers_bar3: false,
+                    })
+                }
             }
             formation.leaderID = this.id;
         }
@@ -3381,7 +3390,6 @@ log(transportCapacity)
             //AddAbilities(unit);
         })
 
-        Units[formation.unitIDs[0]].MakeLeader();
         
         let unitNames = [" 1st "," 2nd "," 3rd "," 4th "," 5th "," 6th "," 7th "," 8th "," 9th "];
         let coNames = [" A Co/"," B Co/"," C Co/"," D Co/"," E Co/"];
@@ -3424,8 +3432,9 @@ log(transportCapacity)
 
         }
 
+        Units[formation.unitIDs[0]].MakeLeader();
+
         state.EA.formationInfo[formationID] = {
-            startingHealth: formation.health,
             marker: marker,
             player: player,
             name: formName,
@@ -3490,7 +3499,9 @@ log(transportCapacity)
                 dt.tint_color = "transparent";
                 dt.aura1_color = "transparent";
                 dt.aura1_radius = 0;
-                dt.showplayers_aura1 = false;
+                dt.aura1_opacity = 1;
+                dt.showplayers_aura1 = true;
+                dt.aura1_options = "circleborder";
                 dt.showname =  false;
                 dt.disableSnapping = true;
                 dt.disableTokenMenu =true;
