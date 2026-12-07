@@ -613,10 +613,10 @@ const EA = (() => {
                 if (!wname || wname === "") {
                     wname = attributes["weapon" + (i-1) + "name"];
                 }
-                let wnum = wname.match(/\d+x/i) || ["1"]; //get out 2x or 3x
+
+                let wnum = wname.match(/\d+x/i) || ["1"]; //get out 2x or D3x
                 wnum = wnum[0];
                 wname = wname.replace(wnum,"").trim();
-                wnum = parseInt(wnum);
 
                 let wrange = attributes["weapon" + i + "range"]; //a # or FF or CC
 
@@ -5210,6 +5210,7 @@ const AssaultAttacksLoop = (ids,fs = false) => {
         }
 
         let ranged = false;
+        let eaWeapons = [];
         for (let w=0;w<unit.weapons.length;w++) {
             let weapon = DeepCopy(unit.weapons[w]);
             if (isNaN(weapon.range) === false) {ranged = weapon.name};
@@ -5217,9 +5218,17 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             if (fs && weapon.traits.includes("First Strike") === false) {continue};
             if (fs === false && weapon.traits.includes("First Strike")) {continue};
             if (ccTargetIDs.length > 0 && weapon.range === "CC") {
-                weapons.push(weapon);
+                if (weapon.traits.includes("Extra")) {
+                    eaWeapons.push(weapon);
+                } else {
+                    weapons.push(weapon);
+                }
             } else if (ccTargetIDs.length === 0 && weapon.range === "FF") {
-                weapons.push(weapon);
+                if (weapon.traits.includes("Extra")) {
+                    eaWeapons.push(weapon);
+                } else {
+                    weapons.push(weapon);
+                }            
             }
         }
 
@@ -5230,6 +5239,7 @@ const AssaultAttacksLoop = (ids,fs = false) => {
                 weapons.push({name: ranged, number: 1, traits: " ", range: "FF"});
             }
         }
+        weapons = weapons.push(...eaWeapons);
 
         let targetNum = 0;
         for (let w=0;w<weapons.length;w++) {
@@ -5243,7 +5253,14 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             } else if (weapon.range === "FF") {
                 needed = unit.ff
             }
-            for (let i=0;i<weapon.number;i++) {
+            let number = weapon.number;
+            if (number.includes("D") || number.includes("d")) {
+                number = randomInteger(number.replace(/[^\d]/g,""));
+            } else {
+                number = [parseInt(number)];
+            }
+
+            for (let i=0;i<number;i++) {
                 let roll = randomInteger(6);
                 rolls.push(roll);
                 if (roll >= needed) {
