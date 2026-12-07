@@ -601,8 +601,7 @@ const EA = (() => {
             let weapons = [];
             let maxRange = 0;
             let barrageWeapon;
-            let firstStrikeMelee = this.special.includes("First Strike") ? true:false;
-            let firstStrikeRanged = this.special.includes("First Strike") ? true:false;
+            let firstStrike = this.special.includes("First Strike") ? true:false;
 
             for (let i=1;i<6;i++) {
                 let equip = attributes["weapon" + i + "equipped"] || "Off";
@@ -658,8 +657,7 @@ const EA = (() => {
                     warcs.push("Right")
                 }
                 if (wtraits.includes("First Strike")) {
-                    if (wrange === "CC") {firstStrikeMelee = true};
-                    if (wrange === "FF") {firstStrikeRanged = true};
+                    firstStrike = true;
                 }
 
                 let weapon = {
@@ -679,8 +677,7 @@ const EA = (() => {
             this.weapons = weapons;
             this.maxRange = maxRange;
             this.barrageWeapon = barrageWeapon;
-            this.firstStrikeMelee = firstStrikeMelee;
-            this.firstStrikeRanged = firstStrikeRanged;
+            this.firstStrike = firstStrike;
 
             this.name = token.get("name");
             this.id = id;
@@ -4758,12 +4755,9 @@ const AssaultThree = () => {
             let unit = Units[unitID];
             if (unit) {
                 unit.hits = [];
-                
-
-
-
-
-
+                if (unit.firstStrike) {
+                    firstStrikeIDs[unit.player].push(unit.id);
+                }
                 AssaultInfo.defenderIDs.push(unitID);
             }
         })
@@ -4784,7 +4778,7 @@ const AssaultThree = () => {
                     }
                 }
                 if (involved) {
-                    if (unit.firstStrikeCapable) {
+                    if (unit.firstStrike) {
                         firstStrikeIDs[attacker].push(unitID);
                     }
                     AssaultInfo.attackerIDs.push(unitID);
@@ -4796,21 +4790,30 @@ const AssaultThree = () => {
 
     //first strikes
     if (firstStrikeIDs[attacker].length > 0 || firstStrikeIDs[defender].length > 0) {
+        let bothResults = [false,false];
         SetupCard("Assault - First Strikes","",state.EA.factions[attacker][0]);
         if (firstStrikeIDs[attacker].length > 0) {
-            outputCard.body.push(state.EA.factions[attacker][0] + " - First Strike");
-            AssaultAttacksLoop(firstStrikeIDs[attacker],true);
-            outputCard.body.push("[hr]");
+            let results = AssaultAttacksLoop(firstStrikeIDs[attacker],true);
+            if (results) {
+                bothResults[attacker] = true;
+            }
         }
         if (firstStrikeIDs[defender].length > 0) {
-            outputCard.body.push(state.EA.factions[defender][0] + " - First Strike");
-            AssaultAttacksLoop(firstStrikeIDs[defender],true);
-            outputCard.body.push("[hr]");
+            if (bothResults[attacker]) {outputCard.body.push("[hr]")};
+            let results = AssaultAttacksLoop(firstStrikeIDs[defender],true);
+            if (results) {
+                bothResults[defender] = true;
+            }
         }
-        outputCard.body.push("[hr]");
-        AssaultDefenseLoop(attacker);
-        outputCard.body.push("[hr]");
-        AssaultDefenseLoop(defender);
+        if (bothResults[defender]) {
+            outputCard.body.push("[hr]");
+            AssaultDefenseLoop(attacker);
+        }
+        if (bothResults[attacker]) {
+            if (bothResults[defender]) {outputCard.body.push("[hr]")}
+            AssaultDefenseLoop(defender);
+        }
+
         PrintCard();
         if (AssaultInfo.criticals.length > 0) {
             _.each(AssaultInfo.criticals, critical => {
@@ -5165,6 +5168,7 @@ const ClearAssaultInfo = () => {
 
 
 const AssaultAttacksLoop = (ids,fs = false) => {
+    let results = false;
     for (let f=0;f<ids.length;f++) {
         let unit = Units[ids[f]];
         let weapons = [];
@@ -5275,8 +5279,8 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             let weapon = DeepCopy(unit.weapons[w]);
             if (isNaN(weapon.range) === false) {ranged = weapon.name};
             //above line adds a ranged FF if has a ranged weapon, as not all units do
-            if (fs && weapon.traits.includes("First Strike") === false) {continue};
-            if (fs === false && weapon.traits.includes("First Strike")) {continue};
+            if (fs && weapon.traits.includes("First Strike") === false && unit.special.includes("First Strike") === false) {continue};
+            if (fs === false && weapon.traits.includes("First Strike") && unit.special.includes("First Strike")) {continue};
             if (ccTargetIDs.length > 0 && weapon.range === "CC") {
                 if (weapon.traits.includes("Extra")) {
                     eaWeapons.push(weapon);
@@ -5339,8 +5343,10 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             tip = '[' + phrase + '](#" class="showtip" title="' + tip + ')';
             line = unit.name + ": " + tip + " with " + weapon.name;
             outputCard.body.push(line);
+            results = true;
         }
     }
+    return results;
 }
 
 const AssaultDefenseLoop = (player) => {
