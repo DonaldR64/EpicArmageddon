@@ -4935,26 +4935,27 @@ const AttackersWin = (delta) => {
     outputCard.title = state.EA.factions[attacker][0] + " Wins";
     outputCard.faction = state.EA.factions[attacker][0];
 log(AssaultInfo)
-log(delta)
 
     if (delta === "Defenders Destroyed") {
         outputCard.body.push("All Defenders Destroyed");
     } else {
         let casualtiesPer = Math.ceil(delta/AssaultInfo.defenderFormationIDs.length);
-log("Per: " + casualtiesPer)
         for (let i=0;i<AssaultInfo.defenderFormationIDs.length;i++) {
             let formation = Formations[AssaultInfo.defenderFormationIDs[i]];
             if (formation) {
-log(formation.name)
                 let c = Math.min(casualtiesPer, delta);
-log(c)
                 formation.Casualties(c);
                 delta -= c;
                 if (delta === 0) {break};
             }
         }
 
-
+        for (let i=0;i<AssaultInfo.defenderFormationIDs.length;i++) {
+            let formation = Formations[AssaultInfo.defenderFormationIDs[i]];
+            if (formation) {
+                formation.AddBM(30);
+            }
+        }
 
         _.each(AssaultInfo.defenderFormationIDs, formationID => {
             let formation = Formations[AssaultInfo.defenderFormationIDs[formationID]];
@@ -4976,7 +4977,7 @@ log(c)
         let formation = Formations[formID];
         if (formation) {
             let bm = AssaultInfo.casualties[formID] || 0;
-            formation.AddBM(0,true);
+            formation.AddBM(bm,true);
         }
     })
     outputCard.body.push("Attacking Units may consolidate");
@@ -5390,9 +5391,9 @@ log("Weapons " + weapons.length)
             tip = '[' + phrase + '](#" class="showtip" title="' + tip + ')';
             line = unit.name + ": " + tip + " with " + weapon.name;
             outputCard.body.push(line);
-            if (results !== "Hits" && hits > 0) {
+            if (hits > 0) {
                 results = "Hits";
-            } else {
+            } else if (results === "None") {
                 results = "Misses";
             }
         }
@@ -5406,7 +5407,6 @@ const AssaultDefenseLoop = (player) => {
         if (unit.player === player && unit.hits.length > 0 && unit.hits[0] !== "Resolved") {
             let formID = unit.formationID;
             let result = unit.Damage(false,false,assaulter);
-            defence = true;
 log(result)
             ///need to sort casualties into formations, uses damageDone as each damge to war engine counts as a casualty
             if (AssaultInfo.casualties[formID]) {
