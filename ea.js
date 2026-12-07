@@ -5169,9 +5169,12 @@ const ClearAssaultInfo = () => {
 
 
 const AssaultAttacksLoop = (ids,fs = false) => {
+log("First Strike " + fs)
+log(ids)
     let results = false;
     for (let f=0;f<ids.length;f++) {
         let unit = Units[ids[f]];
+        if (!unit) {continue};
         let weapons = [];
         let targetIDs = [];
         if (unit.player === AssaultInfo.attacker) {
@@ -5206,12 +5209,11 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             attPoppedUp = true;
         }
 
-
-
         for (let t=0;t<targetIDs.length;t++) {
             let target = Units[targetIDs[t]];
+            if (!target) {continue};
             let distance = unit.Distance(target);
-            let poppedUp = attPoppedUp ? true:false;
+            let poppedUp = attPoppedUp === true ? true:false;
             if (target.special.includes("Support")) {
                 poppedUp = true;
             }
@@ -5275,6 +5277,8 @@ const AssaultAttacksLoop = (ids,fs = false) => {
         let ranged = false;
         let eaWeapons = [];
 
+log("CC " + ccTargetIDs.length)
+log("FF " + ffTargetIDs.length)
 
         for (let w=0;w<unit.weapons.length;w++) {
             let weapon = DeepCopy(unit.weapons[w]);
@@ -5284,7 +5288,7 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             if (isNaN(weapon.range) === false) {ranged = weapon.name};
             //above line adds a ranged FF if has a ranged weapon, as not all units do
             if (fs && weapon.traits.includes("First Strike") === false && unit.special.includes("First Strike") === false) {continue};
-            if (fs === false && weapon.traits.includes("First Strike") && unit.special.includes("First Strike")) {continue};
+            if (fs === false && (weapon.traits.includes("First Strike") || unit.special.includes("First Strike"))) {continue};
             if (ccTargetIDs.length > 0 && weapon.range === "CC") {
                 if (weapon.traits.includes("Extra")) {
                     eaWeapons.push(weapon);
@@ -5307,7 +5311,13 @@ const AssaultAttacksLoop = (ids,fs = false) => {
                 weapons.push({name: ranged, number: 1, traits: " ", range: "FF"});
             }
         }
-        weapons = weapons.push(...eaWeapons);
+
+log(weapons)
+log(eaWeapons)
+        if (eaWeapons.length > 0) {
+            weapons = weapons.push(...eaWeapons);
+        }
+log("Weapons " + weapons.length)
 
         let targetNum = 0;
         for (let w=0;w<weapons.length;w++) {
@@ -5321,7 +5331,7 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             } else if (weapon.range === "FF") {
                 needed = unit.ff
             }
-            let number = weapon.number;
+            let number = weapon.number.toString();
             if (number.includes("D") || number.includes("d")) {
                 number = randomInteger(number.replace(/[^\d]/g,""));
             } else {
