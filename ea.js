@@ -614,10 +614,14 @@ const EA = (() => {
                     wname = attributes["weapon" + (i-1) + "name"];
                 }
 
-                let wnum = wname.match(/\d+x/i) || ["1"]; //get out 2x or D3x
-                wnum = wnum[0];
-                wname = wname.replace(wnum,"").trim();
 
+                let wnum = wname.match(/D\d+x/i); //get out 2x or D3x
+                if (wnum) {
+                    wname = wname.replace(wnum,"").trim()
+                } else {
+                    wnum = 1;
+                }
+                
                 let wrange = attributes["weapon" + i + "range"]; //a # or FF or CC
 
                 if (isNaN(wrange) === false) {
