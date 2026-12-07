@@ -4899,7 +4899,9 @@ const SupportingFire = () => {
 const AttackersWin = (info) => {
     let attacker = AssaultInfo.attacker;
     let defender = attacker === 0 ? 1:0;
-    SetupCard("Attackers Win","",state.EA.factions[attacker][0]);
+    outputCard.title = state.EA.factions[attacker][0] + " Wins";
+    outputCard.faction = state.EA.factions[attacker][0];
+
     if (info === "Defenders Destroyed") {
         outputCard.body.push("All Defenders Destroyed");
     } else {
@@ -4943,7 +4945,8 @@ const AttackersWin = (info) => {
 const DefendersWin = (info) => {
     let attacker = AssaultInfo.attacker;
     let defender = attacker === 0 ? 1:0;
-    SetupCard("Defenders Win","",state.EA.factions[defender][0]);
+    outputCard.title = state.EA.factions[defender][0] + " Wins";
+    outputCard.faction = state.EA.factions[defender][0];
     if (info === "Attackers Destroyed") {
         outputCard.body.push("All Initial Attackers Destroyed");
         info = 0; //could be non-engaged attackers, this sees that they break but take no casualties
@@ -5048,7 +5051,7 @@ const Contested = () => {
                     defenderBM += parseInt(unit.token.get("bar3_value"));
                 }
             }
-            attackerNumber += unit.dc;
+            defenderNumber += unit.dc;
         })
     })
     if (attackerNumber > defenderNumber) {
@@ -5081,12 +5084,14 @@ const Contested = () => {
     }
     if (defenderBM < attackerBM) {
         defenderTotal++;
-        attTip += "<br>Fewer Blast Markers +1";
+        defTip += "<br>Fewer Blast Markers +1";
     }
 
     let delta = attackerTotal - defenderTotal;
     attTip = '[' + attackerTotal + '](#" class="showtip" title="' + attTip + ')';
     defTip = '[' + defenderTotal + '](#" class="showtip" title="' + defTip + ')';
+
+    SetupCard("Tie!","","Neutral");
     outputCard.body.push("Attacker: " + attTip);
     outputCard.body.push("Defender: " + defTip);
     outputCard.body.push("[hr]");
@@ -5096,7 +5101,6 @@ const Contested = () => {
     } else if (delta < 0) {
         DefendersWin(Math.abs(delta));
     } else {
-        SetupCard("Tie!","","Neutral");
         outputCard.body.push("Both Sides Units may make Counter-Charge Moves");
         outputCard.body.push("Then Fight another Assault Round");
         PrintCard();
@@ -5130,7 +5134,7 @@ const AssaultAttacksLoop = (ids,fs = false) => {
         } else {
             targetIDs = DeepCopy(AssaultInfo.attackerIDs);
         }
-        //sorted by hits then distance
+        //sorted by hits then distance then character
         targetIDs.sort((a,b) => {
             if (Units[a].hits.length < Units[b].hits.length) {
                 return -1;
@@ -5140,6 +5144,10 @@ const AssaultAttacksLoop = (ids,fs = false) => {
                 return -1;
             } else if (Units[a].Distance(unit) > Units[b].Distance(unit)) {
                 return 1;
+            } else if (Units[a].character === true && Units[b].character === false && Units[a].type === Units[b].type) {
+                return 1;
+            } else if (Units[a].character === false && Units[b].character === true && Units[a].type === Units[b].type) {
+                return -1;
             }
             return 0;
         });
