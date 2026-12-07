@@ -601,7 +601,8 @@ const EA = (() => {
             let weapons = [];
             let maxRange = 0;
             let barrageWeapon;
-            let firstStrikeCapable = false;
+            let firstStrikeMelee = this.special.includes("First Strike") ? true:false;
+            let firstStrikeRanged = this.special.includes("First Strike") ? true:false;
 
             for (let i=1;i<6;i++) {
                 let equip = attributes["weapon" + i + "equipped"] || "Off";
@@ -657,7 +658,8 @@ const EA = (() => {
                     warcs.push("Right")
                 }
                 if (wtraits.includes("First Strike")) {
-                    firstStrikeCapable = true;
+                    if (wrange === "CC") {firstStrikeMelee = true};
+                    if (wrange === "FF") {firstStrikeRanged = true};
                 }
 
                 let weapon = {
@@ -677,7 +679,8 @@ const EA = (() => {
             this.weapons = weapons;
             this.maxRange = maxRange;
             this.barrageWeapon = barrageWeapon;
-            this.firstStrikeCapable = firstStrikeCapable;
+            this.firstStrikeMelee = firstStrikeMelee;
+            this.firstStrikeRanged = firstStrikeRanged;
 
             this.name = token.get("name");
             this.id = id;
@@ -1092,9 +1095,11 @@ log("New Leader - " + this.name)
 
             this.hits = ["Resolved"];
             damageDone = Math.min(startingHP, damageDone);
-            blastMarkers = damageDone;
-            if (disrupt && hp > 0) {
-                blastMarkers++;
+            if (this.special.includes("Expendable") === false) {
+                blastMarkers = damageDone;
+                if (disrupt && hp > 0) {
+                    blastMarkers++;
+                }
             }
 
             let result = {
@@ -4753,9 +4758,12 @@ const AssaultThree = () => {
             let unit = Units[unitID];
             if (unit) {
                 unit.hits = [];
-                if (unit.firstStrikeCapable) {
-                    firstStrikeIDs[defender].push(unitID);
-                }
+                
+
+
+
+
+
                 AssaultInfo.defenderIDs.push(unitID);
             }
         })
