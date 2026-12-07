@@ -4813,16 +4813,17 @@ const AssaultThree = () => {
             if (bothResults[defender]) {outputCard.body.push("[hr]")}
             AssaultDefenseLoop(defender);
         }
-
-        PrintCard();
-        if (AssaultInfo.criticals.length > 0) {
-            _.each(AssaultInfo.criticals, critical => {
-                if (critical.type === "Explosion") {
-                    Explosion(critical.hexLabel);
-                }
-            })
+        if (bothResults[attacker] || bothResults[defender]) {
+            PrintCard();
+            if (AssaultInfo.criticals.length > 0) {
+                _.each(AssaultInfo.criticals, critical => {
+                    if (critical.type === "Explosion") {
+                        Explosion(critical.hexLabel);
+                    }
+                })
+            }
+            AssaultInfo.criticals = [];
         }
-        AssaultInfo.criticals = [];
     }
 
 
