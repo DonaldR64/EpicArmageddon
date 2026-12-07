@@ -5277,6 +5277,9 @@ const AssaultAttacksLoop = (ids,fs = false) => {
 
         for (let w=0;w<unit.weapons.length;w++) {
             let weapon = DeepCopy(unit.weapons[w]);
+            if (unit.player === AssaultInfo.attacker && weapon.traits.includes("Lightning Charge")) {
+                weapon.traits.push("First Strike");
+            }
             if (isNaN(weapon.range) === false) {ranged = weapon.name};
             //above line adds a ranged FF if has a ranged weapon, as not all units do
             if (fs && weapon.traits.includes("First Strike") === false && unit.special.includes("First Strike") === false) {continue};
