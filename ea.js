@@ -656,7 +656,7 @@ const EA = (() => {
                 if (wtraits.includes("Right")) {
                     warcs.push("Right")
                 }
-                if (wtraits.includes("First Strike")) {
+                if (wtraits.includes("First Strike") || wtraits.includes("Lightning Charge")) {
                     firstStrike = true;
                 }
 
@@ -1255,10 +1255,11 @@ log("New Leader - " + this.name)
             let i = 0;
             do {    
                 let unit = Units[this.unitIDs[i]];
+log(unit.name)
                 if (unit.special.includes("Fearless")) {
                     i++;
                 } else {
-                    let hp = parseInt(unit.token.get("bar1_value"));
+                    let hp = parseInt(unit.token.get("bar1_value")) || 1;
                     hp--;
                     casualties--;
 //critical hits in here also
@@ -1267,6 +1268,8 @@ log("New Leader - " + this.name)
                     if (hp === 0) {
                         outputCard.body.push(unit.name + " Routs")
                         unit.Destroy();
+                    } else {
+                        unit.token.set("bar1_value",hp);
                     }
                 }
             } while (casualties > 0 && this && i < this.unitIDs.length);
@@ -3003,6 +3006,7 @@ log(transportCapacity)
                         let tokenIDs = interHex.tokenIDs;
                         for (let u2=0;u2<tokenIDs.length;u2++) {
                             let unit2 = Units[tokenIDs[u2]];
+                            if (!unit2) {continue}
                             if (unit2.id === shooter.id || unit2.id === target.id) {continue};
                             if (unit2.type === "War Engine") {
                                 let height = (unit2.special.includes("Towering")) ? 2:1;
@@ -4787,33 +4791,30 @@ const AssaultThree = () => {
         })
     })
 
-
+    let bothResults = ["None","None"];
     //first strikes
     if (firstStrikeIDs[attacker].length > 0 || firstStrikeIDs[defender].length > 0) {
-        let bothResults = [false,false];
         SetupCard("Assault - First Strikes","",state.EA.factions[attacker][0]);
         if (firstStrikeIDs[attacker].length > 0) {
-            let results = AssaultAttacksLoop(firstStrikeIDs[attacker],true);
-            if (results) {
-                bothResults[attacker] = true;
-            }
+            bothResults[attacker] = AssaultAttacksLoop(firstStrikeIDs[attacker],true);
         }
         if (firstStrikeIDs[defender].length > 0) {
-            if (bothResults[attacker]) {outputCard.body.push("[hr]")};
-            let results = AssaultAttacksLoop(firstStrikeIDs[defender],true);
-            if (results) {
-                bothResults[defender] = true;
-            }
+            if (bothResults[attacker] !== "None") {outputCard.body.push("[hr]")};
+            bothResults[defender] = AssaultAttacksLoop(firstStrikeIDs[defender],true);
         }
-        if (bothResults[defender]) {
+        if (bothResults[defender] === "Hits") {
             outputCard.body.push("[hr]");
+            outputCard.body.push("[B]Saves[/b]");
             AssaultDefenseLoop(attacker);
         }
-        if (bothResults[attacker]) {
-            if (bothResults[defender]) {outputCard.body.push("[hr]")}
+        if (bothResults[attacker] === "Hits") {
+            if (bothResults[defender] !== "Hits") {
+                outputCard.body.push("[hr]")
+                outputCard.body.push("[B]Saves[/b]");
+            }
             AssaultDefenseLoop(defender);
         }
-        if (bothResults[attacker] || bothResults[defender]) {
+        if (bothResults[attacker] !== "None" || bothResults[defender] !== "None") {
             PrintCard();
             if (AssaultInfo.criticals.length > 0) {
                 _.each(AssaultInfo.criticals, critical => {
@@ -4826,17 +4827,24 @@ const AssaultThree = () => {
         }
     }
 
-
+    bothResults = ["None","None"];
     //main combat
     SetupCard("Assault - Main Combat","",state.EA.factions[attacker][0]);
-    AssaultAttacksLoop(AssaultInfo.attackerIDs)
-    outputCard.body.push("[hr]");
-    AssaultAttacksLoop(AssaultInfo.defenderIDs)
-    outputCard.body.push("[hr]");
-    outputCard.body.push("[B]Saves[/b]")
-    AssaultDefenseLoop(attacker);
-    outputCard.body.push("[hr]");
-    AssaultDefenseLoop(defender);
+    bothResults[attacker] = AssaultAttacksLoop(AssaultInfo.attackerIDs)
+    if (bothResults[attacker] !== "None") {outputCard.body.push("[hr]")};
+    bothResults[defender] = AssaultAttacksLoop(AssaultInfo.defenderIDs)
+    if (bothResults[defender] === "Hits") {
+        outputCard.body.push("[hr]");
+        outputCard.body.push("[B]Saves[/b]");
+        AssaultDefenseLoop(attacker);
+    }
+    if (bothResults[attacker] === "Hits") {
+        if (bothResults[defender] !== "Hits") {
+            outputCard.body.push("[hr]")
+            outputCard.body.push("[B]Saves[/b]");
+        }
+        AssaultDefenseLoop(defender);
+    }
     PrintCard();
 
 
@@ -4921,24 +4929,33 @@ const SupportingFire = () => {
     EndAssault();
 }
 
-const AttackersWin = (info) => {
+const AttackersWin = (delta) => {
     let attacker = AssaultInfo.attacker;
     let defender = attacker === 0 ? 1:0;
     outputCard.title = state.EA.factions[attacker][0] + " Wins";
     outputCard.faction = state.EA.factions[attacker][0];
+log(AssaultInfo)
+log(delta)
 
-    if (info === "Defenders Destroyed") {
+    if (delta === "Defenders Destroyed") {
         outputCard.body.push("All Defenders Destroyed");
     } else {
-        let per = Math.max(Math.ceil(info/AssaultInfo.defenderFormationIDs.length),1);
+        let casualtiesPer = Math.ceil(delta/AssaultInfo.defenderFormationIDs.length);
+log("Per: " + casualtiesPer)
         for (let i=0;i<AssaultInfo.defenderFormationIDs.length;i++) {
             let formation = Formations[AssaultInfo.defenderFormationIDs[i]];
-            let casualties = Math.min(per,info);
-            if (casualties > 0) {
-                formation.Casualties(casualties);
-                info -= casualties;
+            if (formation) {
+log(formation.name)
+                let c = Math.min(casualtiesPer, delta);
+log(c)
+                formation.Casualties(c);
+                delta -= c;
+                if (delta === 0) {break};
             }
         }
+
+
+
         _.each(AssaultInfo.defenderFormationIDs, formationID => {
             let formation = Formations[AssaultInfo.defenderFormationIDs[formationID]];
             if (formation) {
@@ -5132,6 +5149,9 @@ const Contested = () => {
 
 
     let delta = attackerTotal - defenderTotal;
+
+delta = 2;
+
     attTip = '[' + attackerTotal + '](#" class="showtip" title="' + attTip + ')';
     defTip = '[' + defenderTotal + '](#" class="showtip" title="' + defTip + ')';
 
@@ -5171,7 +5191,7 @@ const ClearAssaultInfo = () => {
 const AssaultAttacksLoop = (ids,fs = false) => {
 log("First Strike " + fs)
 log(ids)
-    let results = false;
+    let results = "None";
     for (let f=0;f<ids.length;f++) {
         let unit = Units[ids[f]];
         if (!unit) {continue};
@@ -5283,12 +5303,13 @@ log("FF " + ffTargetIDs.length)
         for (let w=0;w<unit.weapons.length;w++) {
             let weapon = DeepCopy(unit.weapons[w]);
             if (unit.player === AssaultInfo.attacker && weapon.traits.includes("Lightning Charge")) {
-                weapon.traits.push("First Strike");
+                weapon.traits += ", First Strike";
+            }
+            if (unit.special.includes("First Strike")) {
+                weapon.traits += ", First Strike";
             }
             if (isNaN(weapon.range) === false) {ranged = weapon.name};
             //above line adds a ranged FF if has a ranged weapon, as not all units do
-            if (fs && weapon.traits.includes("First Strike") === false && unit.special.includes("First Strike") === false) {continue};
-            if (fs === false && (weapon.traits.includes("First Strike") || unit.special.includes("First Strike"))) {continue};
             if (ccTargetIDs.length > 0 && weapon.range === "CC") {
                 if (weapon.traits.includes("Extra")) {
                     eaWeapons.push(weapon);
@@ -5315,13 +5336,25 @@ log("FF " + ffTargetIDs.length)
 log(weapons)
 log(eaWeapons)
         if (eaWeapons.length > 0) {
-            weapons = weapons.push(...eaWeapons);
+            if (weapons.length === 0) {
+                weapons = eaWeapons;
+            } else {
+                weapons = new Array(...weapons,...eaWeapons);
+            }
         }
 log("Weapons " + weapons.length)
 
+
+
+
+
+
         let targetNum = 0;
         for (let w=0;w<weapons.length;w++) {
-            let weapon = DeepCopy(weapons[w]);
+            let weapon = weapons[w];
+            if (fs && weapon.traits.includes("First Strike") === false) {continue};
+            if (fs === false && weapon.traits.includes("First Strike")) {continue};
+
             let hits = 0;
             weapon.targetList = [...targetIDs]; //used to possibly transfer MW Hits
             let rolls = [];
@@ -5357,7 +5390,11 @@ log("Weapons " + weapons.length)
             tip = '[' + phrase + '](#" class="showtip" title="' + tip + ')';
             line = unit.name + ": " + tip + " with " + weapon.name;
             outputCard.body.push(line);
-            results = true;
+            if (results !== "Hits" && hits > 0) {
+                results = "Hits";
+            } else {
+                results = "Misses";
+            }
         }
     }
     return results;
@@ -5369,6 +5406,7 @@ const AssaultDefenseLoop = (player) => {
         if (unit.player === player && unit.hits.length > 0 && unit.hits[0] !== "Resolved") {
             let formID = unit.formationID;
             let result = unit.Damage(false,false,assaulter);
+            defence = true;
 log(result)
             ///need to sort casualties into formations, uses damageDone as each damge to war engine counts as a casualty
             if (AssaultInfo.casualties[formID]) {
@@ -5398,6 +5436,8 @@ log(result)
 }
 
 const EndAssault = () => {
+    commanderFlag = false;
+
     //check defender and attacker ID lengths first
     if (AssaultInfo.defenderIDs.length === 0 && AssaultInfo.attackerIDs.length > 0) {
         AttackersWin("Defenders Destroyed");
