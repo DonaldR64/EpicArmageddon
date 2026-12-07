@@ -4753,7 +4753,6 @@ const AssaultThree = () => {
             let unit = Units[unitID];
             if (unit) {
                 unit.hits = [];
-                unit.adjacent = 0;
                 if (unit.firstStrikeCapable) {
                     firstStrikeIDs[defender].push(unitID);
                 }
@@ -4766,7 +4765,6 @@ const AssaultThree = () => {
             let unit = Units[unitID];
             if (unit) {
                 unit.hits = [];
-                unit.adjacent = 0;
                 //check if is an 'Involved' unit - within 6 of a defender and has LOS 
                 let involved = false;
                 for (let i=0;i<AssaultInfo.defenderIDs.length;i++) {
@@ -5040,6 +5038,8 @@ const Contested = () => {
     let defenderBM = 0;
     let attackerNumber = 0;
     let defenderNumber = 0;
+    let attackerInspiring = 0;
+    let defenderInspiring = 0;
 
     _.each(AssaultInfo.attackerFormationIDs, formationID => {
         let formation = Formations[formationID];
@@ -5053,6 +5053,9 @@ const Contested = () => {
                 }
             }
             attackerNumber += unit.dc;
+            if (unit.special.includes("Inspiring")) {
+                attackerInspiring++;
+            }
         })
     })
     _.each(AssaultInfo.defenderFormationIDs, formationID => {
@@ -5067,6 +5070,9 @@ const Contested = () => {
                 }
             }
             defenderNumber += unit.dc;
+            if (unit.special.includes("Inspiring")) {
+                defenderInspiring++;
+            }
         })
     })
     if (attackerNumber > defenderNumber) {
@@ -5101,6 +5107,17 @@ const Contested = () => {
         defenderTotal++;
         defTip += "<br>Fewer Blast Markers +1";
     }
+    if (attackerInspiring > 0) {
+        attackerTotal += attackerInspiring;
+        attTip += "<br>Inspiring +" + attackerInspiring;
+    }
+    if (defenderInspiring > 0) {
+        defenderTotal += defenderInspiring;
+        defTip += "<br>Inspiring +" + defenderInspiring;
+    }
+
+
+
 
     let delta = attackerTotal - defenderTotal;
     attTip = '[' + attackerTotal + '](#" class="showtip" title="' + attTip + ')';
@@ -5168,11 +5185,29 @@ const AssaultAttacksLoop = (ids,fs = false) => {
         });
         let ccTargetIDs = [];
         let ffTargetIDs = [];
+        let attPoppedUp = false;
+        if (unit.special.includes("Support")) {
+            attPoppedUp = true;
+        }
+        if (unit.special.includes("Skimmer") && unit.cc >= unit.ff) {
+            attPoppedUp = true;
+        }
+
+
+
         for (let t=0;t<targetIDs.length;t++) {
             let target = Units[targetIDs[t]];
             let distance = unit.Distance(target);
+            let poppedUp = attPoppedUp ? true:false;
+            if (target.special.includes("Support")) {
+                poppedUp = true;
+            }
+            if (target.special.includes("Skimmer") && target.cc >= target.ff) {
+                poppedUp = true;
+            }
+
             if (distance > 6) {break};
-            if (distance === 1) {
+            if (distance === 1 && poppedUp === false) {
                 ccTargetIDs.push(target.id);
             } else {
                 losResult = LOS(unit,target);
@@ -5226,6 +5261,8 @@ const AssaultAttacksLoop = (ids,fs = false) => {
 
         let ranged = false;
         let eaWeapons = [];
+
+
         for (let w=0;w<unit.weapons.length;w++) {
             let weapon = DeepCopy(unit.weapons[w]);
             if (isNaN(weapon.range) === false) {ranged = weapon.name};
