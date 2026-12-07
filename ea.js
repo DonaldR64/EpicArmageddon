@@ -748,6 +748,7 @@ const EA = (() => {
 
 
         MakeLeader() {
+log("In Make Leader")
             let formation = Formations[this.formationID];
             let aura = formation.action === "" ? "#00ff00":(formation.action === "Overwatch") ? "#9900ff":"#000000";
             let oldAura = this.token.get("aura1_color");
@@ -760,6 +761,7 @@ const EA = (() => {
                 bar3_max: formation.health,
                 showplayers_bar3: true,
             })
+            //below only happens if swapping
             let oldLeader = Units[formation.leaderID];
             if (oldLeader) {
                 oldLeader.token.set({
@@ -788,16 +790,11 @@ const EA = (() => {
             }
             this.token.set("status_dead",true);
             this.token.set("layer","map");
-            let hp = parseInt(this.token.get("bar1_max")) || 1;
-
             let formation = Formations[this.formationID]
             formation.RemoveUnit(this.id);//will also select new leader if needed in this routine
-            let leader = Units[formation.leaderID];
-            let max = parseInt(leader.token.get("bar3_max"));
-            max -= hp;
-            leader.token.set("bar3_max",max);
 
             delete Units[this.id];
+
             let passengerInfo = {
                 casualties: [],
                 bm: 0,
@@ -1159,8 +1156,12 @@ const EA = (() => {
             if (index > -1) {
                 let unit = Units[id];
                 this.unitIDs.splice(index,1);
-                let dc = parseInt(unit.token.get("bar1_value")) || 1;
-                this.health -= dc;  
+                let dc = unit.dc;
+                let leader = Units[this.leaderID];
+                let max = parseInt(leader.token.get("bar3_max"));
+                max -= dc
+                leader.token.set("bar3_max",max);
+
                 if (unit.special.includes("Farsight")) {
                     let fs = false;
                     for (let k=0;k<this.unitIDs.length;k++) {
@@ -1171,18 +1172,17 @@ const EA = (() => {
                     }
                     this.farsight = fs;
                 }
-            }
-            if (this.leaderID === id && this.unitIDs.length > 0) {
-                this.leaderID = this.unitIDs[0];
-                Units[this.unitIDs[0]].MakeLeader();
-            }
-            if (this.unitIDs.length === 0) {
-                let index = AssaultInfo.attackerFormationIDs.indexOf(this.id);
-                if (index > -1) {AssaultInfo.attackerFormationIDs.splice(index,1)};
-                index = AssaultInfo.defenderFormationIDs.indexOf(this.id);
-                if (index > -1) {AssaultInfo.defenderFormationIDs.splice(index,1)};
-                delete Formations[this.id];
-                outputCard.body.push("Formation Destroyed!");
+                if (this.leaderID === id && this.unitIDs.length > 0) {
+                    this.leaderID = this.unitIDs[0];
+                    Units[this.unitIDs[0]].MakeLeader();
+                }
+                if (this.unitIDs.length === 0) {
+                    let index = AssaultInfo.attackerFormationIDs.indexOf(this.id);
+                    if (index > -1) {AssaultInfo.attackerFormationIDs.splice(index,1)};
+                    index = AssaultInfo.defenderFormationIDs.indexOf(this.id);
+                    if (index > -1) {AssaultInfo.defenderFormationIDs.splice(index,1)};
+                    delete Formations[this.id];
+                }
             }
         }
 
@@ -4777,12 +4777,12 @@ const AssaultThree = () => {
     if (firstStrikeIDs[attacker].length > 0 || firstStrikeIDs[defender].length > 0) {
         SetupCard("Assault - First Strikes","",state.EA.factions[attacker][0]);
         if (firstStrikeIDs[attacker].length > 0) {
-            outputCard.body.push(Factions[attacker][0] + " - First Strike");
+            outputCard.body.push(state.EA.factions[attacker][0] + " - First Strike");
             AssaultAttacksLoop(firstStrikeIDs[attacker],true);
             outputCard.body.push("[hr]");
         }
         if (firstStrikeIDs[defender].length > 0) {
-            outputCard.body.push(Factions[defender][0] + " - First Strike");
+            outputCard.body.push(state.EA.factions[defender][0] + " - First Strike");
             AssaultAttacksLoop(firstStrikeIDs[defender],true);
             outputCard.body.push("[hr]");
         }
@@ -4808,11 +4808,11 @@ const AssaultThree = () => {
     outputCard.body.push("[hr]");
     AssaultAttacksLoop(AssaultInfo.defenderIDs)
     outputCard.body.push("[hr]");
+    outputCard.body.push("[B]Saves[/b]")
     AssaultDefenseLoop(attacker);
     outputCard.body.push("[hr]");
     AssaultDefenseLoop(defender);
     PrintCard();
-//////
 
 
     if (AssaultInfo.defenderIDs.length === 0 && AssaultInfo.attackerIDs.length > 0 || AssaultInfo.attackerIDs.length === 0) {
@@ -4892,7 +4892,7 @@ const SupportingFire = () => {
             })
         }
         AssaultInfo.criticals = [];
-    }
+    } 
     EndAssault();
 }
 
@@ -5085,7 +5085,11 @@ const Contested = () => {
     }
 
     let delta = attackerTotal - defenderTotal;
-
+    attTip = '[' + attackerTotal + '](#" class="showtip" title="' + attTip + ')';
+    defTip = '[' + defenderTotal + '](#" class="showtip" title="' + defTip + ')';
+    outputCard.body.push("Attacker: " + attTip);
+    outputCard.body.push("Defender: " + defTip);
+    outputCard.body.push("[hr]");
 
     if (delta > 0) {
         AttackersWin(delta);
@@ -5093,11 +5097,6 @@ const Contested = () => {
         DefendersWin(Math.abs(delta));
     } else {
         SetupCard("Tie!","","Neutral");
-        attTip = '[' + attackerTotal + '](#" class="showtip" title="' + attTip + ')';
-        defTip = '[' + defenderTotal + '](#" class="showtip" title="' + defTip + ')';
-        outputCard.body.push("Attacker: " + attTip);
-        outputCard.body.push("Defender: " + defTip);
-        outputCard.body.push("[hr]");
         outputCard.body.push("Both Sides Units may make Counter-Charge Moves");
         outputCard.body.push("Then Fight another Assault Round");
         PrintCard();
@@ -5152,9 +5151,6 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             if (distance > 6) {break};
             if (distance === 1) {
                 ccTargetIDs.push(target.id);
-                if (unit.type !== "War Engine") {
-                    ffTargetIDs.push(target.id);
-                }
             } else {
                 losResult = LOS(unit,target);
                 if (losResult.los) {
@@ -5162,6 +5158,7 @@ const AssaultAttacksLoop = (ids,fs = false) => {
                 }
             }
         }
+
         if (ccTargetIDs.length === 0 && ffTargetIDs.length === 0) {
             outputCard.body.push(unit.name + ": No Targets");
             continue;
@@ -5209,7 +5206,8 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             let weapon = DeepCopy(unit.weapons[w]);
             if (isNaN(weapon.range) === false) {ranged = weapon.name};
             //above line adds a ranged FF if has a ranged weapon, as not all units do
-            if (fs !== weapon.traits.includes("First Strike")) {continue};
+            if (fs && weapon.traits.includes("First Strike") === false) {continue};
+            if (fs === false && weapon.traits.includes("First Strike")) {continue};
             if (ccTargetIDs.length > 0 && weapon.range === "CC") {
                 weapons.push(weapon);
             } else if (ccTargetIDs.length === 0 && weapon.range === "FF") {
@@ -5217,7 +5215,7 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             }
         }
 
-        if (weapons.length === 0) {
+        if (weapons.length === 0 && fs === false) {
             if (ccTargetIDs.length > 0) {
                 weapons.push({name: "Assault Weapons", number: 1, traits: " ", range: "CC"});
             } else if (ranged !== false) {
@@ -5266,12 +5264,12 @@ const AssaultDefenseLoop = (player) => {
         if (unit.player === player && unit.hits.length > 0 && unit.hits[0] !== "Resolved") {
             let formID = unit.formationID;
             let result = unit.Damage(false,false,assaulter);
-
+log(result)
             ///need to sort casualties into formations, uses damageDone as each damge to war engine counts as a casualty
             if (AssaultInfo.casualties[formID]) {
-                AssaultInfo.casualties[formID] += result.damageDone;
+                AssaultInfo.casualties[formID] += result.damage;
             } else {
-                AssaultInfo.casualties[formID] = result.damageDone;
+                AssaultInfo.casualties[formID] = result.damage;
             }
             
             if (result.passengerCasualties.length > 0) {
@@ -5290,7 +5288,6 @@ const AssaultDefenseLoop = (player) => {
                 let cs = result.criticalText.length === 1 ? "":"s";
                 outputCard.body.push("Critical Hit" + cs + ": " + result.criticalText.toString());
             }
-            unit.hits = [];
         }
     })
 }
