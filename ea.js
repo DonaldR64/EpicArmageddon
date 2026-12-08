@@ -4952,13 +4952,6 @@ log(AssaultInfo)
                 formation.AddBM(30);
             }
         }
-
-        _.each(AssaultInfo.defenderFormationIDs, formationID => {
-            let formation = Formations[AssaultInfo.defenderFormationIDs[formationID]];
-            if (formation) {
-                formation.AddBM(30);
-            }
-        })
     }
     let supportingFormationIDs = AssaultInfo.supportingFormationIDs[defender];
     if (supportingFormationIDs.length > 0) {
@@ -4981,34 +4974,36 @@ log(AssaultInfo)
     ClearAssaultInfo();
 }
 
-const DefendersWin = (info) => {
+const DefendersWin = (delta) => {
     let attacker = AssaultInfo.attacker;
     let defender = attacker === 0 ? 1:0;
     outputCard.title = state.EA.factions[defender][0] + " Wins";
     outputCard.faction = state.EA.factions[defender][0];
-    if (info === "Attackers Destroyed") {
+    if (delta === "Attackers Destroyed") {
         outputCard.body.push("All Initial Attackers Destroyed");
-        info = 0; //could be non-engaged attackers, this sees that they break but take no casualties
+        delta = 0; //could be non-engaged attackers, this sees that they break but take no casualties
     } 
-    let per = 0; //per formation casualties
-    if (AssaultInfo.attackerFormationIDs.length > 0) {
-        per = Math.max(Math.ceil(info/AssaultInfo.attackerFormationIDs.length),1);
-    }
-    for (let i=0;i<AssaultInfo.attackerFormationIDs.length;i++) {
-        let formation = Formations[AssaultInfo.attackerFormationIDs[i]];
-        let casualties = Math.min(per,info);
-        if (casualties > 0) {
-            formation.Casualties(casualties);
-            info -= casualties;
+    
+    if (delta > 0) {
+        let casualtiesPer = Math.ceil(delta/AssaultInfo.attackerFormationIDs.length);
+        for (let i=0;i<AssaultInfo.attackerFormationIDs.length;i++) {
+            let formation = Formations[AssaultInfo.attackerFormationIDs[i]];
+            if (formation) {
+                let c = Math.min(casualtiesPer, delta);
+                formation.Casualties(c);
+                delta -= c;
+                if (delta === 0) {break};
+            }
         }
     }
-    //break remaining formations
-    _.each(AssaultInfo.attackerFormationIDs, formationID => {
-        let formation = Formations[AssaultInfo.attackerFormationIDs[formationID]];
+
+    for (let i=0;i<AssaultInfo.attackerFormationIDs.length;i++) {
+        let formation = Formations[AssaultInfo.attackerFormationIDs[i]];
         if (formation) {
             formation.AddBM(30);
         }
-    })
+    }
+
     let supportingFormationIDs = AssaultInfo.supportingFormationIDs[attacker];
     if (supportingFormationIDs.length > 0) {
         outputCard.body.push("Supporting Formations gain 1 Blast Marker");
@@ -5022,7 +5017,7 @@ const DefendersWin = (info) => {
         let formation = Formations[formID];
         if (formation) {
             let bm = AssaultInfo.casualties[formID] || 0;
-            formation.AddBM(0,true);
+            formation.AddBM(bm,true);
         }
     })
     outputCard.body.push("Defending Units may consolidate");
