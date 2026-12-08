@@ -26,7 +26,7 @@ const EA = (() => {
     }
     let commanderFlag = false;
     let intermingledIDs = [];
-
+    let startTime;
     let HexSize, HexInfo, DIRECTIONS;
 
     //math constants
@@ -731,7 +731,7 @@ const EA = (() => {
                 }
             }
             let distance = HexMap[hlA].Distance(HexMap[hlB]);
-            if (this.type === "War Engine" || b.type === "War Engine") {
+            if (this.large || b.large) {
                 distance -= 1;
             }
 
@@ -751,9 +751,15 @@ const EA = (() => {
         }
 
 
-        MakeLeader() {
+        MakeLeader(bm = 0) {
 log("New Leader - " + this.name)
             let formation = Formations[this.formationID];
+            let health = 0;
+            _.each(formation.unitIDs, unitID => {
+                health += Units[unitID].dc;
+            })
+
+
             let auraColour = "#000000";
             if (formation.action === "Overwatch") {
                 auraColour = "#9900ff";
@@ -768,8 +774,8 @@ log("New Leader - " + this.name)
                 aura1_radius: 0.1,
                 showplayers_aura1: true,
                 aura1_options: "circleborder",
-                bar3_value: formation.blastMarkers,
-                bar3_max: formation.health,
+                bar3_value: bm,
+                bar3_max: health,
                 showplayers_bar3: true,
             })
             //below only happens if swapping
@@ -1144,9 +1150,6 @@ log("New Leader - " + this.name)
             this.player = player;
             this.unitIDs = [];
             this.leaderID = "";
-            this.health = 0;
-            this.startingHealth = 0;
-            this.blastMarkers = 0;
             this.farsight = false;
             this.action = "";
             this.faction = "";
@@ -1163,7 +1166,6 @@ log("New Leader - " + this.name)
                     this.unitIDs.unshift(id);
                     this.leaderID = id;
                 }
-                this.health += Units[id].dc;
             }
         }
         RemoveUnit(id) {
@@ -1173,6 +1175,7 @@ log("New Leader - " + this.name)
                 this.unitIDs.splice(index,1);
                 let dc = unit.dc;
                 let leader = Units[this.leaderID];
+                let currentBM = parseInt(leader.token.get("bar3_value"));
                 let max = parseInt(leader.token.get("bar3_max"));
                 max -= dc
                 leader.token.set("bar3_max",max);
@@ -1189,7 +1192,7 @@ log("New Leader - " + this.name)
                 }
                 if (this.leaderID === id && this.unitIDs.length > 0) {
                     this.leaderID = this.unitIDs[0];
-                    Units[this.unitIDs[0]].MakeLeader();
+                    Units[this.unitIDs[0]].MakeLeader(currentBM);
                 }
                 if (this.unitIDs.length === 0) {
                     let index = AssaultInfo.attackerFormationIDs.indexOf(this.id);
@@ -1197,6 +1200,8 @@ log("New Leader - " + this.name)
                     index = AssaultInfo.defenderFormationIDs.indexOf(this.id);
                     if (index > -1) {AssaultInfo.defenderFormationIDs.splice(index,1)};
                     delete Formations[this.id];
+                } else {
+                    this.AddBM(0);
                 }
             }
         }
@@ -1237,10 +1242,12 @@ log("New Leader - " + this.name)
         }
 
         Break() {
-            let leader = Units[this.leaderID];
-            leader.token.set({
-                bar3_value: 0,
-                aura1_color: "#ff0000",
+            _.each(this.unitIDs, unitID => {
+                let colour = (unitID === this.leaderID) ? "#ff0000":"#ff9900";
+                Units[unitID].token.set({
+                    bar3_value: 0,
+                    aura1_color: colour,
+                })
             })
         }
 
@@ -1251,7 +1258,7 @@ log("New Leader - " + this.name)
         }
 
         Casualties(casualties) {
-            //additional units take hits as they rout
+            //additional units take hits as they rout, unit is broken
             let i = 0;
             do {    
                 let unit = Units[this.unitIDs[i]];
@@ -1268,6 +1275,7 @@ log(unit.name)
                     if (hp === 0) {
                         outputCard.body.push(unit.name + " Routs")
                         unit.Destroy();
+
                     } else {
                         unit.token.set("bar1_value",hp);
                     }
@@ -1277,7 +1285,7 @@ log(unit.name)
 
         AddBM(markers, winner = false) {
             //winner is if winner of an assault, as doesnt have to withdraw or take extra casualties
-            if (this.Broken() && winner === false) {
+            if (this.Broken() && winner === false && markers > 0) {
                 this.Casualties(markers);
                 return;
             };
@@ -1299,7 +1307,7 @@ log(unit.name)
                         }
                     }
                     if (fearlessFormation || winner) {
-                        outputCard.body.push("It may choose to make a Withdrawal Move");
+                        outputCard.body.push("It MAY CHOOSE to make a Withdrawal Move");
                     } else {
                         outputCard.body.push("It MUST make a Withdrawal Move");
                     }
@@ -1802,7 +1810,7 @@ log(unit.name)
     }
 
     const BuildMap = () => {
-        let startTime = Date.now();
+        startTime = Date.now();
         HexMap = {};
 
         let startX = HexInfo.pixelStart.x;
@@ -2380,7 +2388,8 @@ log(shooter.name)
             formation.action = "";
             _.each(formation.unitIDs, unitID =>  {
                 let unit = Units[unitID];
-                if (unit.token.get("aura1_color") !== "#ff00ff" && unit.token.get("aura1_color") !== "#9900ff") {
+                let dontTouch = ["#ff00ff","#9900ff","#ff0000","#ff9900"];
+                if (dontTouch.includes(unit.token.get("aura1_color")) === false) {
                     if (unitID === formation.leaderID) {
                         unit.token.set("aura1_color","#00ff00");
                     } else {
@@ -2397,13 +2406,7 @@ log(shooter.name)
     }
 
     EndPhase = () => {
-        let lastFormation = Formations[state.EA.lastFormationID];
-        if (lastFormation && lastFormation.action !== "Overwatch") {
-            _.each(lastFormation.unitIDs,unitID => {
-                Units[unitID].token.set("aura1_color","transparent");
-            })
-            Units[lastFormation.leaderID].token.set("aura1_color","#000000");
-        }
+        LastFormation(state.EA.lastFormationID)
         SetupCard("Turn " + state.EA.turn,"End Phase","Neutral");
         outputCard.body.push("Aircraft Make Disengagement Moves");
 //Resolve critical hit and other end of turn effects (alternate)
@@ -2420,16 +2423,7 @@ log(shooter.name)
         let formation = Formations[unit.formationID];
         let leaderUnit = Units[formation.leaderID];
         let action = Tag[2];
-
-    
-        let lastFormation = Formations[state.EA.lastFormationID];
-        if (lastFormation && lastFormation.id !== formation.id && lastFormation.action !== "Overwatch") {
-            _.each(lastFormation.unitIDs,unitID => {
-                Units[unitID].token.set("aura1_color","transparent");
-            })
-            Units[lastFormation.leaderID].token.set("aura1_color","#000000");
-        }
-
+        LastFormation(state.EA.lastFormationID);
         let errorMsg = [];
 
         let retained = false;
@@ -2799,7 +2793,7 @@ log(transportCapacity)
 
 
     const CheckLOS = (msg) => {
-        let startTime = Date.now();
+        startTime = Date.now();
 
         let Tag = msg.content.split(";");
         let unit1 = Units[Tag[1]];
@@ -2841,7 +2835,7 @@ log(transportCapacity)
 
     const GroupLOS = (msg) => {
 //redo this
-        let startTime = Date.now();
+        startTime = Date.now();
 
         let Tag = msg.content.split(";");
         let unit1 = Units[Tag[1]];
@@ -4631,6 +4625,7 @@ return
 const Assault = (msg) => {
     let Tag = msg.content.split(";");
     let part = Tag[1];
+    startTime = Date.now();
 
     if (part === "One") {
 
@@ -4845,6 +4840,7 @@ const AssaultThree = () => {
         }
         AssaultDefenseLoop(defender);
     }
+log(bothResults)
     PrintCard();
 
 
@@ -4980,7 +4976,7 @@ log(AssaultInfo)
             formation.AddBM(bm,true);
         }
     })
-    outputCard.body.push("Attacking Units may consolidate");
+    outputCard.body.push("Attacking Units may consolidate up to 2 Hexes");
     PrintCard();
     ClearAssaultInfo();
 }
@@ -5151,8 +5147,6 @@ const Contested = () => {
 
     let delta = attackerTotal - defenderTotal;
 
-delta = 2;
-
     attTip = '[' + attackerTotal + '](#" class="showtip" title="' + attTip + ')';
     defTip = '[' + defenderTotal + '](#" class="showtip" title="' + defTip + ')';
 
@@ -5184,6 +5178,27 @@ const ClearAssaultInfo = () => {
         supportingFormationIDs: [[],[]],
         supportingIDs:[[],[]],
         casualties: {}, //sorted by formationID,
+    }
+    _.each(AssaultInfo.attackerFormationIDs, formationID => {
+        LastFormation(formationID); //changes their auras to be black or transparent
+        //by default, defenders are either left untouched or are routed
+    })
+
+    let elapsed = Date.now()-startTime;
+    log("Assault took " + elapsed/1000 + " seconds");
+}
+
+const LastFormation = (formationID) => {
+    let lastFormation = Formations[formationID];
+    if (lastFormation) {
+        _.each(lastFormation.unitIDs, unitID => {
+            let unit = Units[unitID];
+            if (unit.token.get("aura1_color") === "#00ffff") {
+                unit.token.set("aura1_color","transparent");
+            } else if (unit.token.get("aura1_color") === "#0000ff") {
+                unit.token.set("aura1_color","#000000");
+            }
+        })
     }
 }
 
@@ -5403,7 +5418,10 @@ log("Weapons " + weapons.length)
 
 const AssaultDefenseLoop = (player) => {
     let assaulter = (player === AssaultInfo.attacker) ? true:false; //loses cover save in assault
+log("ADL, Player = " + player)
     _.each(Units, unit => {
+log(unit.name)
+log(unit.hits)
         if (unit.player === player && unit.hits.length > 0 && unit.hits[0] !== "Resolved") {
             let formID = unit.formationID;
             let result = unit.Damage(false,false,assaulter);
