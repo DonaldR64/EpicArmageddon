@@ -4899,12 +4899,12 @@ const SupportingFire = () => {
     if (AssaultInfo.supportingIDs[0].length > 0 || AssaultInfo.supportingIDs[1].length > 0) {
         SetupCard("Supporting Fire","",state.EA.factions[attacker][0]);
         if (AssaultInfo.supportingIDs[attacker].length > 0) {
-            outputCard.body.push(Factions[attacker][0] + " - Supporting Fire");
+            outputCard.body.push(state.EA.factions[attacker][0] + " - Supporting Fire");
             AssaultAttacksLoop(AssaultInfo.supportingIDs[attacker]);
             outputCard.body.push("[hr]");
         }
         if (AssaultInfo.supportingIDs[defender].length > 0) {
-            outputCard.body.push(Factions[defender][0] + " - Supporting Fire");
+            outputCard.body.push(state.EA.factions[defender][0] + " - Supporting Fire");
             AssaultAttacksLoop(AssaultInfo.supportingIDs[defender]);
             outputCard.body.push("[hr]");
         }
@@ -5096,21 +5096,21 @@ const Contested = () => {
             }
         })
     })
-    if (attackerNumber > defenderNumber) {
+    if (attackerNumber > defenderNumber && attackerNumber <= 2 * defenderNumber) {
         attackerTotal ++
         attTip += "<br>More Units +1";
     };
-    if (defenderNumber > attackerNumber) {
+    if (defenderNumber > attackerNumber && defenderNumber <= 2 * attackerNumber) {
         defenderTotal ++
         defTip += "<br>More Units +1";
     };
     if (attackerNumber > 2 * defenderNumber) {
         attackerTotal ++
-        attTip += "<br>2x More Units +1";
+        attTip += "<br>More than 2x Units +2";
     };
-    if (defenderNumber > 2 * attackerNumber) {
+    if (defenderNumber >= 2 * attackerNumber) {
         defenderTotal ++
-        defTip += "<br>2x More Units +1";
+        defTip += "<br>More than 2x Units +2";
     };
     if (attackerBM === 0) {
         attackerTotal++;
