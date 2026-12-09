@@ -5294,11 +5294,11 @@ log(ids)
                 }
             }
             if (ccAtt > 0) {
-                let weapon = {name: "Assault Weapons", number: ccAtt, traits: " ", range: "CC"}
+                let weapon = {name: "Assault Weapons", number: ccAtt, traits: " ", range: "CC", fp: " "}
                 weapons.push(weapon);
             }
             if (ffAtt > 0) {
-                let weapon = {name: "Small Arms", number: ffAtt, traits: " ", range: "FF"}
+                let weapon = {name: "Small Arms", number: ffAtt, traits: " ", range: "FF", fp: " "}
                 weapons.push(weapon);
             }
 
@@ -5338,9 +5338,9 @@ log("FF " + ffTargetIDs.length)
 
         if (weapons.length === 0 && fs === false) {
             if (ccTargetIDs.length > 0) {
-                weapons.push({name: "Assault Weapons", number: 1, traits: " ", range: "CC"});
+                weapons.push({name: "Assault Weapons", number: 1, traits: " ", range: "CC", fp: " "});
             } else if (ranged !== false) {
-                weapons.push({name: ranged, number: 1, traits: " ", range: "FF"});
+                weapons.push({name: ranged, number: 1, traits: " ", range: "FF", fp: " "});
             }
         }
 
