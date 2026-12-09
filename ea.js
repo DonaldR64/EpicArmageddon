@@ -1382,7 +1382,7 @@ log(unit.name)
             return polyLabels;
         }
 
-        Regroup() {
+        Regroup(priority) {
             let leader = Units[this.leaderID];
             let bm = parseInt(leader.token.get("bar3_value"));
 
@@ -1408,8 +1408,34 @@ log(unit.name)
             })
             
             let total = highRoll + leaders + selfReliant;
-            let regroup = Math.min(total,bm);
-            bm -= regroup;
+            let toBM = 0;
+            let toShields = 0;
+
+            //check if shields are in the mix
+            let shieldsDown = 0;
+            let shieldUnitIDs = [];
+            _.each(this.unitIDs, unitID => {
+                let unit = Units[unitID];
+                if (unit.shields > 0) {
+                    shieldUnitIDs.push(unitID);
+                    let down = parseInt(unit.token.get("bar3_max")) - parseInt(unit.token.get("bar3_value"));
+                    shieldsDown += down;
+                }
+            })
+            if (shieldsDown > 0) {
+                if (priority === "BM") {
+                    toBM = Math.min(total,bm);
+                    toShields = Math.min(total - toBM, shieldsDown);
+                } else {
+                    toShields = Math.min(total,shieldsDown);
+                    toBM = Math.min(total - toShields, bm);
+                }
+            } else {
+                toBM = total
+            }
+
+            //blast markers
+            bm -= toBM;
             let tip = "Rolls: " + highRoll + "/" + lowRoll;
             if (leaders > 0) {
                 tip += "<br>Leaders: " + leaders;
@@ -1417,12 +1443,24 @@ log(unit.name)
             if (selfReliant > 0) {
                 tip += "<br>Self-Reliant: " + selfReliant;
             }
-            if (regroup < total) {
-                tip += "<br>Maxed at " + regroup;
-            }
-            tip = '[' + regroup + '](#" class="showtip" title="' + tip + ')';
+
+            tip = '[' + toBM + '](#" class="showtip" title="' + tip + ')';
             outputCard.body.push(tip + " Blast Markers are Removed");
             leader.token.set("bar3_value",bm);
+
+            //shields
+            if (toShields > 0) {
+                let each = Math.ceil(toShields/shieldUnitIDs.length);
+                _.each(shieldUnitIDs, unitID => {
+                    let unit = Units[unitID];
+                    let shieldsMax = parseInt(unit.token.get("bar3_max"));
+                    let shieldsCurrent = parseInt(unit.token.get("bar3_value"));
+                    let used = Math.min(each, shieldsMax - shieldsCurrent, toShields);
+                    unit.token.set("bar3_value", shieldsCurrent + used);
+                    toShields -= used;
+                    outputCard.body.push(unit.name + " regenerates " + used + " Shields");
+                })
+            }
         }
 
 
@@ -2408,7 +2446,9 @@ log(shooter.name)
         LastFormation(state.EA.lastFormationID)
         SetupCard("Turn " + state.EA.turn,"End Phase","Neutral");
         outputCard.body.push("Aircraft Make Disengagement Moves");
-//Resolve critical hit and other end of turn effects (alternate)
+        //ResolveCriticals();
+        RegenShields();
+
         outputCard.body.push("Rally any Broken Formations");
         outputCard.body.push("Remove any Daemons");
         outputCard.body.push("Check Victory Conditions");
@@ -3520,6 +3560,24 @@ log(transportCapacity)
         });
     }
 
+
+const RegenShields = () => {
+    _.each(Units, unit => {
+        if (unit.shields > 0 && unit.traits.includes("Void")) {
+            let shields = parseInt(unit.token.get("bar2_value"));
+            let shieldsMax = parseInt(unit.token.get("bar2_max"));
+            let shieldsNew = Math.min(shieldsMax, shields++);
+            unit.token.set("bar2_value",shields);
+            if (shieldsNew > shields) {
+                outputCard.body.push(unit.name + " Regenerates 1 Shield");
+            }
+        }
+    })
+}
+
+
+
+
 const FireBarrage = () => {
     let barrageInfo = state.EA.currentBarrage;
     let artFormation = Formations[barrageInfo.formationID];
@@ -3774,11 +3832,12 @@ const FireBarrage = () => {
             sendChat("","Need to Select a Unit");
             return;
         }
+        let priority = msg.content.split(";")[1] || "BM";
         let id = msg.selected[0]._id;
         let unit = Units[id];
         let formation = Formations[unit.formationID];
         SetupCard(formation.name,"Regroup",formation.faction);
-        formation.Regroup();
+        formation.Regroup(priority);
         PrintCard();
     }
 
