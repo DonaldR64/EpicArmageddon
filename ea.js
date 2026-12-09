@@ -613,13 +613,11 @@ const EA = (() => {
                 if (!wname || wname === "") {
                     wname = attributes["weapon" + (i-1) + "name"];
                 }
-
-
-                let wnum = wname.match(/D\d+x/i); //get out 2x or D3x
-                if (wnum) {
-                    wname = wname.replace(wnum,"").trim()
-                } else {
-                    wnum = 1;
+                let wnum = 1;
+                if (wname.includes("x ")) {
+                    wname = wname.split("x ");
+                    wnum = wname[0].trim();
+                    wname = wname[1].trim();
                 }
                 
                 let wrange = attributes["weapon" + i + "range"]; //a # or FF or CC
@@ -673,6 +671,7 @@ const EA = (() => {
 
                 weapons.push(weapon);
             }
+log(weapons)
 
             this.weapons = weapons;
             this.maxRange = maxRange;
