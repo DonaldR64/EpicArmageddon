@@ -925,7 +925,7 @@ log("New Leader - " + this.name)
                     weaponDamage = tk.replace(/[^\d]/g,"") || 1;
                 }
 
-                if (shields > 0) {
+                if (shields > 0 && weapon.fp !== "CC") {
                     let stopped = Math.min(weaponDamage,shields);
                     weaponDamage -= stopped;
                     let ss = (stopped === 1) ? "":"s";
@@ -5056,44 +5056,37 @@ const Contested = () => {
     //numbers remaining and blast markers
     let attackerBM = 0;
     let defenderBM = 0;
-    let attackerNumber = 0;
-    let defenderNumber = 0;
-    let attackerInspiring = 0;
-    let defenderInspiring = 0;
+    let attackerNumber, defenderNumber, attackerInspiring, defenderInspiring;
 
     _.each(AssaultInfo.attackerFormationIDs, formationID => {
         let formation = Formations[formationID];
         _.each(formation.unitIDs, unitID => {
             let unit = Units[unitID];
-            if (unit.id === formation.leaderID) {
-                if (formation.Broken()) {
-                    attackerBM += formation.unitIDs.length;
-                } else {
-                    attackerBM += parseInt(unit.token.get("bar3_value"));
-                }
-            }
             attackerNumber += unit.dc;
             if (unit.special.includes("Inspiring")) {
                 attackerInspiring++;
             }
         })
+        if (formation.Broken()) {
+            attackerBM = attackerNumber;
+        } else {
+            attackerBM = parseInt(Units[formation.leaderID].token.get("bar3_value")) || 0;
+        }
     })
     _.each(AssaultInfo.defenderFormationIDs, formationID => {
         let formation = Formations[formationID];
         _.each(formation.unitIDs, unitID => {
             let unit = Units[unitID];
-            if (unit.id === formation.leaderID) {
-                if (formation.Broken()) {
-                    defenderBM += formation.unitIDs.length;
-                } else {
-                    defenderBM += parseInt(unit.token.get("bar3_value"));
-                }
-            }
             defenderNumber += unit.dc;
             if (unit.special.includes("Inspiring")) {
                 defenderInspiring++;
             }
         })
+        if (formation.Broken()) {
+            defenderBM = defenderNumber;
+        } else {
+            defenderBM = parseInt(Units[formation.leaderID].token.get("bar3_value")) || 0;
+        }
     })
     if (attackerNumber > defenderNumber && attackerNumber <= 2 * defenderNumber) {
         attackerTotal ++
