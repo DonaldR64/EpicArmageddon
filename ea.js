@@ -922,7 +922,14 @@ log("New Leader - " + this.name)
                 }
                 if (weapon.traits.includes("TK") && (this.type === "War Engine" || this.type === "Super-Heavy Vehicle")) {
                     let tk = weapon.traits.split(",").find(e => e.includes("TK"));
+                    let rnd = false;
+                    if (tk.includes("D") || tk.includes("d")) {
+                        rnd = true;
+                    }
                     weaponDamage = tk.replace(/[^\d]/g,"") || 1;
+                    if (rnd) {
+                        weaponDamage = randomInteger(weaponDamage);
+                    }
                 }
 
                 if (shields > 0 && weapon.fp !== "CC") {
