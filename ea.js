@@ -1291,7 +1291,6 @@ log("New Leader - " + this.name)
                     if (hp === 0) {
                         outputCard.body.push(unit.name + " Routs")
                         unit.Destroy();
-
                     } else {
                         unit.token.set("bar1_value",hp);
                     }
