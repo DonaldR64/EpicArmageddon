@@ -5033,7 +5033,7 @@ const AttackersWin = (delta) => {
 log(AssaultInfo)
 
     if (delta === "Defenders Destroyed" || AssaultInfo.defenderIDs.length === 0) {
-        outputCard.body.push("All Defenders Destroyed");
+        outputCard.body.push("[B]All Defenders Destroyed[/b]");
     } else {
         let casualtiesPer = Math.ceil(delta/AssaultInfo.defenderFormationIDs.length);
         for (let i=0;i<AssaultInfo.defenderFormationIDs.length;i++) {
@@ -5046,7 +5046,7 @@ log(AssaultInfo)
             }
         }
         if (AssaultInfo.defenderIDs.length === 0) {
-            outputCard.body.push("All Defenders Destroyed");
+            outputCard.body.push("[B]All Defenders Destroyed[/b]");
         } else {
             for (let i=0;i<AssaultInfo.defenderFormationIDs.length;i++) {
                 let formation = Formations[AssaultInfo.defenderFormationIDs[i]];
@@ -5089,13 +5089,13 @@ const DefendersWin = (delta) => {
     outputCard.title = state.EA.factions[defender][0] + " Wins";
     outputCard.faction = state.EA.factions[defender][0];
     if (delta === "Attackers Destroyed") {
-        outputCard.body.push("All Initial Attackers Destroyed");
+        outputCard.body.push("[B]All Initial Attackers Destroyed[/b]");
         delta = 0; //could be non-engaged attackers, this sees that they break but take no casualties
         outputCard.body.push("[hr]");
     } 
     
     if (delta !== "Attackers Destroyed" && AssaultInfo.attackerIDs.length === 0) {
-        outputCard.body.push("All Attackers Destroyed");
+        outputCard.body.push("[B]All Attackers Destroyed[/b]");
         delta = 0;
         outputCard.body.push("[hr]");
     }
@@ -5112,7 +5112,7 @@ const DefendersWin = (delta) => {
             }
         }
         if (AssaultInfo.attackerIDs.length === 0) {
-            outputCard.body.push("All Attackers Destroyed");
+            outputCard.body.push("[B]All Attackers Destroyed[/b]");
         } else {
             for (let i=0;i<AssaultInfo.attackerFormationIDs.length;i++) {
                 let formation = Formations[AssaultInfo.attackerFormationIDs[i]];
