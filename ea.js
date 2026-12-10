@@ -5046,13 +5046,17 @@ log(AssaultInfo)
                 if (delta === 0) {break};
             }
         }
-
-        for (let i=0;i<AssaultInfo.defenderFormationIDs.length;i++) {
-            let formation = Formations[AssaultInfo.defenderFormationIDs[i]];
-            if (formation) {
-                formation.AddBM(30);
+        if (AssaultInfo.defenderIDs.length === 0) {
+            outputCard.body.push("All Defenders Destroyed");
+        } else {
+            for (let i=0;i<AssaultInfo.defenderFormationIDs.length;i++) {
+                let formation = Formations[AssaultInfo.defenderFormationIDs[i]];
+                if (formation) {
+                    formation.AddBM(30);
+                }
             }
         }
+
     }
     outputCard.body.push("[hr]");
     let supportingFormationIDs = AssaultInfo.supportingFormationIDs[defender];
@@ -5108,24 +5112,20 @@ const DefendersWin = (delta) => {
                 if (delta === 0) {break};
             }
         }
-        outputCard.body.push("[hr]");
-    }
-
-    let flag = false;
-    for (let i=0;i<AssaultInfo.attackerFormationIDs.length;i++) {
-        let formation = Formations[AssaultInfo.attackerFormationIDs[i]];
-        if (formation) {
-            formation.AddBM(30);
-            flag = true;
+        if (AssaultInfo.attackerIDs.length === 0) {
+            outputCard.body.push("All Attackers Destroyed");
+        } else {
+            for (let i=0;i<AssaultInfo.attackerFormationIDs.length;i++) {
+                let formation = Formations[AssaultInfo.attackerFormationIDs[i]];
+                if (formation) {
+                    formation.AddBM(30);
+                }
+            }
         }
-    }
-    if (flag) {
         outputCard.body.push("[hr]");
     }
-
 
     let supportingFormationIDs = AssaultInfo.supportingFormationIDs[attacker];
-log(supportingFormationIDs)
     if (supportingFormationIDs.length > 0) {
         outputCard.body.push("Supporting Formations gain 1 Blast Marker");
         _.each(supportingFormationIDs, formID => {
