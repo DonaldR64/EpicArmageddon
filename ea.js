@@ -858,7 +858,6 @@ log("New Leader - " + this.name)
             return arcs;
         }
 
-//note for shields - as shield strength diminishes, reduce opacity of aura
 
         Damage(crossfire = false,transported = false, assaulter = false) {
             //use unit.hits to see what weapon has hit, each entry being a hit to resolve
@@ -884,6 +883,7 @@ log("New Leader - " + this.name)
             let blastMarkers = 0;
             let disrupt = false;
             let shields = parseInt(this.token.get("bar2_value")) || 0;
+            let shieldsMax = parseInt(this.token.get("bar2_max")) || 0;
 
             let armourSave = this.armour;
 
@@ -940,7 +940,10 @@ log("New Leader - " + this.name)
                     let ss = (sd === 1) ? "":"s";
                     hitTips += hit + ": " + sd + " Shield" + ss + " Down" + "<br>";
                     shields -= sd;
-                    this.token.set("bar2_value", shields);
+                    this.token.set({
+                        bar2_value: shields,
+                        aura2_opacity: Math.min(shields/shieldsMax, 1),
+                    })
                     shieldsDown += sd;
                 }
 
@@ -1476,7 +1479,11 @@ log(bm + "/" + max)
                     let shieldsMax = parseInt(unit.token.get("bar2_max"));
                     let shieldsCurrent = parseInt(unit.token.get("bar2_value"));
                     let used = Math.min(each, shieldsMax - shieldsCurrent);
-                    unit.token.set("bar2_value", shieldsCurrent + used);
+                    let shieldsNew = shieldsCurrent + used;
+                    unit.token.set({
+                        bar2_value: shieldsNew,
+                        aura2_opacity: Math.min(shieldsNew/shieldsMax, 1),
+                    })
                     toShields -= used;
                     outputCard.body.push(unit.name + " regenerates " + used + " Shields");
                 })
@@ -3588,6 +3595,12 @@ const RegenShields = () => {
             let shieldsMax = parseInt(unit.token.get("bar2_max"));
             let shieldsNew = Math.min(shieldsMax, shields++);
             unit.token.set("bar2_value",shields);
+            unit.token.set({
+                bar2_value: shieldsNew,
+                aura2_opacity: Math.min(shieldsNew/shieldsMax, 1),
+            })
+
+
             if (shieldsNew > shields) {
                 outputCard.body.push(unit.name + " Regenerates 1 Shield");
             }
@@ -4831,7 +4844,6 @@ const AssaultThree = () => {
         _.each(Formations[formationID].unitIDs, unitID => {
             let unit = Units[unitID];
             if (unit) {
-                unit.hits = [];
                 if (unit.firstStrike) {
                     firstStrikeIDs[unit.player].push(unit.id);
                 }
@@ -4843,7 +4855,6 @@ const AssaultThree = () => {
         _.each(Formations[formationID].unitIDs, unitID => {
             let unit = Units[unitID];
             if (unit) {
-                unit.hits = [];
                 //check if is an 'Involved' unit - within 6 of a defender and has LOS 
                 let involved = false;
                 for (let i=0;i<AssaultInfo.defenderIDs.length;i++) {
@@ -4863,28 +4874,29 @@ const AssaultThree = () => {
             }
         })
     })
+    ClearHits();
 
     let bothResults = ["None","None"];
     //first strikes
     if (firstStrikeIDs[attacker].length > 0 || firstStrikeIDs[defender].length > 0) {
         SetupCard("Assault - First Strikes","",state.EA.factions[attacker][0]);
         if (firstStrikeIDs[attacker].length > 0) {
+            outputCard.body.push("[U]Attackers[/u]");
             bothResults[attacker] = AssaultAttacksLoop(firstStrikeIDs[attacker],true);
         }
         if (firstStrikeIDs[defender].length > 0) {
+            outputCard.body.push("[U]Defenders[/u]");
             if (bothResults[attacker] !== "None") {outputCard.body.push("[hr]")};
             bothResults[defender] = AssaultAttacksLoop(firstStrikeIDs[defender],true);
         }
         if (bothResults[defender] === "Hits") {
             outputCard.body.push("[hr]");
-            outputCard.body.push("[B]Saves[/b]");
+            outputCard.body.push("[B]Attacker Saves[/b]");
             AssaultDefenseLoop(attacker);
         }
         if (bothResults[attacker] === "Hits") {
-            if (bothResults[defender] !== "Hits") {
-                outputCard.body.push("[hr]")
-                outputCard.body.push("[B]Saves[/b]");
-            }
+            outputCard.body.push("[hr]");
+            outputCard.body.push("[B]Defender Saves[/b]");
             AssaultDefenseLoop(defender);
         }
         if (bothResults[attacker] !== "None" || bothResults[defender] !== "None") {
@@ -4900,28 +4912,28 @@ const AssaultThree = () => {
         }
     }
 
+
+
+
     bothResults = ["None","None"];
+    ClearHits();
     //main combat
     SetupCard("Assault - Main Combat","",state.EA.factions[attacker][0]);
-    bothResults[attacker] = AssaultAttacksLoop(AssaultInfo.attackerIDs)
-    if (bothResults[attacker] !== "None") {outputCard.body.push("[hr]")};
-    bothResults[defender] = AssaultAttacksLoop(AssaultInfo.defenderIDs)
+    outputCard.body.push("[U]Attackers[/u]");
+    bothResults[attacker] = AssaultAttacksLoop(AssaultInfo.attackerIDs);
+    outputCard.body.push("[U]Defenders[/u]");
+    bothResults[defender] = AssaultAttacksLoop(AssaultInfo.defenderIDs);
     if (bothResults[defender] === "Hits") {
         outputCard.body.push("[hr]");
-        outputCard.body.push("[B]Saves[/b]");
+        outputCard.body.push("[U]Attacker Saves[/u]");
         AssaultDefenseLoop(attacker);
     }
     if (bothResults[attacker] === "Hits") {
-        if (bothResults[defender] !== "Hits") {
-            outputCard.body.push("[hr]")
-            outputCard.body.push("[B]Saves[/b]");
-        }
+        outputCard.body.push("[hr]");
+        outputCard.body.push("[U]Defender Saves[/u]");
         AssaultDefenseLoop(defender);
     }
-log(bothResults)
     PrintCard();
-
-
     if (AssaultInfo.defenderIDs.length === 0 && AssaultInfo.attackerIDs.length > 0 || AssaultInfo.attackerIDs.length === 0) {
         EndAssault();
     } else {
@@ -4937,18 +4949,7 @@ const SupportingFire = () => {
     let defender = attacker === 0 ? 1:0;    
     AssaultInfo.supportingFormationIDs = [[],[]];
     AssaultInfo.supportingIDs = [[],[]];
-    _.each(AssaultInfo.attackerIDs, id => {
-        let unit = Units[id];
-        if (unit) {
-            unit.hits = [];
-        }
-    })
-    _.each(AssaultInfo.defenderIDs, id => {
-        let unit = Units[id];
-        if (unit) {
-            unit.hits = [];
-        }
-    })
+    ClearHits();
 
     sfLoop:
     for (let i=0;i<keys.length;i++) {
@@ -4990,21 +4991,30 @@ const SupportingFire = () => {
     AssaultInfo.supportingFormationIDs[0] = [...new Set(AssaultInfo.supportingFormationIDs[0])];
     AssaultInfo.supportingFormationIDs[1] = [...new Set(AssaultInfo.supportingFormationIDs[1])];
 
+    let bothResults = ["None","None"];
+
+
     if (AssaultInfo.supportingIDs[0].length > 0 || AssaultInfo.supportingIDs[1].length > 0) {
         SetupCard("Supporting Fire","",state.EA.factions[attacker][0]);
         if (AssaultInfo.supportingIDs[attacker].length > 0) {
-            outputCard.body.push(state.EA.factions[attacker][0] + " - Supporting Fire");
-            AssaultAttacksLoop(AssaultInfo.supportingIDs[attacker]);
-            outputCard.body.push("[hr]");
+            outputCard.body.push("[U]Attackers Supporting Fire[/u]");
+            bothResults[attacker] = AssaultAttacksLoop(AssaultInfo.supportingIDs[attacker]);
         }
         if (AssaultInfo.supportingIDs[defender].length > 0) {
-            outputCard.body.push(state.EA.factions[defender][0] + " - Supporting Fire");
-            AssaultAttacksLoop(AssaultInfo.supportingIDs[defender]);
             outputCard.body.push("[hr]");
+            outputCard.body.push("[U]Defenders Supporting Fire[/u]");
+            bothResults[defender] = AssaultAttacksLoop(AssaultInfo.supportingIDs[defender]);
         }
-        AssaultDefenseLoop(attacker);
-        outputCard.body.push("[hr]");
-        AssaultDefenseLoop(defender);
+        if (bothResults[defender] === "Hits") {
+            outputCard.body.push("[hr]");
+            outputCard.body.push("[U]Attacker Saves[/u]");
+            AssaultDefenseLoop(attacker);
+        }
+        if (bothResults[attacker] === "Hits") {
+            outputCard.body.push("[hr]");
+            outputCard.body.push("[U]Defender Saves[/u]");
+            AssaultDefenseLoop(defender);
+        }
         PrintCard();
         if (AssaultInfo.criticals.length > 0) {
             _.each(AssaultInfo.criticals, critical => {
@@ -5284,12 +5294,27 @@ const LastFormation = (formationID) => {
     }
 }
 
+const ClearHits = () => {
+    _.each(AssaultInfo.attackerIDs, id => {
+        let unit = Units[id];
+        if (unit) {
+            unit.hits = [];
+        }
+    })
+    _.each(AssaultInfo.defenderIDs, id => {
+        let unit = Units[id];
+        if (unit) {
+            unit.hits = [];
+        }
+    })
+}
+
 
 
 const AssaultAttacksLoop = (ids,fs = false) => {
-log("First Strike " + fs)
-log(ids)
     let results = "None";
+    let totalHits = 0;
+
     for (let f=0;f<ids.length;f++) {
         let unit = Units[ids[f]];
         if (!unit) {continue};
@@ -5486,15 +5511,22 @@ log("Weapons " + weapons.length)
             let phrase = (hits > 0) ? hits + " Hit" + s:"Misses"; 
             let tip = rolls.toString() + " vs. " + weapon.range + " " + needed + "+"
             tip = '[' + phrase + '](#" class="showtip" title="' + tip + ')';
-            line = unit.name + ": " + tip + " with " + weapon.name;
+            line = tip + " with " + weapon.name;
+            if (w === 0) {
+                line = unit.name + ":" + line;
+            } else {
+                line = "and " + line;
+            }
             outputCard.body.push(line);
             if (hits > 0) {
                 results = "Hits";
             } else if (results === "None") {
                 results = "Misses";
             }
+            totalHits += hits;
         }
     }
+    outputCard.body.push("Total Hits: " + totalHits);
     return results;
 }
 
