@@ -911,6 +911,8 @@ log("New Leader - " + this.name)
             let hitTips = "";
             let hit = 0;
             let lastHit;
+            let shieldsDown = 0;
+
 
             do {
                 let weapon = this.hits.shift();
@@ -932,12 +934,14 @@ log("New Leader - " + this.name)
                     }
                 }
 
-                if (shields > 0 && weapon.fp !== "CC") {
-                    let stopped = Math.min(weaponDamage,shields);
-                    weaponDamage -= stopped;
-                    let ss = (stopped === 1) ? "":"s";
-                    hitTips += hit + ": " + stopped + " Shield" + ss + " Down" + "<br>";
-                    shields -= stopped;
+                if (shields > 0 && weapon.range !== "CC") {
+                    let sd = Math.min(weaponDamage,shields);
+                    weaponDamage -= sd;
+                    let ss = (sd === 1) ? "":"s";
+                    hitTips += hit + ": " + sd + " Shield" + ss + " Down" + "<br>";
+                    shields -= sd;
+                    this.token.set("bar2_value", shields);
+                    shieldsDown += sd;
                 }
 
                 if (weaponDamage > 0) {
@@ -1129,6 +1133,10 @@ log("New Leader - " + this.name)
             }
 
             let text = (hp <= 0) ? " Destroyed":(damageDone > 0) ? " " + damageDone + " Damage":" No Damage";
+
+            if (shieldsDown > 0) {
+                text = " " + shieldsDown + " Shields Down," + text;
+            }
             
 
             result.finalStatus = '[' + text + '](#" class="showtip" title="' + hitTips + ')';
@@ -1299,6 +1307,10 @@ log(unit.name)
                 let leader = Units[this.leaderID];
                 let bm = parseInt(leader.token.get("bar3_value"));
                 let max = parseInt(leader.token.get("bar3_max"));
+log(leader.name)
+log(bm + "/" + max)
+
+
                 bm += markers;
                 if (bm >= max) {
                     this.Break();
@@ -1389,10 +1401,9 @@ log(unit.name)
             return polyLabels;
         }
 
-        Regroup(priority) {
+        Regroup(priority = "Blast Markers") {
             let leader = Units[this.leaderID];
             let bm = parseInt(leader.token.get("bar3_value"));
-
             let roll1 = randomInteger(6);
             let roll2 = randomInteger(6);
 
@@ -1425,12 +1436,12 @@ log(unit.name)
                 let unit = Units[unitID];
                 if (unit.shields > 0) {
                     shieldUnitIDs.push(unitID);
-                    let down = parseInt(unit.token.get("bar3_max")) - parseInt(unit.token.get("bar3_value"));
+                    let down = parseInt(unit.token.get("bar2_max")) - parseInt(unit.token.get("bar2_value"));
                     shieldsDown += down;
                 }
             })
             if (shieldsDown > 0) {
-                if (priority === "BM") {
+                if (priority === "Blast Markers") {
                     toBM = Math.min(total,bm);
                     toShields = Math.min(total - toBM, shieldsDown);
                 } else {
@@ -1438,7 +1449,7 @@ log(unit.name)
                     toBM = Math.min(total - toShields, bm);
                 }
             } else {
-                toBM = total
+                toBM = Math.min(total,bm);
             }
 
             //blast markers
@@ -1451,8 +1462,10 @@ log(unit.name)
                 tip += "<br>Self-Reliant: " + selfReliant;
             }
 
-            tip = '[' + toBM + '](#" class="showtip" title="' + tip + ')';
-            outputCard.body.push(tip + " Blast Markers are Removed");
+            tip = '[' + total + '](#" class="showtip" title="' + tip + ')';
+            outputCard.body.push("Result: " + tip);
+
+            outputCard.body.push(toBM + " Blast Markers are Removed");
             leader.token.set("bar3_value",bm);
 
             //shields
@@ -1460,10 +1473,10 @@ log(unit.name)
                 let each = Math.ceil(toShields/shieldUnitIDs.length);
                 _.each(shieldUnitIDs, unitID => {
                     let unit = Units[unitID];
-                    let shieldsMax = parseInt(unit.token.get("bar3_max"));
-                    let shieldsCurrent = parseInt(unit.token.get("bar3_value"));
-                    let used = Math.min(each, shieldsMax - shieldsCurrent, toShields);
-                    unit.token.set("bar3_value", shieldsCurrent + used);
+                    let shieldsMax = parseInt(unit.token.get("bar2_max"));
+                    let shieldsCurrent = parseInt(unit.token.get("bar2_value"));
+                    let used = Math.min(each, shieldsMax - shieldsCurrent);
+                    unit.token.set("bar2_value", shieldsCurrent + used);
                     toShields -= used;
                     outputCard.body.push(unit.name + " regenerates " + used + " Shields");
                 })
@@ -3570,7 +3583,7 @@ log(transportCapacity)
 
 const RegenShields = () => {
     _.each(Units, unit => {
-        if (unit.shields > 0 && unit.traits.includes("Void")) {
+        if (unit.shields > 0 && unit.special.includes("Void")) {
             let shields = parseInt(unit.token.get("bar2_value"));
             let shieldsMax = parseInt(unit.token.get("bar2_max"));
             let shieldsNew = Math.min(shieldsMax, shields++);
@@ -4924,6 +4937,18 @@ const SupportingFire = () => {
     let defender = attacker === 0 ? 1:0;    
     AssaultInfo.supportingFormationIDs = [[],[]];
     AssaultInfo.supportingIDs = [[],[]];
+    _.each(AssaultInfo.attackerIDs, id => {
+        let unit = Units[id];
+        if (unit) {
+            unit.hits = [];
+        }
+    })
+    _.each(AssaultInfo.defenderIDs, id => {
+        let unit = Units[id];
+        if (unit) {
+            unit.hits = [];
+        }
+    })
 
     sfLoop:
     for (let i=0;i<keys.length;i++) {
@@ -4961,6 +4986,10 @@ const SupportingFire = () => {
             }
         }
     }
+
+    AssaultInfo.supportingFormationIDs[0] = [...new Set(AssaultInfo.supportingFormationIDs[0])];
+    AssaultInfo.supportingFormationIDs[1] = [...new Set(AssaultInfo.supportingFormationIDs[1])];
+
     if (AssaultInfo.supportingIDs[0].length > 0 || AssaultInfo.supportingIDs[1].length > 0) {
         SetupCard("Supporting Fire","",state.EA.factions[attacker][0]);
         if (AssaultInfo.supportingIDs[attacker].length > 0) {
@@ -4973,7 +5002,6 @@ const SupportingFire = () => {
             AssaultAttacksLoop(AssaultInfo.supportingIDs[defender]);
             outputCard.body.push("[hr]");
         }
-        outputCard.body.push("[hr]");
         AssaultDefenseLoop(attacker);
         outputCard.body.push("[hr]");
         AssaultDefenseLoop(defender);
@@ -5070,6 +5098,7 @@ const DefendersWin = (delta) => {
     }
 
     let supportingFormationIDs = AssaultInfo.supportingFormationIDs[attacker];
+log(supportingFormationIDs)
     if (supportingFormationIDs.length > 0) {
         outputCard.body.push("Supporting Formations gain 1 Blast Marker");
         _.each(supportingFormationIDs, formID => {
