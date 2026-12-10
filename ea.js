@@ -1279,7 +1279,6 @@ log("New Leader - " + this.name)
             let i = 0;
             do {    
                 let unit = Units[this.unitIDs[i]];
-log(unit.name)
                 if (unit.special.includes("Fearless")) {
                     i++;
                 } else {
@@ -1310,9 +1309,6 @@ log(unit.name)
                 let leader = Units[this.leaderID];
                 let bm = parseInt(leader.token.get("bar3_value"));
                 let max = parseInt(leader.token.get("bar3_max"));
-log(leader.name)
-log(bm + "/" + max)
-
 
                 bm += markers;
                 if (bm >= max) {
@@ -1327,10 +1323,12 @@ log(bm + "/" + max)
                             break;
                         }
                     }
-                    if (fearlessFormation || winner) {
-                        outputCard.body.push("It MAY CHOOSE to make a Withdrawal Move");
+                    if (fearlessFormation) {
+                        outputCard.body.push("Fearless: The Formation[B]MAY CHOOSE[/b] to make a Withdrawal Move");
+                    } else if (winner) {
+                        outputCard.body.push("Assault Winner: It [B]MAY CHOOSE[/b] to make a Withdrawal Move");
                     } else {
-                        outputCard.body.push("It MUST make a Withdrawal Move");
+                        outputCard.body.push("The Formation [B]MUST[/b] make a Withdrawal Move");
                     }
                 } else {
                     leader.token.set("bar3_value",bm);
@@ -5534,7 +5532,7 @@ log("Weapons " + weapons.length)
             tip = '[' + phrase + '](#" class="showtip" title="' + tip + ')';
             line = tip + " with " + weapon.name;
             if (w === 0) {
-                line = unit.name + ":" + line;
+                line = unit.name + ": " + line;
             } else {
                 line = "and " + line;
             }
