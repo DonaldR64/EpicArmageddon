@@ -1,0 +1,29 @@
+{
+"name": "tool_fx_splatter",
+"type": "tool_fx_aimed",
+"alignParticles": true,
+"angle": 15,
+"angleRandom": 15,
+"blendMode": 4,
+"duration": 25,
+"emissionRate": 20,
+"lifeSpan": 10,
+"lifeSpanRandom": 0,
+"maxParticles": 50,
+"size": 35,
+"sizeRandom": 10,
+"speed": 20,
+"speedRandom": 1,
+"sizeGradients": [
+{ "gradient": 0, "factor": 0.5 },
+{ "gradient": 1, "factor": 1 }
+],
+"subEmitters": {
+"emitters": [{
+"type": 1,
+"inheritDirection": false,
+"inheritedVelocityAmount": 0,
+"emitterNames": ["pooling"]
+}]
+}
+}

@@ -1950,6 +1950,15 @@ log("New Leader - " + this.name)
 
     }
 
+    const Display = () => {
+        let fxType =  findObjs({_type: "fx"});
+        log(fxType);
+
+
+    }
+
+
+
     const AddHexTerrain = () => {
         let tokens = findObjs({
             _pageid: Campaign().get("playerpageid"),
@@ -5737,8 +5746,9 @@ const EndAssault = () => {
             case '!Assault':
                 Assault(msg);
                 break;
-
-
+            case '!Display':
+                Display();
+                break;
 
         }
     };
