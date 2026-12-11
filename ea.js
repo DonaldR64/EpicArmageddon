@@ -820,6 +820,11 @@ log("New Leader - " + this.name)
             let formation = Formations[this.formationID]
             formation.RemoveUnit(this.id);//will also select new leader if needed in this routine
 
+            index = HexMap[this.hexLabel].tokenIDs.indexOf(this.id);
+            if (index > -1) {
+                HexMap[this.hexLabel].tokenIDs.splice(index,1);
+            }
+
             delete Units[this.id];
 
             let passengerInfo = {
@@ -3926,6 +3931,15 @@ const FireBarrage = () => {
 
 
         fxArray = Shuffle(fxArray);
+_.each(fxArray, line => {
+    let unit = Units[line.shooterID];
+    if (unit) {
+        log(unit.name + ": " + line.targetLabels.toString() + " / " + line.weaponFX)
+    }
+})
+
+
+
         let end = fxArray.length;
         let lineNumber = 0;
 
@@ -4284,6 +4298,7 @@ log(hex.move)
             let tIDs = hex.tokenIDs;
             for (let j=0;j<tIDs.length;j++) {
                 let unit2 = Units[tIDs[j]];
+                if (!unit2) {continue}
                 if (unit2.faction !== unit.faction) {
                     illegal = true;
                 } else if ((unit2.type.includes("Vehicle") || unit2.type === "War Engine") && (unit.special.includes("Skimmer") || unit.special.includes("Support"))) {
@@ -4747,6 +4762,12 @@ const Assault = (msg) => {
 
         let attackerFormation = Formations[Units[attackerID].formationID];
         let defenderFormation = Formations[Units[defenderID].formationID];
+
+        if (attackerFormation.player === defenderFormation.player) {
+            sendChat("","Friendly Fire!!!");
+            return;
+        }
+
 
         //is it one of formations just activated
         if (AssaultInfo.attackerFormationIDs.includes(attackerFormation.id) === false) {
@@ -5312,7 +5333,7 @@ const ClearAssaultInfo = () => {
         supportingFormationIDs: [[],[]],
         supportingIDs:[[],[]],
         casualties: {}, //sorted by formationID,
-        fxInfo: [],
+        fxArray: [],
     }
     _.each(AssaultInfo.attackerFormationIDs, formationID => {
         LastFormation(formationID); //changes their auras to be black or transparent
@@ -5350,6 +5371,7 @@ const ClearHits = () => {
             unit.hits = [];
         }
     })
+    AssaultInfo.fxArray = [];
 }
 
 
