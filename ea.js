@@ -3099,7 +3099,7 @@ log(transportCapacity)
                                     continue losLoop3;
                                 }
                             }
-                            if ((unit2.type === "War Engine" || unit2.type === "Armoured Vehicle" || unit2.type === "Super-Heavy Vehicle") && target.type === "Infantry") {
+                            if ((unit2.type === "War Engine" || unit2.type === "Armoured Vehicle" || unit2.type === "Super-Heavy Vehicle") && target.type === "Infantry" && i === (len-1)) {
                                 obscured = true;
                             }
                         }
@@ -3126,8 +3126,6 @@ log(transportCapacity)
         let interCubes = [...new Set([...shooterHex.cube.linedraw(targetHexes[0].cube), ...shooterHex.cube.linedraw2(targetHexes[0].cube)])];
         let interLabels = interCubes.map(cube => cube.label());
 
-
-
         let result = {
             distance: distance,
             los: los,
@@ -3137,6 +3135,10 @@ log(transportCapacity)
             arcs: arcs,
             interLabels: interLabels,
         }
+log(shooter.name + " - " + target.name)
+log(result)
+
+
         return result;
     }
 
@@ -3381,6 +3383,11 @@ log(transportCapacity)
                     outputCard.body.push(DIRECTIONS[i] + " Side: " + edge);
                 }
             }
+            outputCard.body.push("Infantry Cover: " + hex.cover.Infantry);
+            outputCard.body.push("Vehicle Cover: " + hex.cover.Vehicle);
+            outputCard.body.push("Infantry Move Cost: " + hex.move.Infantry);
+            outputCard.body.push("Vehicle Move Cost: " + hex.move.Vehicle);
+            outputCard.body.push("War Engine Move Cost: " + hex.move["War Engine"]);
         }
         PrintCard();
     }
