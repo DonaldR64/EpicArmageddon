@@ -23,6 +23,7 @@ const EA = (() => {
         supportingFormationIDs: [[],[]],
         supportingIDs:[[],[]],
         casualties: {}, //sorted by formationID,
+
     }
     let commanderFlag = false;
     let intermingledIDs = [];
@@ -5470,7 +5471,7 @@ log("FF " + ffTargetIDs.length)
             if (ccTargetIDs.length > 0) {
                 weapons.push({name: "Assault Weapons", number: 1, traits: " ", range: "CC", fp: " "});
             } else if (ranged !== false) {
-                weapons.push({name: ranged, number: 1, traits: " ", range: "FF", fp: " "});
+                weapons.push({name: ranged, number: 1, traits: " ", range: "FF", fp: " ", fx: "Black"});
             }
         }
 
@@ -5489,7 +5490,7 @@ log("Weapons " + weapons.length)
 
 
 
-
+        let fxArray = [];
         let targetNum = 0;
         for (let w=0;w<weapons.length;w++) {
             let weapon = weapons[w];
@@ -5542,7 +5543,20 @@ log("Weapons " + weapons.length)
                 results = "Misses";
             }
             totalHits += hits;
+
+            if (weapon.range === "FF") {
+                let fxInfo = {
+                    shooterID: unit.id,
+                    targetLabels: targetIDs.map(e => Units[e].hexLabel),
+                    weaponFX: weapon.fx,
+                }
+                fxArray.push(fxInfo);
+            }
+//cc
         }
+        DirectFX(fxArray)
+
+
     }
     outputCard.body.push("[B]Total Hits: " + totalHits + "[/b]");
     return results;
