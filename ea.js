@@ -3897,16 +3897,14 @@ const FireBarrage = () => {
                 let pt1 = new Point(x,y);
                 let hexL = line.targetLabels[randomInteger(line.targetLabels.length) - 1];
                 let pt2 = HexMap[hexL].centre;
+                let fxName = line.weaponFX;
 
                 let fxType =  findObjs({_type: "custfx", name: line.weaponFX})[0];
                 if (fxType) {
-                    spawnFxBetweenPoints(pt1, pt2, fxType.id);
-                } else {
-                    if (line.weaponFx === "Flame") {
-                        spawnFxBetweenPoints(pt1, pt2, "breath-fire");
-                    }
-                    if (line.weaponFx === "CC") {
-                        spawnFx(pt2.x,pt2.y,"pooling-blood");
+                    if (fxName === "CC") {
+                        spawnFx(pt2.x,pt2.y,fxType.id);
+                    } else {
+                        spawnFxBetweenPoints(pt1, pt2, fxType.id);
                     }
                 }
             }
