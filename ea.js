@@ -3882,27 +3882,32 @@ log(fxArray)
             let line = fxArray[lineNumber];
             let dx = randomInteger(71) - 26;
             let dy = randomInteger(71) - 26;
-            let shooter = Units[shooter.id];
-//maybe redo this later to be based on frontage 
+            let shooter = Units[line.shooterID];
+            if (shooter) {
+    //maybe redo this later to be based on frontage 
+                let shooterLabel = shooter.hexLabel;
+                let x = HexMap[shooterLabel].centre.x + dx;
+                let y = HexMap[shooterLabel].centre.y + dy;
+                let pt1 = new Point(x,y);
+                let hexL = line.targetLabels[randomInteger(line.targetLabels.length) - 1];
+                let pt2 = HexMap[hexL].centre;
 
-
-
-            let shooterLabel = shooter.hexLabel;
-            let x = HexMap[shooterLabel].centre.x + dx;
-            let y = HexMap[shooterLabel].centre.y + dy;
-            let pt1 = new Point(x,y);
-            let hexL = line.targetLabels[randomInteger(line.targetLabels.length) - 1];
-            let pt2 = HexMap[hexL].centre;
-
-            let fxType =  findObjs({_type: "custfx", name: line.weaponFX})[0];
-
-            if (fxType) {
-                spawnFxBetweenPoints(pt1, pt2, fxType.id);
-            } else {
-                if (line.weaponFx === "Flame") {
-                    spawnFxBetweenPoints(pt1, pt2, "breath-fire");
+                let fxType =  findObjs({_type: "custfx", name: line.weaponFX})[0];
+log("FX Type")
+log(fxType)
+                if (fxType) {
+                    spawnFxBetweenPoints(pt1, pt2, fxType.id);
+                } else {
+                    if (line.weaponFx === "Flame") {
+                        spawnFxBetweenPoints(pt1, pt2, "breath-fire");
+                    }
+                    if (line.weaponFx === "CC") {
+                        spawnFx(pt2.x,pt2.y,"pooling-blood");
+                    }
                 }
             }
+
+
             lineNumber++;
             if (lineNumber > (fxArray.length -1)) {lineNumber = 0};
         }
@@ -5503,6 +5508,7 @@ log("Weapons " + weapons.length)
             let needed = 10;
             if (weapon.range === "CC") {
                 needed = unit.cc;
+                weapon.fx = "CC";
             } else if (weapon.range === "FF") {
                 needed = unit.ff
             }
@@ -5544,15 +5550,13 @@ log("Weapons " + weapons.length)
             }
             totalHits += hits;
 
-            if (weapon.range === "FF") {
-                let fxInfo = {
-                    shooterID: unit.id,
-                    targetLabels: targetIDs.map(e => Units[e].hexLabel),
-                    weaponFX: weapon.fx,
-                }
-                fxArray.push(fxInfo);
+            let fxInfo = {
+                shooterID: unit.id,
+                targetLabels: targetIDs.map(e => Units[e].hexLabel),
+                weaponFX: weapon.fx,
             }
-//cc
+            fxArray.push(fxInfo);
+
         }
         DirectFX(fxArray)
 
