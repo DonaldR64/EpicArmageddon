@@ -4327,7 +4327,7 @@ log(hex.move)
         let Tag = msg.content.split(";");
         let shooterID = Tag[1];
         let targetID = Tag[2];
-        let priority = Tag[3]; //All, Armour or Infantry
+        let priority = Tag[3]; //All, Armour, Infantry or War Engine
         let ic = Tag[4]; //Ignore Units with Cover|None|All Units with Cover|Infantry with Cover|Vehicles with Cover
 
         let ignoreCover = {infantry: false, vehicles: false};
@@ -4439,7 +4439,7 @@ return
                         fp = fp.split("/");
                         fp = fp.find(e => e.includes("AP"));
                     }
-                    if (priority === "Armour" && fp.includes("/")) {
+                    if ((priority === "Armour" || priority === "War Engine") && fp.includes("/")) {
                         fp = fp.split("/");
                         fp = fp.find(e => e.includes("AT"));
                     }
