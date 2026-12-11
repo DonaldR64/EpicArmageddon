@@ -3899,19 +3899,20 @@ const FireBarrage = () => {
             let dy = randomInteger(71) - 26;
             let shooter = Units[line.shooterID];
             if (shooter) {
-    //maybe redo this later to be based on frontage 
                 let shooterLabel = shooter.hexLabel;
                 let x = HexMap[shooterLabel].centre.x + dx;
                 let y = HexMap[shooterLabel].centre.y + dy;
                 let pt1 = new Point(x,y);
                 let hexL = line.targetLabels[randomInteger(line.targetLabels.length) - 1];
                 let pt2 = HexMap[hexL].centre;
+                pt2.x += dx;
+                pt2.y += dy;
                 let fxName = line.weaponFX;
 
                 let fxType =  findObjs({_type: "custfx", name: line.weaponFX})[0];
                 if (fxType) {
                     if (fxName === "CC") {
-                        spawnFx(pt2.x,pt2.y,fxType.id);
+                        spawnFx(pt2.x,pt2.y,"pooling-blood");
                     } else {
                         spawnFxBetweenPoints(pt1, pt2, fxType.id);
                     }
@@ -4851,6 +4852,7 @@ const Assault = (msg) => {
 
 
 const AssaultThree = () => {
+    PlaySound("Assault");
     //clear hits and adjacent
     //collect first strike ids
     //create master array of all units in fight
@@ -5519,14 +5521,15 @@ log("Weapons " + weapons.length)
             if (fs === false && weapon.traits.includes("First Strike")) {continue};
 
             let hits = 0;
-            weapon.targetList = [...targetIDs]; //used to possibly transfer MW Hits
             let rolls = [];
             let needed = 10;
             if (weapon.range === "CC") {
                 needed = unit.cc;
                 weapon.fx = "CC";
+                weapon.targetList = [...ccTargetIDs];
             } else if (weapon.range === "FF") {
                 needed = unit.ff
+                weapon.targetList = [...ffTargetIDs];
             }
             let number = weapon.number.toString();
             if (number.includes("D") || number.includes("d")) {
@@ -5540,9 +5543,9 @@ log("Weapons " + weapons.length)
                 rolls.push(roll);
                 if (roll >= needed) {
                     hits++;
-                    Units[targetIDs[targetNum]].hits.push(weapon);
+                    Units[weapon.targetList[targetNum]].hits.push(weapon);
                     targetNum++;
-                    if (targetNum >= (targetIDs.length)) {
+                    if (targetNum >= (weapon.targetList.length)) {
                         targetNum = 0;
                     }
                 }
@@ -5568,7 +5571,7 @@ log("Weapons " + weapons.length)
 
             let fxInfo = {
                 shooterID: unit.id,
-                targetLabels: targetIDs.map(e => Units[e].hexLabel),
+                targetLabels: weapon.targetList.map(e => Units[e].hexLabel),
                 weaponFX: weapon.fx,
             }
             AssaultInfo.fxArray.push(fxInfo);
