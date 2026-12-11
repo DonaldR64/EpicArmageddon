@@ -5371,7 +5371,6 @@ const ClearHits = () => {
             unit.hits = [];
         }
     })
-    AssaultInfo.fxArray = [];
 }
 
 
