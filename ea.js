@@ -23,7 +23,7 @@ const EA = (() => {
         supportingFormationIDs: [[],[]],
         supportingIDs:[[],[]],
         casualties: {}, //sorted by formationID,
-
+        fxArray: [],
     }
     let commanderFlag = false;
     let intermingledIDs = [];
@@ -231,6 +231,14 @@ const EA = (() => {
 
     }
 
+    function Shuffle(array) {
+        const copy = [...array]; // Create a shallow copy to avoid mutating the original
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1)); // Pick a random index from 0 to i
+            [copy[i], copy[j]] = [copy[j], copy[i]]; // Swap elements
+        }
+        return copy;
+    }
 
 
 
@@ -3875,8 +3883,6 @@ const FireBarrage = () => {
 
 
     const DirectFX = (fxArray) => {
-log(fxArray)
-        let lineNumber = 0;
 
         const CreateFX = () => {
             let line = fxArray[lineNumber];
@@ -3893,8 +3899,6 @@ log(fxArray)
                 let pt2 = HexMap[hexL].centre;
 
                 let fxType =  findObjs({_type: "custfx", name: line.weaponFX})[0];
-log("FX Type")
-log(fxType)
                 if (fxType) {
                     spawnFxBetweenPoints(pt1, pt2, fxType.id);
                 } else {
@@ -3909,10 +3913,15 @@ log(fxType)
 
 
             lineNumber++;
-            if (lineNumber > (fxArray.length -1)) {lineNumber = 0};
+            if (lineNumber >= end) {lineNumber = 0};
         }
 
-        let numShots = fxArray.length * 3;
+
+        fxArray = Shuffle(fxArray);
+        let end = fxArray.length;
+        let lineNumber = 0;
+
+        let numShots = end * 3;
 
         const ChainFire = () => {
             if (numShots > 0) {
@@ -5495,7 +5504,6 @@ log("Weapons " + weapons.length)
 
 
 
-        let fxArray = [];
         let targetNum = 0;
         for (let w=0;w<weapons.length;w++) {
             let weapon = weapons[w];
@@ -5555,12 +5563,9 @@ log("Weapons " + weapons.length)
                 targetLabels: targetIDs.map(e => Units[e].hexLabel),
                 weaponFX: weapon.fx,
             }
-            fxArray.push(fxInfo);
+            AssaultInfo.fxArray.push(fxInfo);
 
         }
-        DirectFX(fxArray)
-
-
     }
     outputCard.body.push("[B]Total Hits: " + totalHits + "[/b]");
     return results;
@@ -5605,7 +5610,8 @@ log(result)
 
 const EndAssault = () => {
     commanderFlag = false;
-
+    DirectFX(AssaultInfo.fxArray)
+    AssaultInfo.fxArray = [];
     //check defender and attacker ID lengths first
     if (AssaultInfo.defenderIDs.length === 0 && AssaultInfo.attackerIDs.length > 0) {
         AttackersWin("Defenders Destroyed");
