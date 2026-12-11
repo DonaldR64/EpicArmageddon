@@ -4409,8 +4409,6 @@ log(hex.move)
         let info = FormationLOS(shooterFormation,targetFormation);
 
         SetupCard(shooterFormation.name,"Direct Fire",shooterFormation.faction);
-    log("Formation LOS Info")
-    log(info)
 
         let shooterLeader = Units[shooterFormation.leaderID];
         let shooterBM = parseInt(shooterLeader.token.get("bar3_value"));
@@ -4419,14 +4417,13 @@ log(hex.move)
         let altAutocannon = true;
 
         let fxArray = [];
-
-return
+        let suppressedUnits = [];
         for (let i=0;i<shooterFormation.unitIDs.length;i++) {
             let shooter = Units[shooterFormation.unitIDs[i]];
 
-            let targetInfo = info.shooterInfo[shooter.id];
-    log(shooter.name)
-    log(targetInfo)
+            let shooterInfo = info.shooterInfo[shooter.id];
+            let targetInfo = shooterInfo.targetInfo;
+
             if (targetInfo.length === 0) {continue}; //no targets in LOS
             let vehicleTargetIDs = []; 
             //a subarray used to prioritize MW fire towards vehicles
@@ -4442,9 +4439,10 @@ return
             })
 
 
-            if (info.shooterInfo[shooter.id].closest > shooter.maxRange) {continue}; //no targets in Range of any weapon
+            if (shooterInfo.closest > shooter.maxRange) {continue}; //no targets in Range of any weapon
             if (shooterBM > 0) {
                 shooterBM--;
+                suppressedUnits.push(shooter.name);
                 continue; //suppressed
             }
             if (shooter.special.includes("One in every two units (rounding up) has an Autocannon")) {
@@ -4690,18 +4688,16 @@ return
 
 
 
-    /*
-    log("Weapon MiniList")
-    for (let i=0;i<miniList.length;i++) {
-        let unit = Units[miniList[i]];
-        log(unit.name)
-        log(unit.hits)
-    }
-    */
+
 
             } //end weapons
 
         } //end shooterformation
+        _.each(suppressedUnits, name => {
+            outputCard.body.push(name + " is Suppressed");
+        })
+
+
 
         outputCard.body.push("[hr]");
 
