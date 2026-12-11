@@ -5303,6 +5303,7 @@ const ClearAssaultInfo = () => {
         supportingFormationIDs: [[],[]],
         supportingIDs:[[],[]],
         casualties: {}, //sorted by formationID,
+        fxInfo: [],
     }
     _.each(AssaultInfo.attackerFormationIDs, formationID => {
         LastFormation(formationID); //changes their auras to be black or transparent
