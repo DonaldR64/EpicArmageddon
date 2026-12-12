@@ -3077,7 +3077,11 @@ log(transportCapacity)
                 for (let side=0;side<2;side++) {
 //log("Side: " + side)
                     for (let i=0;i<len;i++) {
-                    
+                        //hex is closer to shooter than target for popup
+                        //or hex is equal distance to target for popup
+                        let terrainCloser = i < (len - i) ? true:false;
+                        let terrainEqual = i === len - 1 ? true:false;
+
                         let label = interLabels[side][i];
                         let interHex = HexMap[label];
 //log(i + ": " + label)
@@ -3086,24 +3090,55 @@ log(transportCapacity)
                         let pt4 = new Point(i,interHex.height);
                         if (interHex.level > shooterHeight && interHex.level > targetHeight) {
 //log("Hill")
-                            blocked++;
-                            blockLabel = label;
-                            continue losLoop3;
+                            if (terrainCloser && shooterPoppedUp) {
+                                //shooter popped up over terrain
+                                //has LOS
+                            } else if (terrainEqual && (shooterPoppedUp || targetPoppedUp)) {
+                                obscured = true;
+                            } else if (terrainCloser === false && targetPoppedUp) {
+                                //target popped up over this terrain
+                                //has LOS
+                            } else {
+                                blocked++;
+                                blockLabel = label;
+                                continue losLoop3;
+                            }
+
                         }
                         let intersect = lineLine(pt1,pt2,pt3,pt4);
                         if (intersect) {
                             if (interHex.los === "Solid") {
 //log("Solid")
-                                blocked++;
-                                blockLabel = label;
-                                continue losLoop3;
+                                if (terrainCloser && shooterPoppedUp) {
+                                    //shooter popped up over terrain
+                                    //has LOS
+                                } else if (terrainEqual && (shooterPoppedUp || targetPoppedUp)) {
+                                    obscured = true;
+                                } else if (terrainCloser === false && targetPoppedUp) {
+                                    //target popped up over this terrain
+                                    //has LOS
+                                } else {
+                                    blocked++;
+                                    blockLabel = label;
+                                    continue losLoop3;
+                                }
                             } else if (interHex.los === "Obscures" && target.type !== "War Engine") {
 //log("Obscured")
-                                obscured = true;
+                                if (terrainCloser && shooterPoppedUp) {
+                                    //shooter popped up over terrain
+                                    //has LOS
+                                } else if (terrainCloser === false && targetPoppedUp) {
+                                    //target popped up over this terrain
+                                    //has LOS
+                                } else {
+                                    obscured = true;
+                                }
                             }
                         }
                         
                         let tokenIDs = interHex.tokenIDs;
+//large war engines ??
+
                         for (let u2=0;u2<tokenIDs.length;u2++) {
                             let unit2 = Units[tokenIDs[u2]];
                             if (!unit2) {continue}
@@ -3113,13 +3148,24 @@ log(transportCapacity)
                                 pt4 = new Point(i, interHex.height + height);
                                 let intersect = lineLine(pt1,pt2,pt3,pt4);
                                 if (intersect) {
+                                    if (terrainCloser && shooterPoppedUp) {
+                                        //shooter popped up over war engine
+                                        //has LOS
+                                    } else if (terrainEqual && (shooterPoppedUp || targetPoppedUp)) {
+                                        obscured = true;
+                                    } else if (terrainCloser === false && targetPoppedUp) {
+                                        //target popped up over war engine
+                                        //has LOS
+                                    } else {
+                                        blocked++;
+                                        blockLabel = label;
+                                        continue losLoop3;
+                                    }
 //log("War Engine")
-                                    blocked++;
-                                    blockLabel = label;
-                                    continue losLoop3;
                                 }
                             }
-                            if ((unit2.type === "War Engine" || unit2.type === "Armoured Vehicle" || unit2.type === "Super-Heavy Vehicle") && target.type === "Infantry" && i === (len-1)) {
+                            if ((unit2.type === "Armoured Vehicle" || unit2.type === "Super-Heavy Vehicle") && target.type === "Infantry" && i === (len-1)) {
+                                //unit is sheltering behind a vehicle
                                 obscured = true;
                             }
                         }
