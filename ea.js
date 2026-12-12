@@ -1188,17 +1188,27 @@ log("New Leader - " + this.name)
 
             log(this)
         }
-        AddUnit(id,leader = false) {
-            if (this.unitIDs.includes(id) === false) {
-                this.faction = Units[id].faction;
-                if (leader === false) {
-                    this.unitIDs.push(id);
-                } else {
-                    this.unitIDs.unshift(id);
-                    this.leaderID = id;
-                }
-            }
+
+        AddUnit(id) {
+            this.unitIDs.push(id);
         }
+
+        SortOrder() {
+            this.unitIDs.sort((a,b) => {
+                if (Units[a].special.includes("Skimmer") && Units[b].special.includes("Skimmer") === false) {
+                    return -1;
+                } else if (Units[a].special.includes("Skimmer") === false && Units[b].special.includes("Skimmer")) {
+                    return 1;
+                } else if ((Units[a].special.includes("Leader") || Units[a].special.includes("Commander")) && Units[b].special.includes("Leader") === false &&  Units[b].special.includes("Commander") === false) {
+                    return -1;
+                } else if ((Units[b].special.includes("Leader") || Units[b].special.includes("Commander")) && Units[a].special.includes("Leader") === false &&  Units[a].special.includes("Commander") === false) {
+                    return 1;
+                }
+            })
+        }
+
+
+
         RemoveUnit(id) {
             let index = this.unitIDs.indexOf(id);
             if (index > -1) {
@@ -1284,7 +1294,7 @@ log("New Leader - " + this.name)
 
         Broken() {
             let leader = Units[this.leaderID];
-            let broken = leader.token.get("tint_color") === "#ff0000" ? true:false;
+            let broken = leader.token.get("aura1_color") === "#ff0000" ? true:false;
             return broken;
         }
 
@@ -2510,6 +2520,7 @@ log(shooter.name)
         let formation = Formations[unit.formationID];
         let leaderUnit = Units[formation.leaderID];
         let action = Tag[2];
+        let popup = Tag[3] === "Yes" ? true:false;
         LastFormation(state.EA.lastFormationID);
         let errorMsg = [];
 
@@ -2605,13 +2616,19 @@ log(shooter.name)
                 outputCard.body.push("The Formation make make 3 Moves");
             }
             if (action === "Marshal") {
-                outputCard.body.push("The Formation may either Shoot with a -1 Modifier then Regroup or Move then Regroup")
+                outputCard.body.push("The Formation may either Shoot with a -1 Modifier then Regroup or Move then Regroup");
+                if (popup) {
+                    outputCard.body.push("Skimmers may not Pop-up");
+                    popup = false;
+                }
             }
             if (action === "Overwatch") {
                 outputCard.body.push("The Formation may not Move and Enters Overwatch");
             }
             if (action === "Sustained Fire") {
                 outputCard.body.push("The Formation may not turn or Move, but can Shoot with a +1 modifier");
+                outputCard.body.push("Skimmers may not Pop-up");
+                popup = false;
             }
             if (coherency === false) {
                 outputCard.body.push("As part of its move, the Formation must move into Coherency");
@@ -2634,23 +2651,38 @@ log(shooter.name)
         if (action === "Overwatch") {
             formation.SetOverwatch(true);
         } else{
+            
             _.each(formation.unitIDs,unitID => {
                 if (unitID === formation.leaderID) {
+                    let option = "circleborder",
+                    if (Units[unitID].special.includes("Skimmer") && popup) {
+                        option = "hexborder";
+                    }
                     Units[unitID].token.set({
                         aura1_color: "#0000ff",
                         aura1_radius: 0.1,
                         aura1_opacity: 1,
+                        aura1_options: option,
                     })
                 } else {  
+                    let option = "circleborder",
+                    if (Units[unitID].special.includes("Skimmer") && popup) {
+                        option = "hexborder";
+                    }
                     Units[unitID].token.set({
                         aura1_color: "#00ffff",
                         aura1_radius: 0.1,
                         aura1_opacity: 1,
+                        aura1_options: option,
                     })
                 } 
             })
         }
         state.EA.lastFormationID = formation.id;
+
+
+
+
 
         let remainingOpp = false;
         let remainingOwn = false;
@@ -3475,11 +3507,8 @@ log(result)
                     aura2_options: "circleborder",
                 })
             }
-            if (unit.special.includes("Leader") || unit.special.includes("Commander")) {
-                formation.AddUnit(id,true);
-            } else {
-                formation.AddUnit(id);
-            }
+            formation.AddUnit(id);
+
 
             //AddAbilities(unit);
         })
@@ -3526,6 +3555,7 @@ log(result)
 
         }
 
+        formation.SortOrder();
         Units[formation.unitIDs[0]].MakeLeader();
 
         state.EA.formationInfo[formationID] = {
