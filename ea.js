@@ -1364,27 +1364,6 @@ log("New Leader - " + this.name)
             return parseInt(leader.token.get("bar3_value"));
         }
 
-
-
-        SetOverwatch(over) {
-            _.each(this.unitIDs,unitID => {
-                let unit = Units[unitID];
-                if (unitID === this.leaderID) {
-                    unit.token.set({
-                        aura1_color: "#9900ff",
-                        aura1_radius: 0.1,
-                        aura1_opacity: 1,
-                    })
-                } else {
-                    unit.token.set({
-                        aura1_color: "#ff00ff",
-                        aura1_radius: 0.1,
-                        aura1_opacity: 1,
-                    })
-                }
-            })
-        }
-
         Centroid() {
             let points = this.Points();
             let centroid = points.reduce((acc, p) => ({ x: acc.x + p.x / points.length, y: acc.y + p.y / points.length }),{ x: 0, y: 0 });
@@ -2224,7 +2203,7 @@ log("New Leader - " + this.name)
             activations: [],
             deployLines: [],
             currentBarrage: "",
-            lastFormationID: "",
+            lastFormationIDs: [],
 
 
 
@@ -2493,14 +2472,14 @@ log(shooter.name)
             })
         })
         state.EA.activations = [];
-        state.EA.lastFormationID = "";
+        state.EA.lastFormationIDs = [];
 
 
 
     }
 
     EndPhase = () => {
-        LastFormation(state.EA.lastFormationID)
+        LastFormation(state.EA.lastFormationIDs)
         SetupCard("Turn " + state.EA.turn,"End Phase","Neutral");
         outputCard.body.push("Aircraft Make Disengagement Moves");
         //ResolveCriticals();
@@ -2521,7 +2500,7 @@ log(shooter.name)
         let leaderUnit = Units[formation.leaderID];
         let action = Tag[2];
         let popup = Tag[3] === "Yes" ? true:false;
-        LastFormation(state.EA.lastFormationID);
+        LastFormation(state.EA.lastFormationIDs);
         let errorMsg = [];
 
         let retained = false;
@@ -2639,6 +2618,10 @@ log(shooter.name)
             action = "Hold";
             if (formation.Broken() === false) {
                 outputCard.body.push("The Unit must take a Hold Action");
+                if (popup) {
+                    outputCard.body.push("Skimmers may not Pop-up");
+                    popup = false;
+                }
                 if (coherency === false) {
                     outputCard.body.push("As it is out of Coherency it must make a single Move and get into Coherency");
                 } else {
@@ -2649,36 +2632,36 @@ log(shooter.name)
         formation.action = action;
 
         if (action === "Overwatch") {
-            formation.SetOverwatch(true);
-        } else{
-            
-            _.each(formation.unitIDs,unitID => {
-                if (unitID === formation.leaderID) {
-                    let option = "circleborder",
-                    if (Units[unitID].special.includes("Skimmer") && popup) {
-                        option = "hexborder";
-                    }
-                    Units[unitID].token.set({
-                        aura1_color: "#0000ff",
-                        aura1_radius: 0.1,
-                        aura1_opacity: 1,
-                        aura1_options: option,
-                    })
-                } else {  
-                    let option = "circleborder",
-                    if (Units[unitID].special.includes("Skimmer") && popup) {
-                        option = "hexborder";
-                    }
-                    Units[unitID].token.set({
-                        aura1_color: "#00ffff",
-                        aura1_radius: 0.1,
-                        aura1_opacity: 1,
-                        aura1_options: option,
-                    })
-                } 
-            })
+            leaderAura = "#9900ff";
+            followAura = "#ff00ff";
+        } else {
+            leaderAura = "#0000ff";
+            followAura = "#00ffff";
         }
-        state.EA.lastFormationID = formation.id;
+        _.each(formation.unitIDs,unitID => {
+            let unit = Units[unitID];
+            let option = "circleborder";
+            if (unit.special.includes("Skimmer") && popup) {
+                option = "hexborder";
+            }
+            if (unitID === formation.leaderID) {
+                unit.token.set({
+                    aura1_color: leaderAura,
+                    aura1_radius: 0.1,
+                    aura1_opacity: 1,
+                    aura1_options: option,
+                })
+            } else {
+                unit.token.set({
+                    aura1_color: followAura,
+                    aura1_radius: 0.1,
+                    aura1_opacity: 1,
+                    aura1_options: option,
+                })
+            }
+        })
+
+        state.EA.lastFormationIDs = [formation.id];
 
 
 
@@ -4729,7 +4712,10 @@ log(hex.move)
             outputCard.body.push(name + " is Suppressed");
         })
 
-
+        let ldr = Units[shooterFormation.leaderID];
+        if (ldr.token.get("aura1_color") === "#9900ff") {
+            state.EA.lastFormationIDs.push(shooterFormation.id);
+        }
 
         outputCard.body.push("[hr]");
 
@@ -5371,27 +5357,34 @@ const ClearAssaultInfo = () => {
         casualties: {}, //sorted by formationID,
         fxArray: [],
     }
-    _.each(AssaultInfo.attackerFormationIDs, formationID => {
-        LastFormation(formationID); //changes their auras to be black or transparent
-        //by default, defenders are either left untouched or are routed
-    })
+
+    LastFormation(AssaultInfo.attackerFormationIDs); //changes their auras to be black or transparent
+    //by default, defenders are either left untouched or are routed
 
     let elapsed = Date.now()-startTime;
     log("Assault took " + elapsed/1000 + " seconds");
 }
 
-const LastFormation = (formationID) => {
+const LastFormation = (formationIDs) => {
+    _.each(formationIDs, formationID => {
     let lastFormation = Formations[formationID];
-    if (lastFormation) {
-        _.each(lastFormation.unitIDs, unitID => {
-            let unit = Units[unitID];
-            if (unit.token.get("aura1_color") === "#00ffff") {
-                unit.token.set("aura1_color","transparent");
-            } else if (unit.token.get("aura1_color") === "#0000ff") {
-                unit.token.set("aura1_color","#000000");
-            }
-        })
-    }
+        if (lastFormation) {
+            _.each(lastFormation.unitIDs, unitID => {
+                let unit = Units[unitID];
+                if (unit.token.get("aura1_color") === "#00ffff") {
+                    unit.token.set({
+                        aura1_color: "transparent",
+                        aura1_options: "circleborder",
+                    })
+                } else if (unit.token.get("aura1_color") === "#0000ff") {
+                    unit.token.set({
+                        aura1_color: "#000000",
+                        aura1_options: "circleborder",
+                    })
+                }
+            })
+        }
+    }) 
 }
 
 const ClearHits = () => {
