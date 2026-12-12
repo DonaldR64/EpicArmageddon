@@ -3137,7 +3137,7 @@ log(transportCapacity)
                         }
                         
                         let tokenIDs = interHex.tokenIDs;
-//large war engines ??
+//large war engines - search neighbours 
 
                         for (let u2=0;u2<tokenIDs.length;u2++) {
                             let unit2 = Units[tokenIDs[u2]];
