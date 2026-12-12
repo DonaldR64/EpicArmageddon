@@ -3017,10 +3017,14 @@ log(transportCapacity)
         if (shooter.special.includes("Towering")) {
             shooterHeight += 2;
         }
+        let shooterPoppedUp = (shooter.token.get("aura1_options") === "hexborder") ? true:false;
+
         let targetHeights = [targetHexes[0].level];
         if (target.special.includes("Towering")) {
             targetHeights.push(targetHexes[0].level + 2);
         }
+
+        let targetPoppedUp = (target.token.get("aura1_options") === "hexborder") ? true:false;
 
         let cover = false;
         if (target.type === "Infantry") {
