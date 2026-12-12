@@ -5458,7 +5458,7 @@ const AssaultAttacksLoop = (ids,fs = false) => {
             }
 
             if (distance > 6) {break};
-            if (distance === 1 && poppedUp === false) {
+            if (distance < 2 && poppedUp === false) {
                 ccTargetIDs.push(target.id);
             } else {
                 losResult = LOS(unit,target);
