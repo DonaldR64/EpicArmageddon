@@ -2504,6 +2504,7 @@ log(shooter.name)
 
 
     const Activate = (msg) => {
+        CleanMap();
         let Tag = msg.content.split(";");
         let unit = Units[Tag[1]];
         let formation = Formations[unit.formationID];
@@ -4644,6 +4645,7 @@ log(hex.move)
                 }
 
                 let hits = 0;
+                initialBM = true;
                 let hitRolls = [];
                 for (let s=0;s<shots;s++) {
                     let hitRoll = randomInteger(6);
@@ -4752,12 +4754,13 @@ log(hex.move)
 
 
 const Assault = (msg) => {
+
     let Tag = msg.content.split(";");
     let part = Tag[1];
     startTime = Date.now();
 
     if (part === "One") {
-
+        CleanMap();
 
         //determine initial combatants, check re intermingled, if so, popup and then feed back as "Two" otherwise go to next routine
         let attackerID = Tag[2];
