@@ -927,7 +927,7 @@ log("New Leader - " + this.name)
 
             let armourSave = this.armour;
 
-            let hex = HexMap[this.hexLabel];
+            let hex = HexMap[this.hexLabels[0]];
             let coverSave = false;
             if (this.type === 'Infantry') {
                 coverSave = hex.cover["Infantry"];
@@ -1170,7 +1170,12 @@ log("New Leader - " + this.name)
 
             if (criticalText.length > 0) {
                 if (criticalText.includes("Explosion")) {
-                    let crit = {type: "Explosion", hexLabel: this.hexLabel};
+                    let crit = {
+                        type: "Explosion",
+                        hexLabel: this.hexLabels[0],
+                        radius: (this.large ? 3:2), 
+                        hitOn: 6,
+                    };
                     result.criticals.push(crit);
                 }
             }
@@ -2349,7 +2354,7 @@ log(shooter.name)
         let templateIDs = [];
 
         for (let i=0;i<templates;i++) {
-            let barrageToken = CreateBarrageTemplate(shooter.hexLabel);
+            let barrageToken = CreateBarrageTemplate(shooter.hexLabels[0]);
             templateIDs.push(barrageToken.get("id"));
             barrageToken.set("name","Template " + (i+1));
             new Unit(barrageToken.get("id"));
@@ -2725,12 +2730,11 @@ log(shooter.name)
     }
 
 
-    const Explosion = (hexLabel,hitOn = 6) => {
+    const Explosion = (critical) => {
         //for plasma breach, feed a hitOn of 5
-        //radius will be 2
-        spawnFx(HexMap[hexLabel].centre.x,HexMap[hexLabel].centre.y,"burst-fire");
-        let labels = HexMap[hexLabel].cube.radius(2).map(e => e.label());
-        labels.splice(labels.indexOf(hexLabel),1);
+        spawnFx(HexMap[critical.hexLabel].centre.x,HexMap[critical.hexLabel].centre.y,"burst-fire");
+        let labels = HexMap[critical.hexLabel].cube.radius(critical.radius).map(e => e.label());
+        labels.splice(labels.indexOf(critical.hexLabel),1);
         let unitIDs = [];
         _.each(labels,label => {
             _.each(HexMap[label].tokenIDs, id => {
@@ -2745,7 +2749,7 @@ log(shooter.name)
         SetupCard("Plasma Core Explosion","","Neutral");
         _.each(unitIDs, id => {
             let unit = Units[id];
-            if (randomInteger(6) >= hitOn) {
+            if (randomInteger(6) >= critical.hitOn) {
                 outputCard.body.push(unit.name + " is hit by the Explosion");
                 unit.hits = [{name: "Explosion",fp: "AP/AT"}];
                 let result = unit.Damage();
@@ -2774,7 +2778,7 @@ log(shooter.name)
         if (explosionCriticals.length > 0) {
             _.each(explosionCriticals, critical => {
                 if (critical.type === "Explosion") {
-                    Explosion(critical.hexLabel);
+                    Explosion(critical);
                 }
             })
         }
@@ -2840,7 +2844,7 @@ log(transportCapacity)
             state.EA.passengerID[transportUnitID].push(passengerUnitID);
             let point =  PlayerBoxes[passengerUnit.player];
             let boxLabel = point.label();                
-            MoveHex(boxLabel,passengerUnit.hexLabel,passengerUnit);
+            MoveHex(boxLabel,passengerUnit.hexLabels[0],passengerUnit);
             passengerUnit.transportID = transportUnitID;
 
             transportUnit.token.set(SM.transport,true);
@@ -2871,7 +2875,7 @@ log(transportCapacity)
                 toBack(transportUnit.token);
                 _.each(passengerIDs, id => {    
                     let passenger = Units[id];
-                    MoveHex(transportUnit.hexLabel,passenger.hexLabel,passenger);
+                    MoveHex(transportUnit.hexLabel[0],passenger.hexLabel[0],passenger);
                     passenger.token.set(SM.transport,false);
                     passenger.transportID = "";
                 })
@@ -2985,8 +2989,8 @@ log(transportCapacity)
 
 
     const LOS = (shooter,target) => {
-        let shooterHex = HexMap[shooter.hexLabel];
-        let targetHexes = [HexMap[target.hexLabel]];
+        let shooterHex = HexMap[shooter.hexLabel[0]];
+        let targetHexes = target.hexLabels.map(e => HexMap[e]);
         let distance = shooter.Distance(target);
 
         let arcs = shooter.Arc(target);
@@ -3618,7 +3622,7 @@ log(result)
         }
         SetupCard(unit.name,formation.name,unit.faction);
         
-        let hex = HexMap[unit.hexLabel];
+        let hex = HexMap[unit.hexLabels[0]];
         if (hex.offboard === true) {
             outputCard.body.push("Offboard");
         } else {
@@ -3777,8 +3781,8 @@ const FireBarrage = () => {
 
     _.each(templates,template => {
         PlaySound(artWeapon.sound);
-        FX("Blast",template.hexLabel,rad)
-        let cubes = HexMap[template.hexLabel].cube.radius(rad);
+        FX("Blast",template.hexLabels[0],rad)
+        let cubes = HexMap[template.hexLabels[0]].cube.radius(rad);
         _.each(cubes, cube => {
             let ids = HexMap[cube.label()].tokenIDs;
             _.each(ids,id => {
@@ -3807,16 +3811,16 @@ const FireBarrage = () => {
         }
         if (swapUnit) {
             let leader = Units[formation.leaderID];
-            let newHexLabel = swapUnit.hexLabel;
-            swapUnit.hexLabel = leader.hexLabel;
+            let newHexLabels = swapUnit.hexLabels;
+            swapUnit.hexLabels = leader.hexLabels;
             swapUnit.token.set({
-                left: HexMap[swapUnit.hexLabel].centre.x,
-                top: HexMap[swapUnit.hexLabel].centre.y,
+                left: HexMap[swapUnit.hexLabels[0]].centre.x,
+                top: HexMap[swapUnit.hexLabels[0]].centre.y,
             })
-            leader.hexLabel = newHexLabel;
+            leader.hexLabels = newHexLabels;
             leader.token.set({
-                left: HexMap[newHexLabel].centre.x,
-                top: HexMap[newHexLabel].centre.y,
+                left: HexMap[newHexLabels[0]].centre.x,
+                top: HexMap[newHexLabels[0]].centre.y,
             })
             let index = targetIDs.indexOf(id);
             targetIDs[index] = swapUnit.id;
@@ -3879,8 +3883,8 @@ const FireBarrage = () => {
         }
 
         let cover = false; 
-        if (unit.type === "Infantry") {cover = HexMap[unit.hexLabel].cover.Infantry};
-        if (unit.type.includes("Vehicle")) {cover = HexMap[unit.hexLabel].cover.Vehicle};
+        if (unit.type === "Infantry") {cover = HexMap[unit.hexLabels[0]].cover.Infantry};
+        if (unit.type.includes("Vehicle")) {cover = HexMap[unit.hexLabels[0]].cover.Vehicle};
         if (indirect === false && cover === false) {
             cover = coverLOS;
         }
@@ -3918,7 +3922,7 @@ const FireBarrage = () => {
     if (finalCriticals.length > 0) {
         _.each(finalCriticals, critical => {
             if (critical.type === "Explosion") {
-                Explosion(this.hexLabel);
+                Explosion(critical);
             }
         })
     }
@@ -3969,7 +3973,7 @@ const FireBarrage = () => {
             let dy = randomInteger(71) - 26;
             let shooter = Units[line.shooterID];
             if (shooter) {
-                let shooterLabel = shooter.hexLabel;
+                let shooterLabel = shooter.hexLabels[0];
                 let x = HexMap[shooterLabel].centre.x + dx;
                 let y = HexMap[shooterLabel].centre.y + dy;
                 let pt1 = new Point(x,y);
@@ -4395,7 +4399,7 @@ _.each(fxArray, line => {
 
 
 
-
+////////////////////
         
         unit.hexLabel = newLabel;
         unit.token.set({
@@ -4454,7 +4458,7 @@ _.each(fxArray, line => {
 
         if (shooterFormation.action !== "Sustained Fire") {
             _.each(shooterFormation.unitIDs, unitID => {
-                let angle = HexMap[Units[unitID].hexLabel].cube.angle(HexMap[targetCentroid].cube);
+                let angle = HexMap[Units[unitID].hexLabels[0]].cube.angle(HexMap[targetCentroid].cube);
                 Units[unitID].token.set("rotation",angle);
             })
         }
@@ -4627,7 +4631,7 @@ _.each(fxArray, line => {
 
                 let fxInfo = {
                     shooterID: shooter.id,
-                    targetLabels: miniList.map(e => Units[e].hexLabel),
+                    targetLabels: miniList.map(e => Units[e].hexLabels[0]),
                     weaponFX: weapon.fx,
                 }
 
@@ -4802,7 +4806,7 @@ _.each(fxArray, line => {
         if (finalCriticals.length > 0) {
             _.each(finalCriticals, critical => {
                 if (critical.type === "Explosion") {
-                    Explosion(critical.hexLabel);
+                    Explosion(critical);
                 }
             })
         }
@@ -5017,7 +5021,7 @@ const AssaultThree = () => {
             if (AssaultInfo.criticals.length > 0) {
                 _.each(AssaultInfo.criticals, critical => {
                     if (critical.type === "Explosion") {
-                        Explosion(critical.hexLabel);
+                        Explosion(critical);
                     }
                 })
             }
@@ -5132,7 +5136,7 @@ const SupportingFire = () => {
         if (AssaultInfo.criticals.length > 0) {
             _.each(AssaultInfo.criticals, critical => {
                 if (critical.type === "Explosion") {
-                    Explosion(critical.hexLabel);
+                    Explosion(critical);
                 }
             })
         }
@@ -5672,7 +5676,7 @@ log("Weapons " + weapons.length)
 
             let fxInfo = {
                 shooterID: unit.id,
-                targetLabels: weapon.targetList.map(e => Units[e].hexLabel),
+                targetLabels: weapon.targetList.map(e => Units[e].hexLabels[0]),
                 weaponFX: weapon.fx,
             }
             AssaultInfo.fxArray.push(fxInfo);
