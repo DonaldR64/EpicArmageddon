@@ -4353,6 +4353,13 @@ _.each(fxArray, line => {
     }
 
     const MoveHex = (newLabel,unit) => {
+
+//split this into a movehex - that just changes the .tokenIDs and hexlabels
+//and an aStar routine that determines path and the endhex
+//aircraft and spacecraft - dont feed into astar
+
+
+
         let newLabels = [newLabel];
         let newHex = HexMap[newLabel];
         let oldHex = HexMap[unit.hexLabels[0]];
