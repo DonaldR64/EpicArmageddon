@@ -776,6 +776,9 @@ log("New Leader - " + this.name)
                 auraColour = "#00ff00";
             }
             let oldAura = this.token.get("aura1_color");
+            let oldOption = this.token.get("aura1_options");
+
+
             this.token.set({
                 aura1_color: auraColour,
                 aura1_opacity: 1,
@@ -785,6 +788,7 @@ log("New Leader - " + this.name)
                 bar3_value: bm,
                 bar3_max: health,
                 showplayers_bar3: true,
+                aura1_options: (this.special.includes("Support")) ? "hexborder":"circleborder",
             })
             //below only happens if swapping
             if (formation.leaderID !== this.id) {
@@ -793,6 +797,7 @@ log("New Leader - " + this.name)
                     oldLeader.token.set({
                         aura1_color: oldAura,
                         showplayers_bar3: false,
+                        aura1_options: oldOption,
                     })
                 }
             }
@@ -2641,7 +2646,7 @@ log(shooter.name)
         _.each(formation.unitIDs,unitID => {
             let unit = Units[unitID];
             let option = "circleborder";
-            if (unit.special.includes("Skimmer") && popup) {
+            if ((unit.special.includes("Skimmer") && popup) || unit.special.includes("Support")) {
                 option = "hexborder";
             }
             if (unitID === formation.leaderID) {
@@ -4474,6 +4479,9 @@ log(hex.move)
 
         SetupCard(shooterFormation.name,"Direct Fire",shooterFormation.faction);
 
+
+
+
         let shooterLeader = Units[shooterFormation.leaderID];
         let shooterBM = parseInt(shooterLeader.token.get("bar3_value"));
 
@@ -5421,15 +5429,17 @@ const LastFormation = (formationIDs) => {
         if (lastFormation) {
             _.each(lastFormation.unitIDs, unitID => {
                 let unit = Units[unitID];
+                let a1option = (unit.special.includes("Support")) ? "hexborder":"circleborder";
+
                 if (unit.token.get("aura1_color") === "#00ffff") {
                     unit.token.set({
                         aura1_color: "transparent",
-                        aura1_options: "circleborder",
+                        aura1_options: a1option,
                     })
                 } else if (unit.token.get("aura1_color") === "#0000ff") {
                     unit.token.set({
                         aura1_color: "#000000",
-                        aura1_options: "circleborder",
+                        aura1_options: a1option,
                     })
                 }
             })
