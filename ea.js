@@ -99,7 +99,7 @@ const EA = (() => {
     const SM = {
         reactor: "status_red", //temp,
         transport: "status_green",
-
+        slowfiring: "status_brown",
 
 
     }; 
