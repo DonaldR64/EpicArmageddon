@@ -101,7 +101,6 @@ const EA = (() => {
         transport: "status_green",
         slowfiring: "status_brown",
 
-
     }; 
 
     let outputCard = {title: "",subtitle: "",faction: "",body: [],buttons: [],};
@@ -526,8 +525,7 @@ const EA = (() => {
             this.centre = point;
             let offset = point.toOffset();
             this.offset = offset;
-            this.landIDs = [];
-            this.airIDs = [];
+            this.tokenIDs = [];
             this.cube = offset.toCube();
             this.label = offset.label();
             let edges = {};
@@ -714,32 +712,20 @@ log(weapons)
             log(this)
 
 
-            //spacecraft - not on hex map
-            if (this.type === "Aircraft") {
-                if (HexMap[hexLabel].airIDs.includes(this.id) === false) {
-                    HexMap[hexLabel].airIDs.push(this.id);
-                }
-                if (this.large) {
-                    let neighbours = HexMap[hexLabel].cube.neighbours();
-                    _.each(neighbours, cube => {
-                        if (HexMap[cube.label()].airIDs.includes(this.id) === false) {
-                            HexMap[cube.label()].airIDs.push(this.id);
-                        }
-                    })
-                }
-            } else {
-                if (HexMap[hexLabel].landIDs.includes(this.id) === false) {
-                    HexMap[hexLabel].landIDs.push(this.id);
-                }
+            //spacecraft not on map
+            //aircraft not on map unless landed
 
-                if (this.large) {
-                    let neighbours = HexMap[hexLabel].cube.neighbours();
-                    _.each(neighbours, cube => {
-                        if (HexMap[cube.label()].landIDs.includes(this.id) === false) {
-                            HexMap[cube.label()].landIDs.push(this.id);
-                        }
-                    })
-                }
+            if (HexMap[hexLabel].tokenIDs.includes(this.id) === false) {
+                HexMap[hexLabel].tokenIDs.push(this.id);
+            }
+
+            if (this.large) {
+                let neighbours = HexMap[hexLabel].cube.neighbours();
+                _.each(neighbours, cube => {
+                    if (HexMap[cube.label()].tokenIDs.includes(this.id) === false) {
+                        HexMap[cube.label()].tokenIDs.push(this.id);
+                    }
+                })
             }
 
 
@@ -853,24 +839,16 @@ log("New Leader - " + this.name)
             let formation = Formations[this.formationID]
             formation.RemoveUnit(this.id);//will also select new leader if needed in this routine
 
-            index = HexMap[this.hexLabel].landIDs.indexOf(this.id);
+            index = HexMap[this.hexLabel].tokenIDs.indexOf(this.id);
             if (index > -1) {
-                HexMap[this.hexLabel].landIDs.splice(index,1);
-            }
-            index = HexMap[this.hexLabel].airIDs.indexOf(this.id);
-            if (index > -1) {
-                HexMap[this.hexLabel].airIDs.splice(index,1);
+                HexMap[this.hexLabel].tokenIDs.splice(index,1);
             }
             if (this.large) {
                 let neighbours = HexMap[this.hexLabel].cube.neighbours();
                 _.each(neighbours, cube => {
-                    index = HexMap[cube.label()].landIDs.indexOf(this.id);
+                    index = HexMap[cube.label()].tokenIDs.indexOf(this.id);
                     if (index > -1) {
-                        HexMap[cube.label()].landIDs.splice(index,1);
-                    }
-                    index = HexMap[cube.label()].airIDs.indexOf(this.id);
-                    if (index > -1) {
-                        HexMap[cube.label()].airIDs.splice(index,1);
+                        HexMap[cube.label()].tokenIDs.splice(index,1);
                     }
                 })
             }
@@ -1546,10 +1524,6 @@ log("New Leader - " + this.name)
 
 
     }
-
-
-
-
 
     
 
@@ -2770,8 +2744,8 @@ log(shooter.name)
         labels.splice(labels.indexOf(hexLabel),1);
         let unitIDs = [];
         _.each(labels,label => {
-            if (HexMap[label].landIDs.length > 0) {
-                _.each(HexMap[label].landIDs, id => {
+            if (HexMap[label].tokenIDs.length > 0) {
+                _.each(HexMap[label].tokenIDs, id => {
 //landed
                     if (Units[id].type !== "Aircraft") {
                         unitIDs.push(id);
@@ -2782,8 +2756,8 @@ log(shooter.name)
         //this next bit is to catch War Engines that overlap but centre is at distance 3
         labels =  HexMap[hexLabel].cube.ring(3).map(e => e.label());
         _.each(labels,label => {
-            if (HexMap[label].landIDs.length > 0) {
-                _.each(HexMap[label].landIDs, id => {
+            if (HexMap[label].tokenIDs.length > 0) {
+                _.each(HexMap[label].tokenIDs, id => {
                     if (Units[id].type === "War Engine") {
                         unitIDs.push(id);
                     }
@@ -3186,7 +3160,7 @@ log(transportCapacity)
                             }
                         }
                         
-                        let tokenIDs = interHex.landIDs;
+                        let tokenIDs = interHex.tokenIDs;
 //large war engines - search neighbours 
 
                         for (let u2=0;u2<tokenIDs.length;u2++) {
@@ -3838,7 +3812,7 @@ const FireBarrage = () => {
         FX("Blast",template.hexLabel,rad)
         let cubes = HexMap[template.hexLabel].cube.radius(rad);
         _.each(cubes, cube => {
-            let ids = HexMap[cube.label()].landIDs;
+            let ids = HexMap[cube.label()].tokenIDs;
             _.each(ids,id => {
                 if (id !== template.id) {
                     targetIDs.push(id);
@@ -4404,8 +4378,7 @@ _.each(fxArray, line => {
         for (let i=0;i<newLabels.length;i++) {
             let label = newLabels[i];
             let hex = HexMap[label];
-log(hex.label)
-log(hex.move)
+
             let moveType = unit.type;
             if (unit.type.includes("Vehicle")) {
                 moveType = "Vehicle";
@@ -4418,7 +4391,7 @@ log(hex.move)
             }
 
 
-            let tIDs = hex.landIDs;
+            let tIDs = hex.tokenIDs;
             for (let j=0;j<tIDs.length;j++) {
                 let unit2 = Units[tIDs[j]];
                 if (!unit2) {continue}
@@ -4429,11 +4402,8 @@ log(hex.move)
                 }
             }
 
-            if (unit.special.includes("Aircraft")) {
 
-            }
-            
-
+        
 
             if (illegal === true) {break};
         }
@@ -4468,16 +4438,16 @@ log(hex.move)
 
         _.each(oldLabels,label => {
             let hex = HexMap[label];
-            let index = hex.landIDs.indexOf(unit.id);
+            let index = hex.tokenIDs.indexOf(unit.id);
             if (index > -1) {
-                hex.landIDs.splice(index,1);
+                hex.tokenIDs.splice(index,1);
             }
         })
         _.each(newLabels,label => {
             let hex = HexMap[label];
-            let index = hex.landIDs.indexOf(unit.id);
+            let index = hex.tokenIDs.indexOf(unit.id);
             if (index === -1) {
-                hex.landIDs.push(unit.id);
+                hex.tokenIDs.push(unit.id);
             }
         })
     }
@@ -5829,9 +5799,9 @@ const EndAssault = () => {
             let cube = pt.toCube();
             let label = cube.label();
             let hex = HexMap[label]
-            let index = hex.landIDs.indexOf(id);
+            let index = hex.tokenIDs.indexOf(id);
             if (index > -1) {
-                hex.landIDs.splice(index,1);
+                hex.tokenIDs.splice(index,1);
             }
 
 
