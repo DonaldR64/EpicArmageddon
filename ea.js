@@ -528,11 +528,7 @@ const EA = (() => {
             this.tokenIDs = [];
             this.cube = offset.toCube();
             this.label = offset.label();
-            let edges = {};
-            for (let i=0;i<6;i++) {
-                edges[DIRECTIONS[i]] = "Open";
-            }
-            this.edges = edges;
+
             this.terrain = ["Clear"];
             this.level = 0; //ground level
             this.height = 0; //height of terrain itself
@@ -692,7 +688,14 @@ log(weapons)
             this.charID = charID;
             this.token = token;
 
-            this.hexLabel = hexLabel; //current location
+            this.hexLabels = [hexLabel]; //current location
+            if (this.large) {
+                let neighbours = HexMap[hexLabel].cube.neighbours();
+                _.each(neighbours, cube => {
+                    this.hexLabels.push(cube.label());
+                })
+            }
+
             
             let formationID = "";
             if (state.EA.unitInfo[id]) {
@@ -711,22 +714,12 @@ log(weapons)
             Units[id] = this;
             log(this)
 
+            _.each(this.hexLabels, hexLabel => {
+                if (HexMap[hexLabel].tokenIDs.includes(this.id) === false) {
+                    HexMap[hexLabel].tokenIDs.push(this.id);
+                }
+            })
 
-            //spacecraft not on map
-            //aircraft not on map unless landed
-
-            if (HexMap[hexLabel].tokenIDs.includes(this.id) === false) {
-                HexMap[hexLabel].tokenIDs.push(this.id);
-            }
-
-            if (this.large) {
-                let neighbours = HexMap[hexLabel].cube.neighbours();
-                _.each(neighbours, cube => {
-                    if (HexMap[cube.label()].tokenIDs.includes(this.id) === false) {
-                        HexMap[cube.label()].tokenIDs.push(this.id);
-                    }
-                })
-            }
 
 
 
@@ -737,38 +730,50 @@ log(weapons)
 
         Distance(b) {
             //is either a passenger - if so, get hexlabel for transport
-            let hlA = this.hexLabel;
-            let hlB = b.hexLabel;
+            let hlAs = this.hexLabels;
+            let hlBs = b.hexLabels;
             let trans1, trans2;
             if (this.token.get(SM.transport)) {
                 trans1 = Units[this.transportID];
                 if (trans1) {
-                    hlA = Units[this.transportID].hexLabel;
+                    hlAs = Units[this.transportID].hexLabels;
                 }
             }
             if (b.token.get(SM.transport)) {
                 trans2 = Units[b.transportID];
                 if (trans2) {
-                    hlB = Units[b.transportID].hexLabel;
+                    hlBs = Units[b.transportID].hexLabels;
                 }
             }
-            let distance = HexMap[hlA].Distance(HexMap[hlB]);
-            if (this.large || b.large) {
-                distance -= 1;
-            }
+
+            //find closest distance
+            let distance = 1000;
+            _.each(hlAs, hlA => {
+                _.each(hlBs, hlB => {
+                    distance = Math.min(HexMap[hlA].Distance(HexMap[hlB]), distance);
+                })
+            })
 
             return distance;
         }
 
         HexDistance(hexLabel) {
-            return HexMap[this.hexLabel].Distance(HexMap[hexLabel]);
+            let distance = 1000;
+            _.each(this.hexLabels, hexLabel2 => {
+                distance = Math.min(HexMap[hexLabel2].Distance(HexMap[hexLabel]), distance);
+            })
+            return distance;
         }
 
         InterLabels(unit2) {
             let labels = [];
-            let labels1 = (HexMap[this.hexLabel].cube.linedraw(HexMap[unit2.hexLabel].cube)).map(e => e.label());
-            let labels2 = (HexMap[this.hexLabel].cube.linedraw2(HexMap[unit2.hexLabel].cube)).map(e => e.label());
-            labels = [...new Set([...labels1, ...labels2])];
+            _.each(this.hexLabels, hexLabel => {
+                _.each(unit2.hexLabels, hexLabel2 => {
+                    let labels1 = (HexMap[hexLabel].cube.linedraw(HexMap[hexLabel2].cube)).map(e => e.label());
+                    let labels2 = (HexMap[hexLabel].cube.linedraw2(HexMap[hexLabel2].cube)).map(e => e.label());
+                    labels = labels.concat(labels1, labels2);
+                })
+            })
             return labels;
         }
 
@@ -839,19 +844,12 @@ log("New Leader - " + this.name)
             let formation = Formations[this.formationID]
             formation.RemoveUnit(this.id);//will also select new leader if needed in this routine
 
-            index = HexMap[this.hexLabel].tokenIDs.indexOf(this.id);
-            if (index > -1) {
-                HexMap[this.hexLabel].tokenIDs.splice(index,1);
-            }
-            if (this.large) {
-                let neighbours = HexMap[this.hexLabel].cube.neighbours();
-                _.each(neighbours, cube => {
-                    index = HexMap[cube.label()].tokenIDs.indexOf(this.id);
-                    if (index > -1) {
-                        HexMap[cube.label()].tokenIDs.splice(index,1);
-                    }
-                })
-            }
+            _.each(this.hexLabels, hexLabel => {
+                index = HexMap[hexLabel].tokenIDs.indexOf(this.id);
+                if (index > -1) {
+                    HexMap[hexLabel].tokenIDs.splice(index,1);
+                }
+            })
 
             delete Units[this.id];
 
@@ -879,7 +877,7 @@ log("New Leader - " + this.name)
         }
 
         Arc(b) {
-            let angle = HexMap[this.hexLabel].cube.angle(HexMap[b.hexLabel].cube);
+            let angle = HexMap[this.hexLabels[0]].cube.angle(HexMap[b.hexLabels[0]].cube);
             angle = Angle(angle - this.token.get("rotation"));
             let arcs = [];
             if (angle <= 45 || angle >= 315) {
@@ -1404,21 +1402,20 @@ log("New Leader - " + this.name)
             for (let i=0;i<len;i++) {
                 let unit = Units[this.unitIDs[i]];
                 if (unit) {
-                    points.push(HexMap[unit.hexLabel].centre);
+                    points.push(HexMap[unit.hexLabels[0]].centre);
                 }
             }
             return points;
         }
 
         PolyLabels() {
-            //translate unit centres into cubes, warengines are bigger than their hexlabel
+            //creates a list of all hex labels encompassed by the formation
             let unitCubes = [];
             _.each(this.unitIDs, unitID => {
-                unitCubes.push(HexMap[Units[unitID].hexLabel].cube);
+                _.each(Units[unitID].hexLabels, hexLabel => {
+                    unitCubes.push(HexMap[hexLabel].cube);
+                })
             })
-            if (Units[this.unitIDs[0]].type === "War Engine") {
-                unitCubes.concat(unitCubes[0].neighbours());
-            }
             let polyLabels = unitCubes.map(cube => cube.label());
             for (let i=0;i<unitCubes.length;i++) {
                 let cube1 = unitCubes[i];
@@ -1557,14 +1554,6 @@ log("New Leader - " + this.name)
         }
     }
 
-
-    const edgeCrossed = (unit) => {
-        let hex = HexMap[unit.hexLabel];
-        let prevHex = HexMap[unit.lastHexLabel];
-        let direction = prevHex.cube(hex.cube);
-        let edge = lastHex.edges[direction];
-        return edge;
-    }
 
     const simpleObj = (o) => {
         let p = JSON.parse(JSON.stringify(o));
@@ -2744,27 +2733,12 @@ log(shooter.name)
         labels.splice(labels.indexOf(hexLabel),1);
         let unitIDs = [];
         _.each(labels,label => {
-            if (HexMap[label].tokenIDs.length > 0) {
-                _.each(HexMap[label].tokenIDs, id => {
-//landed
-                    if (Units[id].type !== "Aircraft") {
-                        unitIDs.push(id);
-                    }
-                })
-            }
+            _.each(HexMap[label].tokenIDs, id => {
+                unitIDs.push(id);
+            })
         })
-        //this next bit is to catch War Engines that overlap but centre is at distance 3
-        labels =  HexMap[hexLabel].cube.ring(3).map(e => e.label());
-        _.each(labels,label => {
-            if (HexMap[label].tokenIDs.length > 0) {
-                _.each(HexMap[label].tokenIDs, id => {
-                    if (Units[id].type === "War Engine") {
-                        unitIDs.push(id);
-                    }
-                })
-            }
-        })
-        unitIDs = [...new Set(unitIDs)];
+
+        unitIDs = [...new Set(unitIDs)]; //eliminate duplicates
         if (unitIDs.length === 0) {return};
         let explosionCriticals = [];
         let formationIDs = [];
@@ -2796,7 +2770,7 @@ log(shooter.name)
         }
 
         PrintCard();
-
+        //chained explosions
         if (explosionCriticals.length > 0) {
             _.each(explosionCriticals, critical => {
                 if (critical.type === "Explosion") {
@@ -3468,12 +3442,6 @@ log(result)
             outputCard.body.push("Terrain: " + hex.terrain);
             if (hex.road) {
                 outputCard.body.push("Road Present");
-            }
-            for (let i=0;i<6;i++) {
-                let edge = hex.edges[DIRECTIONS[i]];
-                if (edge !== "Open") {
-                    outputCard.body.push(DIRECTIONS[i] + " Side: " + edge);
-                }
             }
             outputCard.body.push("Infantry Cover: " + hex.cover.Infantry);
             outputCard.body.push("Vehicle Cover: " + hex.cover.Vehicle);
