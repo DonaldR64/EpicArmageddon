@@ -875,11 +875,6 @@ log("New Leader - " + this.name)
                 })
             }
 
-
-
-
-
-
             delete Units[this.id];
 
             let passengerInfo = {
