@@ -4331,90 +4331,85 @@ _.each(fxArray, line => {
         return newToken.id;
     }
 
-    const MoveHex = (newLabel,prevLabel,unit) => {
-        let newHex = HexMap[newLabel];
-        let prevHex = HexMap[prevLabel];
-        let oldLabels = [prevLabel];
+    const MoveHex = (newLabel,unit) => {
         let newLabels = [newLabel];
+        let newHex = HexMap[newLabel];
+        let oldHex = HexMap[unit.hexLabels[0]];
         if (unit.large) {
-            _.each(newHex.cube.neighbours(),neighbour => {
-                newLabels.push(neighbour.label())
-            })
-            _.each(prevHex.cube.neighbours(),neighbour => {
-                oldLabels.push(neighbour.label())
+            let neighbours = HexMap[newLabel].cube.neighbours();
+            _.each(neighbours, cube => {
+                newLabels.push(cube.label())
             })
         }
+
         let illegal = false;
 
-
-        for (let i=0;i<newLabels.length;i++) {
-            let label = newLabels[i];
-            let hex = HexMap[label];
-
-            let moveType = unit.type;
-            if (unit.type.includes("Vehicle")) {
-                moveType = "Vehicle";
-            }
-            if (hex.move[moveType] === "Impassable") {
-                illegal = true;
-            }
-            if (unit.special.includes("Skimmer") || unit.special.includes("Support")) {
-                illegal = false;
-            }
+//astar in here
+//look at speed, distance, cost, work out route 
+//cant enter enemy, and if comes next to enemy stops
 
 
-            let tIDs = hex.tokenIDs;
-            for (let j=0;j<tIDs.length;j++) {
-                let unit2 = Units[tIDs[j]];
-                if (!unit2) {continue}
-                if (unit2.faction !== unit.faction) {
-                    illegal = true;
-                } else if ((unit2.type.includes("Vehicle") || unit2.type === "War Engine") && (unit.special.includes("Skimmer") || unit.special.includes("Support"))) {
+
+
+        if (newHex.Distance(oldHex) > 1 && oldHex.offboard === false && newHex.offboard === false) {
+            illegal = true;
+        } else if (state.EA.turn > 0) {
+            for (let i=0;i<newLabels.length;i++) {
+                let label = newLabels[i];
+                let hex = HexMap[label];
+                let moveType = unit.type;
+                if (unit.type.includes("Vehicle")) {
+                    moveType = "Vehicle";
+                }
+                if (hex.move[moveType] === "Impassable") {
                     illegal = true;
                 }
+                if (unit.special.includes("Skimmer") || unit.special.includes("Support")) {
+                    illegal = false;
+                }
+
+//add barging here
+                let tIDs = hex.tokenIDs;
+                for (let j=0;j<tIDs.length;j++) {
+                    let unit2 = Units[tIDs[j]];
+                    if (!unit2) {continue}
+                    if (unit2.faction !== unit.faction) {
+                        illegal = true;
+                    } else if ((unit2.type.includes("Vehicle") || unit2.type === "War Engine") && (unit.special.includes("Skimmer") || unit.special.includes("Support"))) {
+                        illegal = true;
+                    }
+                }
+                if (illegal === true) {break};
             }
-
-
-        
-
-            if (illegal === true) {break};
-        }
-
-        if (state.EA.turn === 0) {
-            illegal = false;
-        }
-        if (newHex.offboard === true) {
-            illegal = false;
         }
 
 
         if (illegal === true) {
             PlaySound("Bap")
             unit.token.set({
-                left: prevHex.centre.x,
-                top: prevHex.centre.y,
+                left: oldHex.centre.x,
+                top: oldHex.centre.y,
             })        
             return;
         }
 
-
-
-////////////////////
         
-        unit.hexLabel = newLabel;
-        unit.token.set({
-            left: newHex.centre.x,
-            top: newHex.centre.y
-        })
-
-
-        _.each(oldLabels,label => {
+        _.each(unit.hexLabels,label => {
             let hex = HexMap[label];
             let index = hex.tokenIDs.indexOf(unit.id);
             if (index > -1) {
                 hex.tokenIDs.splice(index,1);
             }
         })
+
+
+
+        unit.hexLabels = newLabels;
+        unit.token.set({
+            left: newHex.centre.x,
+            top: newHex.centre.y
+        })
+
         _.each(newLabels,label => {
             let hex = HexMap[label];
             let index = hex.tokenIDs.indexOf(unit.id);
@@ -4422,6 +4417,8 @@ _.each(fxArray, line => {
                 hex.tokenIDs.push(unit.id);
             }
         })
+
+
     }
 
 
@@ -5747,7 +5744,7 @@ const EndAssault = () => {
         let newLabel = new Point(tok.get("left"),tok.get("top")).toCube().label();
         let prevLabel = new Point(prev.left,prev.top).toCube().label();
         if (unit && newLabel !== prevLabel) {
-            MoveHex(newLabel,prevLabel,unit);
+            MoveHex(newLabel,unit);
         }
         if ((tok.get("height") !== prev.height || tok.get("width") !== prev.width) && state.EA.turn !== 0) {
             tok.set({
