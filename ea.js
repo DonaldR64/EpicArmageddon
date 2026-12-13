@@ -2662,12 +2662,28 @@ log(shooter.name)
             if ((unit.special.includes("Skimmer") && popup) || unit.special.includes("Support")) {
                 option = "hexborder";
             }
+            let move = unit.speed;
+            if (action === "Overwatch" || action === "Sustained Fire") {
+                move = 0;
+            }
+            if (action === "Double") {
+                move *= 2;
+            }
+            if (action === "March") {
+                move *= 3;
+            }
+            if (action === "Engage" && unit.special.includes("Infiltrator")) {
+                move *= 2;
+            }
+
+
             if (unitID === formation.leaderID) {
                 unit.token.set({
                     aura1_color: leaderAura,
                     aura1_radius: 0.1,
                     aura1_opacity: 1,
                     aura1_options: option,
+                    bar4_value: move,
                 })
             } else {
                 unit.token.set({
@@ -2675,6 +2691,7 @@ log(shooter.name)
                     aura1_radius: 0.1,
                     aura1_opacity: 1,
                     aura1_options: option,
+                    bar4_value: move,
                 })
             }
         })
@@ -3536,6 +3553,8 @@ log(result)
                     aura2_opacity: 1,
                     aura2_radius: 0.25,
                     aura2_options: "circleborder",
+                    bar4_value: 0,
+                    bar4_max: unit.speed,
                 })
             }
             formation.AddUnit(id);
@@ -3635,6 +3654,8 @@ log(result)
 
 
         }
+
+        outputCard.body.push("Movement Pts Left: " + unit.token.get("bar4_value"));
 
         PrintCard();
     }
