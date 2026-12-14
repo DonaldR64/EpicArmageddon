@@ -5788,7 +5788,10 @@ const aStar = (unit,goalHex,note = "") => {
 
     RemoveMoveMarkers();
 
+    if (goalHex.offboard) {return};
     let startHex = HexMap[unit.startHexLabel];
+    if (startHex.offboard) {return};
+
     let movePoints = parseInt(unit.token.get("bar4_max"));
 
 
