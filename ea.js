@@ -701,6 +701,7 @@ log(weapons)
                 })
             }
 
+            this.startHexLabel = hexLabel;
             
             let formationID = "";
             if (state.EA.unitInfo[id]) {
@@ -2441,7 +2442,9 @@ log(shooter.name)
         let phase = state.EA.phase;
         if (turn === 0) {
             //start of game things
-
+            _.each(Units, unit => {
+                unit.startHexLabel = unit.hexLabels[0];
+            })
 
         }
 //maybe checks for things like rallies being done, all unbroken formations activated etc
@@ -2690,6 +2693,7 @@ log(shooter.name)
                     aura1_opacity: 1,
                     aura1_options: option,
                     bar4_value: move,
+                    bar4_max: move,
                 })
             } else {
                 unit.token.set({
@@ -2698,6 +2702,7 @@ log(shooter.name)
                     aura1_opacity: 1,
                     aura1_options: option,
                     bar4_value: move,
+                    bar4_max: move,
                 })
             }
         })
@@ -3560,7 +3565,7 @@ log(result)
                     aura2_radius: 0.25,
                     aura2_options: "circleborder",
                     bar4_value: 0,
-                    bar4_max: unit.speed,
+                    bar4_max: 0,
                 })
             }
             formation.AddUnit(id);
@@ -5452,6 +5457,9 @@ const LastFormation = (formationIDs) => {
             _.each(lastFormation.unitIDs, unitID => {
                 let unit = Units[unitID];
                 let a1option = (unit.special.includes("Support")) ? "hexborder":"circleborder";
+                unit.startHexLabel = unit.hexLabels[0];
+                unit.token.set("bar4_value",0);
+                unit.token.set("bar4_max",0);
 
                 if (unit.token.get("aura1_color") === "#00ffff") {
                     unit.token.set({

@@ -783,6 +783,7 @@ const Main = (() => {
             this.variant = variant;
 
             this.hexLabel = label;
+            this.startHexLabel = label;
 
             this.id = id;
             this.charID = charID;

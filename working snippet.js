@@ -2,7 +2,7 @@ const aStar = (unit,goalHex,note = "") => {
 
     //RemoveMoveMarkers();
 
-    let startHex = HexMap[unit.hexLabels[0]];
+    let startHex = HexMap[unit.startHexLabel];
     let movePoints = parseInt(unit.token.get("bar4_value"));
 
 
