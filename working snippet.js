@@ -42,7 +42,10 @@ const aStar = (unit,goalHex,note = "") => {
             //calculate the cost of the next step 
             //by adding the step's cost to the node's cost
 
-///// if large ?
+///// if large - check surrounding hexes, use highest cost
+
+
+
 
             let stepCube = next[i];
             let stepHexLabel = stepCube.label();
