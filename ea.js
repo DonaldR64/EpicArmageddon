@@ -2229,7 +2229,7 @@ log("New Leader - " + this.name)
             deployLines: [],
             currentBarrage: "",
             lastFormationIDs: [],
-
+            moveMarkers: [],
 
 
 
@@ -2290,6 +2290,7 @@ log("New Leader - " + this.name)
                 }
             });
         }
+        RemoveMoveMarkers();
 
 
 
@@ -5776,7 +5777,7 @@ const EndAssault = () => {
 
 const aStar = (unit,goalHex,note = "") => {
 
-    //RemoveMoveMarkers();
+    RemoveMoveMarkers();
 
     let startHex = HexMap[unit.startHexLabel];
     let movePoints = parseInt(unit.token.get("bar4_max"));
@@ -5833,10 +5834,11 @@ const aStar = (unit,goalHex,note = "") => {
             if (stepHex.offboard === true) {continue};
 
             let stepHexCost = stepHex.move[unit.moveType];
+//log(stepHex)
+//log(unit.moveType)
+//log(stepHexCost)
 
-            //movecost based on unit, if impassable, make the cost 1000
-            //check if another unit, etc here also
-            let elevationChange = Math.max(0,stepHex.elevation - nodeHex.elevation);
+            let elevationChange = Math.max(0,stepHex.level - nodeHex.level);
             stepHexCost += elevationChange;
             if (elevationChange > 1) {
                 stepHexCost += 1000;
@@ -5899,10 +5901,8 @@ const aStar = (unit,goalHex,note = "") => {
         }
     }
 
-////////////
 
  log(explored)
-return
 
         //If there are no paths left to explore or hit target hex
         if (explored.length > 0) {
@@ -5948,7 +5948,7 @@ log(array)
                 }
                 //place marker showing nodeCost ie. cost for that hex
                 if (node.cost > 0) {
-                    //CreateMoveMarker(node.label,node.cost,prevNodeLabel);
+                    CreateMoveMarker(node.label,node.cost,prevNodeLabel);
                 }
                 prevNodeLabel = node.label;
                 results.push(node);
@@ -5957,9 +5957,11 @@ log(array)
             //move unit back to last hex in results
             let lastNode = results[results.length - 1];
             let lastHex = HexMap[lastNode.label];
+            let angle = startHex.cube.angle(lastHex.cube);
             unit.token.set({
                 left: lastHex.centre.x,
                 top: lastHex.centre.y,
+                rotation: angle,
             })
             unit.hexLabels = [lastHex.label];
             if (unit.large) {
@@ -5988,6 +5990,46 @@ log(array)
 
 
 }
+
+
+    const CreateMoveMarker = (label,cost,lastLabel) => {
+        let hex = HexMap[label];
+        let lastHex = HexMap[lastLabel];
+        let c1 = hex.centre;
+        let c2 = lastHex.centre;
+        let x = Math.round((c1.x + c2.x)/2);
+        let y = Math.round((c1.y + c2.y)/2);
+
+        let img = getCleanImgSrc(MoveMarkers[cost]);
+        let newToken = createObj("graphic", {
+            left: x,
+            top: y,
+            width: 25,
+            height: 25, 
+            name: "Map Marker",
+            pageid: Campaign().get("playerpageid"),
+            imgsrc: getCleanImgSrc(MoveMarkers[cost]),
+            layer: "map",
+        })
+
+        if (newToken) {
+            toFront(newToken);
+            state.EA.moveMarkers.push(newToken.id);
+        } 
+    }
+
+
+
+
+
+    const RemoveMoveMarkers = () => {
+        let markers = state.EA.moveMarkers;
+        _.each(markers,marker => {
+            let token = getObj("graphic",marker);
+            if (token) {token.remove()};
+        })
+        state.EA.moveMarkers = [];
+    }
 
 
 
