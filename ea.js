@@ -195,7 +195,7 @@ const EA = (() => {
             name: "Urban",
             terrainHeight: 1, 
             cover: {"Infantry": 4, "Vehicle": 5}, 
-            move: {"Infantry": 1, "Vehicle": 2, "War Engine": "Impassable"},
+            move: {"Infantry": 1, "Vehicle": 2, "War Engine": 1000},
             los: "Solid",         
         },
         "Rough": {
@@ -209,14 +209,14 @@ const EA = (() => {
             name: "Imperial Building 1",
             terrainHeight: 1, 
             cover: {"Infantry": 4}, 
-            move: {"Infantry": 1, "Vehicle": "Impassable", "War Engine": "Impassable"},
+            move: {"Infantry": 1, "Vehicle": 1000, "War Engine": 1000},
             los: "Solid",         
         },
         "Imperial Building 2": {
             name: "Imperial Building 2",
             terrainHeight: 2, 
             cover: {"Infantry": 4}, 
-            move: {"Infantry": 1, "Vehicle": "Impassable", "War Engine": "Impassable"},
+            move: {"Infantry": 1, "Vehicle": 1000, "War Engine": 1000},
             los: "Solid",         
         },
 
@@ -224,7 +224,7 @@ const EA = (() => {
             name: "Water",
             terrainHeight: 0, 
             cover: {"Infantry": false}, 
-            move: {"Infantry": "Impassable", "Vehicle": "Impassable", "War Engine": "Impassable"},
+            move: {"Infantry": 1000, "Vehicle": 1000, "War Engine": 1000},
             los: "Normal",         
         },
 
@@ -708,7 +708,9 @@ log(weapons)
 
             let transportID = Object.keys(state.EA.passengerID).find(key => state.EA.passengerID[key] === id) || "";
 
-
+            this.moveType = this.type;
+            if (this.type.includes("Vehicle")) {this.moveType = "Vehicle"};
+            if (this.special.includes("Mounted")) {this.moveType = "Vehicle"};
 
 
             Units[id] = this;
@@ -4385,11 +4387,7 @@ _.each(fxArray, line => {
             for (let i=0;i<newLabels.length;i++) {
                 let label = newLabels[i];
                 let hex = HexMap[label];
-                let moveType = unit.type;
-                if (unit.type.includes("Vehicle")) {
-                    moveType = "Vehicle";
-                }
-                if (hex.move[moveType] === "Impassable") {
+                if (hex.move[unit.moveType] === 1000) {
                     illegal = true;
                 }
                 if (unit.special.includes("Skimmer") || unit.special.includes("Support")) {

@@ -50,15 +50,31 @@ const aStar = (unit,goalHex,note = "") => {
             if (!stepHex) {continue};
             if (stepHex.offboard === true) {continue};
 
-            let stepHexCost = 1;
+            let stepHexCost = stepHex.move(unit.moveType);
 
             //movecost based on unit, if impassable, make the cost 1000
             //check if another unit, etc here also
-
-            if (stepHex.elevation > nodeHex.elevation && unit.special.includes("Skimmer") === false && unit.special.includes("Support") === false) {
-                stepHexCost += 1;
+            let elevationChange = Math.max(0,stepHex.elevation - nodeHex.elevation);
+            stepHexCost += elevationChange;
+            if (elevationChange > 1) {
+                stepHexCost += 1000;
             }
+            if (stepHex.road) {stepHexCost = 1};
 
+            if ((unit.special.includes("Skimmer") || unit.special.includes("Support") || unit.special.includes("Jump Jets")) && stepHex.label !== goalHex.label) {
+                stepHexCost = 1;
+            }
+            
+            _.each(stepHex.tokenIDs, tokenID => {
+                let unit2 = Units[tokenID];
+                if (unit2.player === unit.player && stepHex.label !== goalHex.label) {
+                    if (unit2.type !== "Infantry" && unit.special.includes("Skimmer") === false && unit.special.includes("Support") === false && unit.special.includes("Jump Jets") === false) {
+                        stepHexCost = 1000;
+                    }
+                } else {
+                    stepHexCost = 1000;
+                }
+            })
 
             let cost = stepHexCost + node.cost;
 //log("Cost: " + cost);
@@ -98,7 +114,71 @@ const aStar = (unit,goalHex,note = "") => {
         }
     }
 
+////////////
 
+ //log(explored)
+        //If there are no paths left to explore or hit target hex
+        if (explored.length > 0) {
+            array = [];
+            results = [];
+            explored.sort((a,b) => {
+                return b.cost - a.cost;
+            })
+            let last = explored.shift(); //end hex
+            array.push(last);
+            let finished = explored.length > 0 ? false:true;
+
+            while (finished === false) {
+                let lowestCost = last.cost;
+                let current = 0;
+                for (let i=0;i<explored.length;i++) {
+                    let next = explored[i];
+                    if (HexMap[next.label].cube.distance(HexMap[last.label].cube) === 1 && next.cost < lowestCost) {
+                        lowestCost = next.cost;
+                        current = i;
+                    }
+                }
+                last = explored[current];
+                explored.splice(current,1);
+                array.push(last);
+                if (last.label === startHex.label) {
+                    finished = true;
+                }
+            }
+            array.reverse();
+
+            //log(array)
+
+            //run through array, stop when reach units movement points (based on move vs sprint etc)
+            //place marker showing cost per hex
+            //might stop before end
+            let usedMP = 0;
+            let prevNodeLabel;
+            for (let i=0;i<array.length;i++) {
+                let node = array[i];
+                if (node.cost > totalMove) {
+                    break;
+                }
+                //place marker showing nodeCost ie. cost for that hex
+                if (node.cost > 0) {
+                    CreateMoveMarker(node.label,node.cost,prevNodeLabel);
+                }
+                prevNodeLabel = node.label;
+                results.push(node);
+            }
+
+            //move unit back to last hex in results
+            let lastNode = results[results.length - 1];
+            let lastHex = HexMap[lastNode.label];
+            unit.token.set({
+                left: lastHex.centre.x,
+                top: lastHex.centre.y,
+            })
+            unit.hexLabel = lastHex.label;
+
+        } else {
+            sendChat("","No Path");
+        }
 
 
 
