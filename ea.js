@@ -5832,7 +5832,7 @@ const aStar = (unit,goalHex,note = "") => {
             if (!stepHex) {continue};
             if (stepHex.offboard === true) {continue};
 
-            let stepHexCost = stepHex.move(unit.moveType);
+            let stepHexCost = stepHex.move[unit.moveType];
 
             //movecost based on unit, if impassable, make the cost 1000
             //check if another unit, etc here also
@@ -5843,7 +5843,7 @@ const aStar = (unit,goalHex,note = "") => {
             }
             if (stepHex.road) {stepHexCost = 1};
             if (stepHexCost !== 1000 && unit.special.includes("Walker")) {
-                stepHexCost = 1;
+                stepHexCost = Math.max(stepHexCost - 1, 1);
             }
 
             if ((unit.special.includes("Skimmer") || unit.special.includes("Support") || unit.special.includes("Jump Jets")) && stepHex.label !== goalHex.label) {
@@ -5888,7 +5888,7 @@ const aStar = (unit,goalHex,note = "") => {
 
             //if this step has not been explored
             if (!isExplored && !isFrontier) {
-                let est = cost + stepHex.distance(goalHex);
+                let est = cost + stepHex.Distance(goalHex);
                 //add the step to the frontier, using the cost and distance
                 frontier.push({
                     label: stepHex.label,
@@ -5901,7 +5901,9 @@ const aStar = (unit,goalHex,note = "") => {
 
 ////////////
 
- //log(explored)
+ log(explored)
+return
+
         //If there are no paths left to explore or hit target hex
         if (explored.length > 0) {
             array = [];
@@ -5918,7 +5920,7 @@ const aStar = (unit,goalHex,note = "") => {
                 let current = 0;
                 for (let i=0;i<explored.length;i++) {
                     let next = explored[i];
-                    if (HexMap[next.label].cube.distance(HexMap[last.label].cube) === 1 && next.cost < lowestCost) {
+                    if (HexMap[next.label].Distance(HexMap[last.label]) === 1 && next.cost < lowestCost) {
                         lowestCost = next.cost;
                         current = i;
                     }
@@ -5926,7 +5928,7 @@ const aStar = (unit,goalHex,note = "") => {
                 last = explored[current];
                 explored.splice(current,1);
                 array.push(last);
-                if (last.label === startHex.label) {
+                if (last.label === unit.startHexLabel) {
                     finished = true;
                 }
             }
@@ -5941,7 +5943,7 @@ log(array)
             let prevNodeLabel;
             for (let i=0;i<array.length;i++) {
                 let node = array[i];
-                if (node.cost > totalMove) {
+                if (node.cost > movePoints) {
                     break;
                 }
                 //place marker showing nodeCost ie. cost for that hex
@@ -5966,7 +5968,7 @@ log(array)
                     unit.hexLabels.push(cube.label());
                 })
             }
-            let remainingMove = totalMove - lastNode.cost;
+            let remainingMove = movePoints - lastNode.cost;
             unit.token.set("bar4_value",remainingMove);
 
         } else {
