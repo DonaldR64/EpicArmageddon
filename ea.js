@@ -210,6 +210,15 @@ const EA = (() => {
             move: {"Infantry": 2, "Vehicle": 3, "War Engine": 3},
             los: "Normal",         
         },
+        "Rubble": {
+            name: "Rubble",
+            terrainHeight: 0, 
+            cover: {"Infantry": 5, "Vehicle": 6}, 
+            move: {"Infantry": 2, "Vehicle": 3, "War Engine": 3},
+            los: "Normal",         
+        },
+
+
         "Imperial Building 1": {
             name: "Imperial Building 1",
             terrainHeight: 1, 
