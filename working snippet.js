@@ -3,7 +3,7 @@ const aStar = (unit,goalHex,note = "") => {
     //RemoveMoveMarkers();
 
     let startHex = HexMap[unit.startHexLabel];
-    let movePoints = parseInt(unit.token.get("bar4_value"));
+    let movePoints = parseInt(unit.token.get("bar4_max"));
 
 
     let totalDistance = goalHex.Distance(startHex);
@@ -155,6 +155,7 @@ const aStar = (unit,goalHex,note = "") => {
                 }
             }
             array.reverse();
+            //will be an array of route from start to end, possibly more than movepoints
 
 log(array)
 
@@ -189,7 +190,8 @@ log(array)
                     unit.hexLabels.push(cube.label());
                 })
             }
-
+            let remainingMove = totalMove - lastNode.cost;
+            unit.token.set("bar4_value",remainingMove);
 
         } else {
             sendChat("","No Path");
