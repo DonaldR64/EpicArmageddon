@@ -1313,7 +1313,7 @@ const Main = (() => {
     }
 
 
-    const AddTerrain = () => {
+    const AddmoveCost = () => {
         let start = Date.now();
 
         let waterTokens = [];

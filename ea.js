@@ -712,7 +712,6 @@ log(weapons)
             if (this.type.includes("Vehicle")) {this.moveType = "Vehicle"};
             if (this.special.includes("Mounted")) {this.moveType = "Vehicle"};
 
-
             Units[id] = this;
             log(this)
 

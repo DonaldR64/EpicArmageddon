@@ -41,6 +41,9 @@ const aStar = (unit,goalHex,note = "") => {
         for (let i=0;i<next.length;i++) {
             //calculate the cost of the next step 
             //by adding the step's cost to the node's cost
+
+///// if large ?
+
             let stepCube = next[i];
             let stepHexLabel = stepCube.label();
             if (stepHexLabel === undefined) {continue}; 
@@ -60,6 +63,9 @@ const aStar = (unit,goalHex,note = "") => {
                 stepHexCost += 1000;
             }
             if (stepHex.road) {stepHexCost = 1};
+            if (stepHexCost !== 1000 && unit.special.includes("Walker")) {
+                stepHexCost = 1;
+            }
 
             if ((unit.special.includes("Skimmer") || unit.special.includes("Support") || unit.special.includes("Jump Jets")) && stepHex.label !== goalHex.label) {
                 stepHexCost = 1;
@@ -147,12 +153,11 @@ const aStar = (unit,goalHex,note = "") => {
             }
             array.reverse();
 
-            //log(array)
+log(array)
 
-            //run through array, stop when reach units movement points (based on move vs sprint etc)
+            //run through array, stop when reach units movement points
             //place marker showing cost per hex
             //might stop before end
-            let usedMP = 0;
             let prevNodeLabel;
             for (let i=0;i<array.length;i++) {
                 let node = array[i];
@@ -161,7 +166,7 @@ const aStar = (unit,goalHex,note = "") => {
                 }
                 //place marker showing nodeCost ie. cost for that hex
                 if (node.cost > 0) {
-                    CreateMoveMarker(node.label,node.cost,prevNodeLabel);
+                    //CreateMoveMarker(node.label,node.cost,prevNodeLabel);
                 }
                 prevNodeLabel = node.label;
                 results.push(node);
@@ -174,7 +179,14 @@ const aStar = (unit,goalHex,note = "") => {
                 left: lastHex.centre.x,
                 top: lastHex.centre.y,
             })
-            unit.hexLabel = lastHex.label;
+            unit.hexLabels = [lastHex.label];
+            if (unit.large) {
+                let neighbours = HexMap[lastHex.label].cube.neighbours();
+                _.each(neighbours, cube => {
+                    unit.hexLabels.push(cube.label());
+                })
+            }
+
 
         } else {
             sendChat("","No Path");
