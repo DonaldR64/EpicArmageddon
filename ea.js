@@ -3931,14 +3931,14 @@ const FireBarrage = () => {
         } else {
             needed = AT;
         }
-        let tip = "<br>Base: " + needed + "+";
+        let tips = "<br>Base: " + needed + "+";
         if (artFormation.action === "Sustained Fire") {
             needed--;
-            tip += "<br>Sustained Fire +1";
+            tips += "<br>Sustained Fire +1";
         }
         if (artFormation.action === "Marshal" || artFormation.action === "Double") {
             needed++;
-            tip += "<br>" + artFormation.action + " -1";
+            tips += "<br>" + artFormation.action + " -1";
         }
 
         let cover = false; 
@@ -3950,15 +3950,58 @@ const FireBarrage = () => {
 
         if (cover && cover !== false) {
             if (artWeapon.traits.includes("Ignore Cover")) {
-                tip += "<br>Ignores Cover";
+                tips += "<br>Ignores Cover";
             } else {
                 needed++;
-                tip += "<br>Cover -1";
+                tips += "<br>Cover -1";
             }
         }
 
-        let artRoll = randomInteger(6);
-        tip = artRoll + " vs. " + needed + "+" + tip;
+        let attacks = 1;
+        if (unit.type === "War Engine" && unit.large) {
+            let centred = false;
+            _.each(templates, template => {
+                if (template.hexLabels[0] === unit.hexLabels[0]) {
+                    centred = true;
+                }
+            })
+            if (centred) {
+                attacks = Math.ceil(unit.dc/2);
+            }
+        }
+
+        let artRolls = [];
+        let hits = 0;
+    
+        for (let att = 1; att <= attacks; att++) {
+            let artRoll = randomInteger(6);
+            artRolls.push(artRoll);
+            if (artRoll >= needed) {
+                hits++;
+            }
+        }
+        let attTips = artRolls.toString() + " vs. " + needed + "+" + tips;
+
+        unit.hits = [];
+        if (hits === 0) {
+            attTips = '[Missed](#" class="showtip" title="' + attTips + ')';
+            outputCard.body.push(unit.name + ": " + attTips);
+        } else {
+            let noun = hits === 1 ? "Hit":hits + " Hits";
+            attTips = '[' + noun + '](#" class="showtip" title="' + attTips + ')';
+            for (let i=0;i<hits;i++) {
+                unit.hits.push(artWeapon);
+            }
+            let result = unit.Damage(crossfire);
+            outputCard.body.push(unit.name + ": " + tip + " and " + result.finalStatus);
+            if (result.casualty > 0) {casualtyBM++};
+            finalCriticals.push(...result.criticals);
+            if (result.criticalText.length > 0) {
+                let cs = result.criticalText.length === 1 ? "":"s";
+                outputCard.body.push("Critical Hit" + cs + ": " + result.criticalText.toString());
+            }
+        }
+
 
         if (artRoll < needed) {
             tip = '[Missed](#" class="showtip" title="' + tip + ')';
