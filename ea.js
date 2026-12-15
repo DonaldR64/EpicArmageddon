@@ -2519,6 +2519,15 @@ log(shooter.name)
                         unit.token.set("aura1_color","transparent");
                     }
                 }
+                let tt = unit.token.get("tooltip");
+                if (tt.includes("Fired")) {
+                    tt.replace("Fired","Reloading");
+                    unit.token.set('tooltip',tt);
+                }
+                if (tt.includes("Reloading")) {
+                    unit.token.set("tooltip","");
+                }
+
             })
         })
         state.EA.activations = [];
@@ -4622,6 +4631,9 @@ _.each(fxArray, line => {
                 }
             }
 
+
+
+
             for (let w=0;w<shooter.weapons.length;w++) {
                 let weapon = DeepCopy(shooter.weapons[w]);
                 let shots = weapon.number; //# of weapons firing, multiplies shots
@@ -4632,6 +4644,15 @@ _.each(fxArray, line => {
                     }
                     continue;
                 }
+
+                if (weapon.traits.includes("Slow Firing")) {
+                    let tooltip = shooter.token.get("tooltip");
+                    if (tooltip.includes(weapon.name)) {
+                        continue;
+                    }
+                }
+
+
                 //dissect weapon firepower, based on preference also
                 //find closest target that fits FP with priority taken into account 
 
@@ -4862,9 +4883,10 @@ _.each(fxArray, line => {
                     if (m >= miniList.length) {m = 0};
                 }
 
-
-
-
+                if (weapon.traits.includes("Slow Firing")) {
+                    shooter.token.set("tooltip", weapon.name + " Fired");
+                    shooter.token.set("show_tooltip",true);
+                }
 
 
             } //end weapons
