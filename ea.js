@@ -1231,6 +1231,7 @@ log("New Leader - " + this.name)
             this.farsight = false;
             this.action = "";
             this.faction = "";
+            this.mixed = false;
             Formations[id] = this;
 
             log(this)
@@ -1268,6 +1269,7 @@ log("New Leader - " + this.name)
                 max -= dc
                 leader.token.set("bar3_max",max);
 
+
                 if (unit.special.includes("Farsight")) {
                     let fs = false;
                     for (let k=0;k<this.unitIDs.length;k++) {
@@ -1290,6 +1292,17 @@ log("New Leader - " + this.name)
                     delete Formations[this.id];
                 } else {
                     this.AddBM(0);
+                    if (this.mixed) {
+                        let types = [];
+                        _.each(this.unitIDs, unitID => {
+                            let unit4 = Units[unitID];
+                            types.push(unit.type);
+                        })
+                        types = [...new Set(types)];
+                        if (types.includes("War Engine") === false || types.length === 1) {
+                            this.mixed = false;
+                        }
+                    }
                 }
             }
         }
@@ -3533,14 +3546,14 @@ log(result)
         }
         let marker = state.EA.formationMarkers[player][state.EA.formations[player]];
 
-
-
+        let types = [];
 
 
         _.each(msg.selected,selected => {
             let id = selected._id;
             let unit = new Unit(id);
             unit.player = player;
+            types.push(unit.type);
             let name = unit.charName;
             name = name.replace(" Squad","").trim();
             name = name.replace(" Platoon","").trim();
@@ -3584,6 +3597,10 @@ log(result)
             //AddAbilities(unit);
         })
 
+        types = [...new Set(types)];
+        if (types.includes("War Engine") && types.length > 1) {
+            formation.mixed = true;
+        }
         
         let unitNames = [" 1st "," 2nd "," 3rd "," 4th "," 5th "," 6th "," 7th "," 8th "," 9th "];
         let coNames = [" A Co/"," B Co/"," C Co/"," D Co/"," E Co/"];
@@ -4472,7 +4489,7 @@ _.each(fxArray, line => {
         let Tag = msg.content.split(";");
         let shooterID = Tag[1];
         let targetID = Tag[2];
-        let priority = Tag[3]; //All, Armour, Infantry or War Engine
+        let priority = Tag[3]; //All, Armour, Infantry or War Engines
         let ic = Tag[4]; //Ignore Units with Cover|None|All Units with Cover|Infantry with Cover|Vehicles with Cover
 
         let ignoreCover = {infantry: false, vehicles: false};
@@ -4590,7 +4607,7 @@ _.each(fxArray, line => {
                         fp = fp.split("/");
                         fp = fp.find(e => e.includes("AP"));
                     }
-                    if ((priority === "Armour" || priority === "War Engine") && fp.includes("/")) {
+                    if ((priority === "Armour" || priority === "War Engines") && fp.includes("/")) {
                         fp = fp.split("/");
                         fp = fp.find(e => e.includes("AT"));
                     }
@@ -4640,6 +4657,14 @@ _.each(fxArray, line => {
                     if (target.type === "Vehicle" && weapon.traits.includes("Lance") && target.special.includes("Reinforced Armour") === false && reinforcedIDs.length > 0) {
                         continue;
                     }
+                    if (priority === "War Engines" && target.type !== "War Engine" && targetFormation.mixed) {
+                        continue;
+                    }
+                    if (priority !== "War Engines" && target.type === "War Engine" && targetFormation.mixed) {
+                        continue;
+                    }
+
+
 
     //fliers // aa also here
 
