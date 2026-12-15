@@ -3049,7 +3049,7 @@ log(transportCapacity)
 
 
     const LOS = (shooter,target) => {
-        let shooterHex = HexMap[shooter.hexLabel[0]];
+        let shooterHex = HexMap[shooter.hexLabels[0]];
         let targetHexes = target.hexLabels.map(e => HexMap[e]);
         let distance = shooter.Distance(target);
 
@@ -4543,6 +4543,9 @@ _.each(fxArray, line => {
         let targetID = Tag[2];
         let priority = Tag[3]; //All, Armour, Infantry or War Engines
         let ic = Tag[4]; //Ignore Units with Cover|None|All Units with Cover|Infantry with Cover|Vehicles with Cover
+        let sniperWeapon = Tag[5] ? parseInt(Tag[5]):false;
+        
+
 
         let ignoreCover = {infantry: false, vehicles: false};
         if (ic.includes("All") || ic.includes("Infantry")) {
@@ -4555,11 +4558,11 @@ _.each(fxArray, line => {
         //if target is in open and other units in cover will ignore those in cover
 
         let shooter = Units[shooterID];
-        let target = Units[targetID];
+        let initialTarget = Units[targetID];
 
 
         let shooterFormation = Formations[shooter.formationID];
-        let targetFormation = Formations[target.formationID];
+        let targetFormation = Formations[initialTarget.formationID];
         let targetCentroid = targetFormation.Centroid();
         _.each(targetFormation.unitIDs, unitID => {
             Units[unitID].hits = [];
@@ -4652,6 +4655,13 @@ _.each(fxArray, line => {
                     }
                 }
 
+                if (weapon.traits.includes("Sniper") && sniperWeapon === false) {
+                    continue;
+                }
+                if (weapon.traits.includes("Sniper") === false && sniperWeapon !== false) {
+                    continue
+                }
+
 
                 //dissect weapon firepower, based on preference also
                 //find closest target that fits FP with priority taken into account 
@@ -4686,6 +4696,8 @@ _.each(fxArray, line => {
                 for (let t=0;t<targetInfo.length;t++) {
                     let item = targetInfo[t];
                     let target = Units[item.id];
+
+
                     //out of range
                     if (item.range > weapon.range) {continue};
                     //unit in cover
