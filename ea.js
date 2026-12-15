@@ -3611,7 +3611,7 @@ log(transportCapacity)
             formation.AddUnit(id);
 
 
-            //AddAbilities(unit);
+            AddAbilities(unit);
         })
 
         types = [...new Set(types)];
@@ -4234,75 +4234,27 @@ _.each(fxArray, line => {
         for(let a=0;a<abilArray.length;a++) {
             abilArray[a].remove();
         } 
-        if (unit.type === "Artillery Token") {
-            return;
+        
+        //activate
+        if (unit.special.includes("Skimmer")) {
+            action = "!Activate;@{selected|token_id};?{Action|Advance|Engage|Double|March|Marshal|Overwatch|Sustained Fire};?{Popup if able|No|Yes}";
+        } else {
+            action = "!Activate;@{selected|token_id};?{Action|Advance|Engage|Double|March|Marshal|Overwatch|Sustained Fire}";
         }
-
-        if (unit.type === "HQ" || unit.special.includes("Independent"))  {
-            AddAbility("Formation","!ActivateFormation",unit.charID);
-        }
-        if (unit.type === "HQ" || unit.type === "Leader" || unit.type === "Support") {
-            AddAbility("Attach","!Misc;Attach;@{target|Attach To|token_id}",unit.charID);
-        } else if (unit.type !== "Helicopter") {
-            let orders = "?{Order|Move";
-            if (unit.weapons.length > 0) {
-                orders += "|Move and Direct Fire|Direct Fire";
-            }
-            if (unit.artWeapon !== "") {
-                orders += "|Indirect Fire";
-            }
-            if (unit.assaultFP) {
-                orders += "|Assault"
-            }
-            orders += "}";
-            action = "!Activate;" + orders;
-            AddAbility("Activate Unit",action,unit.charID);
-        } else if (unit.type === "Helicopter") {
-
-            let orders = "?{Order|NOE Move|Flying Move|Flying Move and Fire|Hover and Fire";
-            if (unit.special.includes("Transport")) {
-                orders += "|Land";
-                if (unit.weapons.length > 0) {
-                    orders += " and Fire";
-                }
-            }
-            orders += "}";
-            action = "!Activate;" + orders;
-
-
-
-            AddAbility("Activate Unit",action,unit.charID);
-        }
-
-
-
-
-
+        AddAbility("Activate",action,unit.charID);
 
         if (unit.special.includes("Transport")) {
-            AddAbility("Load","!Misc;Load;@{target|Passenger|token_id}",unit.charID);
-        }
-        if (unit.special.includes("Transport")) {
-            AddAbility("Unload","!Misc;Unload",unit.charID);
+            action = "!LoadUnload;?{Action|Load|Unload};@{selected|token_id};@{target|token_id}";
+            AddAbility("Transport",action,unit.charID);
         }
 
+        action = "!Regroup;?{Priority|Blast Markers|Shields}";
+        AddAbility("Regroup",action,unit.charID);
 
-        let weapons = [];
-        if (unit.weapons.length > 0) {
-            for (let w=0;w<unit.weapons.length;w++) {
-                if (unit.weapons[w].notes.includes("Indirect")) {continue};
-                weapons.push(unit.weapons[w].name);
-            }
-        }
-        weapons = [...new Set(weapons)];
 
-        let w = 1;
-        _.each(weapons,weapon => {
-            abilityName = w + ": " + weapon
-            action = "!DirectFire;@{selected|token_id};@{target|token_id};" + weapon;
-            AddAbility(abilityName,action,unit.charID);
-            w++;
-        })
+
+
+
 
 
 
