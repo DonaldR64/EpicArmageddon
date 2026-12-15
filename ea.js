@@ -1254,6 +1254,7 @@ const EA = (() => {
 
         AddUnit(id) {
             this.unitIDs.push(id);
+            this.faction = Units[id].faction;
         }
 
         SortOrder() {
@@ -4654,9 +4655,6 @@ _.each(fxArray, line => {
                 }
             }
 
-log(shooter.name)
-log(shooter.weapons)
-
             for (let w=0;w<shooter.weapons.length;w++) {
                 let weapon = DeepCopy(shooter.weapons[w]);
                 let shots = weapon.number; //# of weapons firing, multiplies shots
@@ -4688,7 +4686,6 @@ log(shooter.weapons)
                     continue;
                 }
 
-log(weapon)
 
 
 
@@ -4986,6 +4983,7 @@ log(weapon)
 
         outputCard.body.push("[hr]");
 
+log(outputCard.faction)
 
 
         outputCard.body.push("Blast Markers: " + totalBlastMarkers);
