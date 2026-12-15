@@ -4543,9 +4543,7 @@ _.each(fxArray, line => {
         let targetID = Tag[2];
         let priority = Tag[3]; //All, Armour, Infantry or War Engines
         let ic = Tag[4]; //Ignore Units with Cover|None|All Units with Cover|Infantry with Cover|Vehicles with Cover
-        let sniperWeapon = Tag[5] ? parseInt(Tag[5]):false;
-        
-
+        let individualWeapon = Tag[5] ? Tag[5]:false;
 
         let ignoreCover = {infantry: false, vehicles: false};
         if (ic.includes("All") || ic.includes("Infantry")) {
@@ -4655,12 +4653,22 @@ _.each(fxArray, line => {
                     }
                 }
 
-                if (weapon.traits.includes("Sniper") && sniperWeapon === false) {
+                if (weapon.traits.includes("Sniper") && individualWeapon === false) {
                     continue;
                 }
-                if (weapon.traits.includes("Sniper") === false && sniperWeapon !== false) {
+                if (weapon.traits.includes("Sniper") === false && individualWeapon !== "Sniper") {
                     continue
                 }
+                if (weapon.traits.includes("Single Shot") && individualWeapon === false) {
+                    continue;
+                }
+                if (weapon.traits.includes("Single Shot") === false && individualWeapon !== "Single Shot") {
+                    continue
+                }
+
+
+
+
 
 
                 //dissect weapon firepower, based on preference also
@@ -4748,6 +4756,9 @@ _.each(fxArray, line => {
                     miniList.push(target.id);
                 }
 
+                if (individualWeapon === "Sniper" && miniList.includes(initialTarget.id)) {
+                    miniList = [initialTarget.id];
+                }
 
 
                 if (miniList.length === 0) {
