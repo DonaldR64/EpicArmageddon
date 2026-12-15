@@ -619,7 +619,10 @@ const EA = (() => {
             let weapons = [];
             let maxRange = 0;
             let barrageWeapon;
-            let firstStrike = this.special.includes("First Strike") ? true:false;
+            this.firstStrike = this.special.includes("First Strike") ? true:false;
+            this.sniper = false;
+            this.singleShot = false;
+
 
             for (let i=1;i<6;i++) {
                 let equip = attributes["weapon" + i + "equipped"] || "Off";
@@ -673,8 +676,16 @@ const EA = (() => {
                     warcs.push("Right")
                 }
                 if (wtraits.includes("First Strike") || wtraits.includes("Lightning Charge")) {
-                    firstStrike = true;
+                    this.firstStrike = true;
                 }
+
+                if (wtraits.includes("Single Shot")) {
+                    this.singleShot = true;
+                }
+                if (wtraits.includes("Sniper")) {
+                    this.sniper = true;
+                }
+
 
                 let weapon = {
                     name: wname,
@@ -689,12 +700,11 @@ const EA = (() => {
 
                 weapons.push(weapon);
             }
-log(weapons)
+//log(weapons)
 
             this.weapons = weapons;
             this.maxRange = maxRange;
             this.barrageWeapon = barrageWeapon;
-            this.firstStrike = firstStrike;
 
             this.name = token.get("name");
             this.id = id;
@@ -728,7 +738,7 @@ log(weapons)
             if (this.special.includes("Mounted")) {this.moveType = "Vehicle"};
 
             Units[id] = this;
-            log(this)
+            //log(this)
 
             _.each(this.hexLabels, hexLabel => {
                 if (HexMap[hexLabel].tokenIDs.includes(this.id) === false) {
@@ -795,7 +805,6 @@ log(weapons)
 
 
         MakeLeader(bm = 0) {
-log("New Leader - " + this.name)
             let formation = Formations[this.formationID];
             let health = 0;
             _.each(formation.unitIDs, unitID => {
@@ -1991,12 +2000,7 @@ log("New Leader - " + this.name)
 
     }
 
-    const Display = () => {
-        let fxType =  findObjs({_type: "fx"});
-        log(fxType);
 
-
-    }
 
 
 
@@ -3263,8 +3267,8 @@ log(transportCapacity)
             arcs: arcs,
             interLabels: interLabels,
         }
-log(shooter.name + " - " + target.name)
-log(result)
+//log(shooter.name + " - " + target.name)
+//log(result)
 
 
         return result;
@@ -3408,8 +3412,6 @@ log(result)
         outputCard.body.push("Player: " + formation.player);
         outputCard.body.push("Health: " + formation.health);
         outputCard.body.push("Starting Health: " + formation.startingHealth); 
-        let polyLabels = formation.PolyLabels();
-        log(polyLabels)
         outputCard.body.push("Centroid: " + formation.Centroid());
         PrintCard();
     }
@@ -4555,11 +4557,11 @@ _.each(fxArray, line => {
 
         //if target is in open and other units in cover will ignore those in cover
 
-        let shooter = Units[shooterID];
+        let initialShooter = Units[shooterID];
         let initialTarget = Units[targetID];
 
 
-        let shooterFormation = Formations[shooter.formationID];
+        let shooterFormation = Formations[initialShooter.formationID];
         let targetFormation = Formations[initialTarget.formationID];
         let targetCentroid = targetFormation.Centroid();
         _.each(targetFormation.unitIDs, unitID => {
@@ -4598,6 +4600,13 @@ _.each(fxArray, line => {
         for (let i=0;i<shooterFormation.unitIDs.length;i++) {
             let shooter = Units[shooterFormation.unitIDs[i]];
             if (!shooter) {continue};
+            if (individualWeapon === "Sniper" && (shooter.sniper === false ||  shooter.id !== initialShooter.id)) {
+                continue;
+            }
+            if (individualWeapon === "Single Shot" && (shooter.singleShot === false || shooter.id !== initialShooter.id)) {
+                continue;
+            }
+
             let shooterInfo = info.shooterInfo[shooter.id];
             if (!shooterInfo) {continue};
             let targetInfo = shooterInfo.targetInfo;
@@ -4632,8 +4641,8 @@ _.each(fxArray, line => {
                 }
             }
 
-
-
+log(shooter.name)
+log(shooter.weapons)
 
             for (let w=0;w<shooter.weapons.length;w++) {
                 let weapon = DeepCopy(shooter.weapons[w]);
@@ -4653,20 +4662,20 @@ _.each(fxArray, line => {
                     }
                 }
 
-                if (weapon.traits.includes("Sniper") && individualWeapon === false) {
+                if (weapon.traits.includes("Sniper") && individualWeapon !== "Sniper") {
                     continue;
                 }
-                if (weapon.traits.includes("Sniper") === false && individualWeapon !== "Sniper") {
+                if (weapon.traits.includes("Sniper") === false && individualWeapon === "Sniper") {
                     continue
                 }
-                if (weapon.traits.includes("Single Shot") && individualWeapon === false) {
+                if (weapon.traits.includes("Single Shot") && individualWeapon !== "Single Shot") {
                     continue;
                 }
-                if (weapon.traits.includes("Single Shot") === false && individualWeapon !== "Single Shot") {
-                    continue
+                if (weapon.traits.includes("Single Shot") === false && individualWeapon === "Single Shot") {
+                    continue;
                 }
 
-
+log(weapon)
 
 
 
@@ -4759,7 +4768,6 @@ _.each(fxArray, line => {
                 if (individualWeapon === "Sniper" && miniList.includes(initialTarget.id)) {
                     miniList = [initialTarget.id];
                 }
-
 
                 if (miniList.length === 0) {
                     outputCard.body.push(shooter.name + " has no Targets with " + weapon.name);
@@ -4928,6 +4936,7 @@ _.each(fxArray, line => {
         let totalBlastMarkers = (initialBM) ? 1:0;
         let finalCriticals = []; //ones dealt with after all damage
         let casualties = false;
+        let lineFlag = false;
 
         for (let i=0;i<targetFormation.unitIDs.length;i++) {
             let unit = Units[targetFormation.unitIDs[i]];
@@ -6027,7 +6036,7 @@ const aStar = (unit,goalHex,note = "") => {
     }
 
 
- log(explored)
+ //log(explored)
 
         //If there are no paths left to explore or hit target hex
         if (explored.length > 0) {
@@ -6060,7 +6069,7 @@ const aStar = (unit,goalHex,note = "") => {
             array.reverse();
             //will be an array of route from start to end, possibly more than movepoints
 
-log(array)
+//log(array)
 
             //run through array, stop when reach units movement points
             //place marker showing cost per hex
@@ -6274,9 +6283,7 @@ log(array)
             case '!Assault':
                 Assault(msg);
                 break;
-            case '!Display':
-                Display();
-                break;
+
 
         }
     };
