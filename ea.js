@@ -623,11 +623,11 @@ const EA = (() => {
 
             let weapons = [];
             let maxRange = 0;
-            let barrageWeapon;
+            this.barrageWeaponNames = []; 
             this.firstStrike = this.special.includes("First Strike") ? true:false;
-            this.sniper = false;
-            this.singleShot = false;
-
+            this.sniperWeaponNames = [];
+            this.singleShotWeaponNames = [];
+            this.directFire = false;
 
             for (let i=1;i<6;i++) {
                 let equip = attributes["weapon" + i + "equipped"] || "Off";
@@ -651,6 +651,7 @@ const EA = (() => {
                 if (isNaN(wrange) === false) {
                     wrange = parseInt(wrange);
                     maxRange = Math.max(maxRange,wrange);
+                    this.directFire = true;
                 } else {
                     wrange = wrange.trim();
                 }
@@ -658,7 +659,7 @@ const EA = (() => {
 
                 let wfp = attributes["weapon" + i + "fp"] || " ";
                 if (wfp.includes("BP")) {
-                    barrageWeapon = (i-1);
+                    this.barrageWeaponNames.push(wname);
                 }
                 let wtraits = attributes["weapon" + i + "traits"] || " ";
                 let wfx = attributes["weapon" + i + "fx"] || " ";
@@ -685,10 +686,10 @@ const EA = (() => {
                 }
 
                 if (wtraits.includes("Single Shot")) {
-                    this.singleShot = true;
+                    this.singleShotWeaponNames.push(wname);
                 }
                 if (wtraits.includes("Sniper")) {
-                    this.sniper = true;
+                    this.sniperWeaponNames.push(wname);
                 }
 
 
@@ -709,7 +710,6 @@ const EA = (() => {
 
             this.weapons = weapons;
             this.maxRange = maxRange;
-            this.barrageWeapon = barrageWeapon;
 
             this.name = token.get("name");
             this.id = id;
@@ -2366,13 +2366,14 @@ const EA = (() => {
 
         //creates barrage template(s) and data related to it
         let shooterID = msg.selected[0]._id;
+        let weaponName = msg.content.split(";")[1];
         let shooter = Units[shooterID];
 log(shooter.name)
         let shooterFormation = Formations[shooter.formationID];
         let totalBP = 0;
         let leader = Units[shooterFormation.leaderID];
         let bm = parseInt(leader.token.get("bar3_value"));
-        let artWeapon = shooter.weapons[shooter.barrageWeapon];        
+        let artWeapon = shooter.weapons.find(e => e.name === weaponName);   
 
         for (let i=0;i<shooterFormation.unitIDs.length;i++) {
             let unit = Units[shooterFormation.unitIDs[i]];
@@ -4254,6 +4255,34 @@ _.each(fxArray, line => {
         }
         AddAbility("Regroup",action,unit.charID);
 
+        action = "!Assault;One;@{selected|token_id};@{target|token_id}";
+        AddAbility("Start Assault",action,unit.charID);
+
+
+        let barrage = unit.barrageWeapon;
+
+        if (unit.directFire) {
+            action = "!DirectFire;@{selected|token_id};@{target|token_id};?{Priority|All|Armour|Infantry|War Engines};?{Ignore Units with Cover|None|All Units with Cover|Infantry with Cover|Vehicles with Cover}"
+            AddAbility("Formation Fire",action,unit.charID);
+        }
+        if (unit.sniperWeaponNames.length > 0) {
+            _.each(unit.sniperWeaponNames, name => {
+                action = "!DirectFire;@{selected|token_id};@{target|token_id};All;None;Sniper";
+                AddAbility(name,action,unit.charID);
+            })
+        }
+        if (unit.singleShotWeaponNames.length > 0) {
+            _.each(unit.singleShotWeaponNames, name => {
+                action = "!DirectFire;@{selected|token_id};@{target|token_id};All;None;Single Shot";
+                AddAbility(name,action,unit.charID);
+            })
+        }
+        if (unit.barrageWeaponNames.length > 0) {
+            _.each(unit.barrageWeaponNames, name => {
+                action = "!CreateBarrage;" + name;
+                AddAbility(name,action,unit.charID);
+            })
+        }
 
 
 
@@ -4588,10 +4617,10 @@ _.each(fxArray, line => {
                 continue; //suppressed
             }
 
-            if (individualWeapon === "Sniper" && (shooter.sniper === false ||  shooter.id !== initialShooter.id)) {
+            if (individualWeapon === "Sniper" && (shooter.sniperWeaponNames.length === 0 ||  shooter.id !== initialShooter.id)) {
                 continue;
             }
-            if (individualWeapon === "Single Shot" && (shooter.singleShot === false || shooter.id !== initialShooter.id)) {
+            if (individualWeapon === "Single Shot" && (shooter.singleShotWeaponNames.length === 0 || shooter.id !== initialShooter.id)) {
                 continue;
             }
 
