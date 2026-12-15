@@ -27,6 +27,12 @@ const EA = (() => {
     }
     let commanderFlag = false;
     let intermingledIDs = [];
+    let directFirePair = {
+        shooterFormationID: "",
+        targetFormationID: "",
+    }
+
+
     let startTime;
     let HexSize, HexInfo, DIRECTIONS;
 
@@ -4600,12 +4606,6 @@ _.each(fxArray, line => {
         for (let i=0;i<shooterFormation.unitIDs.length;i++) {
             let shooter = Units[shooterFormation.unitIDs[i]];
             if (!shooter) {continue};
-            if (individualWeapon === "Sniper" && (shooter.sniper === false ||  shooter.id !== initialShooter.id)) {
-                continue;
-            }
-            if (individualWeapon === "Single Shot" && (shooter.singleShot === false || shooter.id !== initialShooter.id)) {
-                continue;
-            }
 
             let shooterInfo = info.shooterInfo[shooter.id];
             if (!shooterInfo) {continue};
@@ -4632,6 +4632,19 @@ _.each(fxArray, line => {
                 suppressedUnits.push(shooter.name);
                 continue; //suppressed
             }
+
+            if (individualWeapon === "Sniper" && (shooter.sniper === false ||  shooter.id !== initialShooter.id)) {
+                continue;
+            }
+            if (individualWeapon === "Single Shot" && (shooter.singleShot === false || shooter.id !== initialShooter.id)) {
+                continue;
+            }
+
+
+
+
+
+
             if (shooter.special.includes("One in every two units (rounding up) has an Autocannon")) {
                 if (altAutocannon) {
                     //fires on every other, starting with first
@@ -4923,6 +4936,8 @@ log(weapon)
             } //end weapons
 
         } //end shooterformation
+
+
         _.each(suppressedUnits, name => {
             outputCard.body.push(name + " is Suppressed");
         })
@@ -4933,7 +4948,16 @@ log(weapon)
         }
 
 
-        let totalBlastMarkers = (initialBM) ? 1:0;
+        let totalBlastMarkers = 0;
+
+        if (directFirePair.shooterFormationID !== shooterFormation.id || directFirePair.targetFormationID !== targetFormation.id) {
+            totalBlastMarkers += initialBM;
+            directFirePair = {
+                shooterFormationID: shooterFormation.id,
+                targetFormationID: targetFormation.id,
+            }
+        }
+
         let finalCriticals = []; //ones dealt with after all damage
         let casualties = false;
         let lineFlag = false;
@@ -4961,6 +4985,9 @@ log(weapon)
         }
 
         outputCard.body.push("[hr]");
+
+
+
         outputCard.body.push("Blast Markers: " + totalBlastMarkers);
         targetFormation.AddBM(totalBlastMarkers);
         PrintCard();
@@ -5607,6 +5634,14 @@ const LastFormation = (formationIDs) => {
             })
         }
     }) 
+
+    directFirePair = {
+        shooterFormationID: "",
+        targetFormationID: "",
+    }
+
+
+
 }
 
 const ClearHits = () => {
