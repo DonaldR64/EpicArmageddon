@@ -4945,16 +4945,8 @@ _.each(fxArray, line => {
         }
 
 
+
         let totalBlastMarkers = 0;
-
-        if (directFirePair.shooterFormationID !== shooterFormation.id || directFirePair.targetFormationID !== targetFormation.id) {
-            totalBlastMarkers += initialBM;
-            directFirePair = {
-                shooterFormationID: shooterFormation.id,
-                targetFormationID: targetFormation.id,
-            }
-        }
-
         let finalCriticals = []; //ones dealt with after all damage
         let casualties = false;
         let lineFlag = false;
@@ -4983,11 +4975,29 @@ _.each(fxArray, line => {
 
         outputCard.body.push("[hr]");
 
-log(outputCard.faction)
+        let alreadyFiredAt = true; //stops waves of fire breaking a formation when technically they all happpen at once
+        if (directFirePair.shooterFormationID !== shooterFormation.id || directFirePair.targetFormationID !== targetFormation.id) {
+            totalBlastMarkers += initialBM;
+            directFirePair = {
+                shooterFormationID: shooterFormation.id,
+                targetFormationID: targetFormation.id,
+            }
+            alreadyFiredAt = false;
+        }
+        
+//log("AF: " + alreadyFiredAt)
+//log(totalBlastMarkers)
+//log(targetFormation.Broken())
 
+        if (totalBlastMarkers > 0) {
+            if (alreadyFiredAt && targetFormation.Broken()) {
+                //no BMs added
+            } else {
+                outputCard.body.push("Blast Markers: " + totalBlastMarkers);
+                targetFormation.AddBM(totalBlastMarkers);
+            }
+        }
 
-        outputCard.body.push("Blast Markers: " + totalBlastMarkers);
-        targetFormation.AddBM(totalBlastMarkers);
         PrintCard();
 
         DirectFX(fxArray);
