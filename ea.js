@@ -110,7 +110,6 @@ const EA = (() => {
     const SM = {
         reactor: "status_red", //temp,
         transport: "status_green",
-        slowfiring: "status_brown",
 
     }; 
 
@@ -4672,6 +4671,16 @@ _.each(fxArray, line => {
                         continue;
                     }
                 }
+                if (weapon.traits.includes("Single Shot")) {
+                    let tooltip = shooter.token.get("tooltip");
+                    if (tooltip.includes(weapon.name)) {
+                        continue;
+                    }
+                }
+
+
+
+
 
                 if (weapon.traits.includes("Sniper") && individualWeapon !== "Sniper") {
                     continue;
@@ -4928,6 +4937,13 @@ _.each(fxArray, line => {
                     shooter.token.set("tooltip", weapon.name + " Fired");
                     shooter.token.set("show_tooltip",true);
                 }
+
+                if (weapon.traits.includes("Single Shot")) {
+                    shooter.token.set("tooltip", weapon.name + " Used");
+                    shooter.token.set("show_tooltip",true);
+                }
+
+
 
 
             } //end weapons
