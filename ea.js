@@ -4073,7 +4073,7 @@ const FireBarrage = () => {
             sendChat("","Need to Select a Unit");
             return;
         }
-        let priority = msg.content.split(";")[1] || "BM";
+        let priority = msg.content.split(";")[1];
         let id = msg.selected[0]._id;
         let unit = Units[id];
         let formation = Formations[unit.formationID];
@@ -4237,9 +4237,9 @@ _.each(fxArray, line => {
         
         //activate
         if (unit.special.includes("Skimmer")) {
-            action = "!Activate;@{selected|token_id};?{Action|Advance|Engage|Double|March|Marshal|Overwatch|Sustained Fire};?{Popup if able|No|Yes}";
+            action = "!Activate;@{selected|token_id};?{Order|Advance|Engage|Double|March|Marshal|Overwatch|Sustained Fire};?{Popup if able|No|Yes}";
         } else {
-            action = "!Activate;@{selected|token_id};?{Action|Advance|Engage|Double|March|Marshal|Overwatch|Sustained Fire}";
+            action = "!Activate;@{selected|token_id};?{Order|Advance|Engage|Double|March|Marshal|Overwatch|Sustained Fire}";
         }
         AddAbility("Activate",action,unit.charID);
 
@@ -4247,8 +4247,11 @@ _.each(fxArray, line => {
             action = "!LoadUnload;?{Action|Load|Unload};@{selected|token_id};@{target|token_id}";
             AddAbility("Transport",action,unit.charID);
         }
-
-        action = "!Regroup;?{Priority|Blast Markers|Shields}";
+        if (unit.special.includes("Void")) {
+            action = "!Regroup;?{Priority|Blast Markers|Shields}";
+        } else {
+            action = "!Regroup";
+        }
         AddAbility("Regroup",action,unit.charID);
 
 
