@@ -2884,7 +2884,7 @@ log(transportCapacity)
         SetupCard(transportUnit.name,action,transportUnit.faction);
 
         if (state.EA.currentFormationID !== transportUnit.formationID && state.EA.turn > 0 && offboard === false) {
-            outputCard.push("Not the Active Formation");
+            outputCard.body.push("Not the Active Formation");
             PrintCard();
             return;
         }
