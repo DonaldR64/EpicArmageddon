@@ -4304,7 +4304,7 @@ _.each(fxArray, line => {
             })
         }
 
-
+        AddAbility("Waypoint","!SetWaypoint",unit.charID);
 
 
 
@@ -6150,7 +6150,15 @@ const aStar = (unit,goalHex,note = "") => {
         state.EA.moveMarkers = [];
     }
 
-
+    const SetWaypoint = (msg) => {
+        if (!msg.selected) {return};
+        let unit = Units[msg.selected[0]._id];
+        if (!unit) {return};
+        unit.startHexLabel = unit.hexLabels[0];
+        let mp = parseInt(unit.token.get("bar4_value"));
+        unit.token.set("bar4_max",mp);
+        sendChat("","Waypoint Set");
+    }
 
 
 
@@ -6276,7 +6284,9 @@ const aStar = (unit,goalHex,note = "") => {
             case '!Assault':
                 Assault(msg);
                 break;
-
+            case '!SetWaypoint':
+                SetWaypoint(msg);
+                break;
 
         }
     };
