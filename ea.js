@@ -554,9 +554,15 @@ const EA = (() => {
 
             this.offboard = true;
             this.los = "Normal";
-            this.cover = {"Infantry": false, "Vehicle": false},
-            this.move = {"Infantry": 1, "Vehicle": 1, "War Engine": 1},
+            this.cover = {"Infantry": false, "Vehicle": false};
+            this.move = {"Infantry": 1, "Vehicle": 1, "War Engine": 1};
+
             this.road = false;
+            this.rubble = false;
+            this.fire = false;
+            this.burntOut = false;
+
+
 
             HexMap[this.label] = this;
         }
