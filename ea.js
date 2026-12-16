@@ -2268,7 +2268,7 @@ const EA = (() => {
             currentBarrage: "",
             lastFormationIDs: [],
             moveMarkers: [],
-
+            currentFormationID: "",
 
 
         }
@@ -2713,6 +2713,7 @@ log(shooter.name)
             }
         }
         formation.action = action;
+        state.EA.currentFormationID = formation.id;
 
         if (action === "Overwatch") {
             leaderAura = "#9900ff";
@@ -2882,7 +2883,11 @@ log(transportCapacity)
 
         SetupCard(transportUnit.name,action,transportUnit.faction);
 
-
+        if (state.EA.currentFormationID !== transportUnit.formationID) {
+            outputCard.push("Not the Active Formation");
+            PrintCard();
+            return;
+        }
 
 
 
@@ -5599,6 +5604,7 @@ const LastFormation = (formationIDs) => {
         shooterFormationID: "",
         targetFormationID: "",
     }
+    RemoveMoveMarkers();
 
 
 
