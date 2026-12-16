@@ -2879,11 +2879,11 @@ log(shooter.name)
         let transportCapacity = transportUnit.special.find(e => e.includes("Transport")) || "0";
         transportCapacity = parseInt(transportCapacity.replace(/[^\d]/g,""));
 log(transportCapacity)
-
+        let offboard = HexMap[transportUnit.hexLabels[0]].offboard
 
         SetupCard(transportUnit.name,action,transportUnit.faction);
 
-        if (state.EA.currentFormationID !== transportUnit.formationID) {
+        if (state.EA.currentFormationID !== transportUnit.formationID && state.EA.turn > 0 && offboard === false) {
             outputCard.push("Not the Active Formation");
             PrintCard();
             return;
