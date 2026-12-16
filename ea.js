@@ -2317,7 +2317,7 @@ const EA = (() => {
         });
         if (type) {
             if (type === "All") {
-                list = []; //names of tokens to remove
+                list = ["Map Marker"]; //names of tokens to remove
             } else {
                 list = [type];
             }
@@ -2921,7 +2921,7 @@ log(transportCapacity)
             state.EA.passengerID[transportUnitID].push(passengerUnitID);
             let point =  PlayerBoxes[passengerUnit.player];
             let boxLabel = point.label();                
-            MoveHex(boxLabel,passengerUnit.hexLabels[0],passengerUnit);
+            MoveHex(boxLabel,passengerUnit);
             passengerUnit.transportID = transportUnitID;
 
             transportUnit.token.set(SM.transport,true);
@@ -2952,7 +2952,7 @@ log(transportCapacity)
                 toBack(transportUnit.token);
                 _.each(passengerIDs, id => {    
                     let passenger = Units[id];
-                    MoveHex(transportUnit.hexLabel[0],passenger.hexLabel[0],passenger);
+                    MoveHex(transportUnit.hexLabels[0],passenger);
                     passenger.token.set(SM.transport,false);
                     passenger.transportID = "";
                 })
@@ -4251,8 +4251,10 @@ _.each(fxArray, line => {
         AddAbility("Activate",action,unit.charID);
 
         if (unit.special.find(e => e.includes("Transport"))){
-            action = "!LoadUnload;?{Action|Load|Unload};@{selected|token_id};@{target|token_id}";
-            AddAbility("Transport",action,unit.charID);
+            action = "!LoadUnload;Load;@{selected|token_id};@{target|token_id}";
+            AddAbility("Load",action,unit.charID);
+            action = "!LoadUnload;Unload;@{selected|token_id}";
+            AddAbility("Unload",action,unit.charID);
         }
         if (unit.special.find(e => e.includes("Void"))) {
             action = "!Regroup;?{Priority|Blast Markers|Shields}";
@@ -6079,17 +6081,9 @@ const aStar = (unit,goalHex,note = "") => {
             let lastHex = HexMap[lastNode.label];
             let angle = startHex.cube.angle(lastHex.cube);
             unit.token.set({
-                left: lastHex.centre.x,
-                top: lastHex.centre.y,
                 rotation: angle,
             })
-            unit.hexLabels = [lastHex.label];
-            if (unit.large) {
-                let neighbours = HexMap[lastHex.label].cube.neighbours();
-                _.each(neighbours, cube => {
-                    unit.hexLabels.push(cube.label());
-                })
-            }
+            MoveHex(lastNode.label,unit);
             let remainingMove = movePoints - lastNode.cost;
             unit.token.set("bar4_value",remainingMove);
 
