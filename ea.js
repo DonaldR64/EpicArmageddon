@@ -573,7 +573,35 @@ const EA = (() => {
             return dist;
         }
 
-        
+        PlaceFire() {
+            if (this.fire !== false) {return};
+            if (this.burntOut !== false) {return};
+            this.fire = CreateMarker(this,"Fire");
+            for (let i=0;i<this.tokenIDs.length;i++) {
+                let unit = Units[this.tokenIDs[i]];
+                if (unit) {
+                    outputCard.body.push(unit.name + " must retreat");
+                }
+            }
+        }
+        PlaceRubble() {
+            if (this.rubble !== false) {return};
+            let fireToken = getObj("graphic",this.fire);
+            if (fireToken) {fireToken.remove()};
+            this.fire = false;
+            this.rubble = CreateMarker(this,"Rubble");
+        }
+        PlaceBurntOut() {
+            if (this.burntOut !== false) {return};
+            let fireToken = getObj("graphic",this.fire);
+            if (fireToken) {fireToken.remove()};
+            this.fire = false;
+            this.burntOut = CreateMarker(this,"BurntOut");
+        }
+
+
+
+
 
 
     }
@@ -4312,19 +4340,11 @@ _.each(fxArray, line => {
 
     }
 
-    const CreateMarker = (hex,type,layer = "map",cost = 0,img,charID) => {
+    const CreateMarker = (hex,type,layer = "map") => {
         let c = hex.centre;
         let width,height,deltaLeft,deltaTop,markerName;
         let rotation = 0;
-        if (type === "Move") {
-            cost = Math.round(cost);
-            img = getCleanImgSrc(MoveMarkers[cost]);
-            width = 25;
-            height = 25;
-            deltaLeft = 0;
-            deltaTop = 50;
-            markerName = "Map Marker";
-        }  
+        let img;
         if (type === "Fire") {
             img = "https://files.d20.io/images/444760310/hU74_47luSi2mkY1ejzjcQ/thumb.png?1749828980";
             width = 70;
@@ -4343,37 +4363,6 @@ _.each(fxArray, line => {
             markerName = "BurntOut";
             rotation = randomInteger(360);
         }
-        if (type === "Placed Minefield") {
-            img = "https://files.d20.io/images/505777861/9mXv-M-ZFckh52Mr_Euztw/thumb.webp?1793302950";
-            width = 60;
-            height = 60;
-            deltaLeft = 0;
-            deltaTop = 0;
-            markerName = "Placed Minefield";
-            rotation = randomInteger(360);
-        }
-        if (type === "Random Minefield") {
-            img = "https://files.d20.io/images/505793211/A1kfn3sCzAg-FkV8YY0RpQ/thumb.png?1793312501";
-            width = 60;
-            height = 60;
-            deltaLeft = 0;
-            deltaTop = 0;
-            markerName = "Random Minefield";
-            rotation = randomInteger(360);
-        }
-        if (type === "Collapsed Bridge") {
-            img = "https://files.d20.io/images/506243513/gEK1bAG5_Q-yUjoiVZX-2A/thumb.png?1793658390";
-            width = 70;
-            height = 20;
-
-            let deltas = {"North": [0,-35], "Northeast": [25,-25],"Southeast": [25,25], "South": [0,35], "Southwest": [-25,25],"Northwest": [-25,-25]};
-            let rotations = {"North": 0,"Northeast": 45, "Southeast": -45, "South": 0, "Southwest": 45, "Northwest": -45};
-
-            deltaLeft = deltas[cost][0];
-            deltaTop = deltas[cost][1];
-            markerName = "Collapsed Bridge";
-            rotation = rotations[cost];
-        }
 
         if (type === "Rubble") {
             img = "https://files.d20.io/images/77961532/DcvUgeQt27Ip3NMDRhL2bQ/thumb.png?1554150576";
@@ -4385,51 +4374,7 @@ _.each(fxArray, line => {
             markerName = "Rubble";
         }
 
-
-        if (type === "Smoke") {
-            img = "https://files.d20.io/images/196609276/u8gp3vcjYAunqphuw6tgWw/thumb.png?1611938031";
-            width = 80;
-            height = 80;
-            deltaLeft = 0;
-            deltaTop = 0;
-            rotation = randomInteger(360);
-            markerName = "Smoke";
-            charID = "-P5CWq0Pa22hd7EqjqZ7";
-            layer = "foreground";
-        }
-        if (type === "Dispersed Smoke") {
-            img = "https://files.d20.io/images/196609296/i7Z60RNt9RLwdAuC911UBw/thumb.png?1611938037";
-            width = 80;
-            height = 80;
-            deltaLeft = 0;
-            deltaTop = 0;
-            rotation = randomInteger(360);
-            markerName = "Dispersed Smoke";
-            layer = "foreground";
-        }
-        if (type === "Wreck") {
-            width = 80;
-            height = 65;
-            deltaLeft = 0;
-            deltaTop = 0;
-            markerName = "Wreck";
-            layer = "map";
-            img = "https://files.d20.io/images/505754200/CPe5JvMCpBFAx79NGuhz4g/thumb.png?1793287244";
-        }
-        if (type === "Chemical") {
-            width = 80;
-            height = 80;
-            deltaLeft = 0;
-            deltaTop = 0;
-            markerName = "Chemical";
-            layer = "foreground";
-            img = "https://files.d20.io/images/505859483/caBaVUt0iwODzkh1cGKZmg/thumb.webp?1793379338";
-        }
-
-
-
         img = getCleanImgSrc(img);
-
 
         let newToken = createObj("graphic", {
             left: c.x + deltaLeft,
@@ -4442,10 +4387,6 @@ _.each(fxArray, line => {
             imgsrc: img,
             layer: layer,
         })
-
-        if (charID && newToken) {
-            newToken.set("represents",charID);
-        }
 
         if (newToken) {
             toFront(newToken);
@@ -5972,14 +5913,22 @@ const aStar = (unit,goalHex,note = "") => {
 //log(stepHex)
 //log(unit.moveType)
 //log(stepHexCost)
-
+            if (stepHex.rubble !== false || stepHex.burntOut !== false) {
+                stepHexCost = HexTerrain.Rubble[moveType];
+            }
+            if (stepHex.fire !== false) {
+                stepHexCost = 1000;
+            }
             let elevationChange = Math.max(0,stepHex.level - nodeHex.level);
             stepHexCost += elevationChange;
+
             if (elevationChange > 1) {
-                stepHexCost += 1000;
+                stepHexCost = 1000;
             }
-            if (stepHex.road) {stepHexCost = 1};
-            if (stepHexCost !== 1000 && unit.special.includes("Walker")) {
+
+            if (stepHex.road && stepHex.rubble === false && stepHex.fire === false && stepHex.burntOut === false) {stepHexCost = 1};
+
+            if (unit.special.includes("Walker")) {
                 stepHexCost = Math.max(stepHexCost - 1, 1);
             }
 
