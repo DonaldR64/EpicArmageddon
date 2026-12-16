@@ -2638,6 +2638,13 @@ log(shooter.name)
             return;
         }
 
+        _.each(formation.unitIDs, id => {
+            let unit = Units[id];
+            let label = new Point(unit.token.get("left"),unit.token.get("top")).label();
+            MoveHex(label,unit);
+        })
+
+
         let roll = randomInteger(6);
 
         tip = '[' + target + '](#" class="showtip" title="' + tip + ')';
