@@ -4250,11 +4250,11 @@ _.each(fxArray, line => {
         }
         AddAbility("Activate",action,unit.charID);
 
-        if (unit.special.includes("Transport")) {
+        if (unit.special.find(e => e.includes("Transport"))){
             action = "!LoadUnload;?{Action|Load|Unload};@{selected|token_id};@{target|token_id}";
             AddAbility("Transport",action,unit.charID);
         }
-        if (unit.special.includes("Void")) {
+        if (unit.special.find(e => e.includes("Void"))) {
             action = "!Regroup;?{Priority|Blast Markers|Shields}";
         } else {
             action = "!Regroup";
@@ -4441,71 +4441,14 @@ _.each(fxArray, line => {
     }
 
     const MoveHex = (newLabel,unit) => {
-
-//split this into a movehex - that just changes the .tokenIDs and hexlabels
-//and an aStar routine that determines path and the endhex
-//aircraft and spacecraft - dont feed into astar
-
-
-
         let newLabels = [newLabel];
         let newHex = HexMap[newLabel];
-        let oldHex = HexMap[unit.hexLabels[0]];
         if (unit.large) {
             let neighbours = HexMap[newLabel].cube.neighbours();
             _.each(neighbours, cube => {
                 newLabels.push(cube.label())
             })
-        }
-
-        let illegal = false;
-
-//astar in here
-//look at speed, distance, cost, work out route 
-//cant enter enemy, and if comes next to enemy stops
-
-
-
-
-        if (newHex.Distance(oldHex) > 1 && oldHex.offboard === false && newHex.offboard === false) {
-            illegal = true;
-        } else if (state.EA.turn > 0) {
-            for (let i=0;i<newLabels.length;i++) {
-                let label = newLabels[i];
-                let hex = HexMap[label];
-                if (hex.move[unit.moveType] === 1000) {
-                    illegal = true;
-                }
-                if (unit.special.includes("Skimmer") || unit.special.includes("Support")) {
-                    illegal = false;
-                }
-
-//add barging here
-                let tIDs = hex.tokenIDs;
-                for (let j=0;j<tIDs.length;j++) {
-                    let unit2 = Units[tIDs[j]];
-                    if (!unit2) {continue}
-                    if (unit2.faction !== unit.faction) {
-                        illegal = true;
-                    } else if ((unit2.type.includes("Vehicle") || unit2.type === "War Engine") && (unit.special.includes("Skimmer") || unit.special.includes("Support"))) {
-                        illegal = true;
-                    }
-                }
-                if (illegal === true) {break};
-            }
-        }
-
-
-        if (illegal === true) {
-            PlaySound("Bap")
-            unit.token.set({
-                left: oldHex.centre.x,
-                top: oldHex.centre.y,
-            })        
-            return;
-        }
-
-        
+        }        
         _.each(unit.hexLabels,label => {
             let hex = HexMap[label];
             let index = hex.tokenIDs.indexOf(unit.id);
@@ -4513,15 +4456,11 @@ _.each(fxArray, line => {
                 hex.tokenIDs.splice(index,1);
             }
         })
-
-
-
         unit.hexLabels = newLabels;
         unit.token.set({
             left: newHex.centre.x,
             top: newHex.centre.y
         })
-
         _.each(newLabels,label => {
             let hex = HexMap[label];
             let index = hex.tokenIDs.indexOf(unit.id);
@@ -4529,8 +4468,6 @@ _.each(fxArray, line => {
                 hex.tokenIDs.push(unit.id);
             }
         })
-
-
     }
 
 
