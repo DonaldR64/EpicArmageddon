@@ -1265,8 +1265,8 @@ log(transportsHexLabel)
                 let passInfo = this.Destroy(lastHit,crossfire);
                 if (passInfo.casualties.length > 0) {result.passengerCasualties = passInfo.casualties};
                 if (passInfo.bm > 0) {result.blastMarkers += passInfo.bm};
-
-
+            } else if (damageDone > 0) {
+                this.token.set("bar1_value",hp);
             }
 
             return result;
@@ -1509,7 +1509,7 @@ log(transportsHexLabel)
                     let pt = new Point(unit.token.get("left"),unit.token.get("top"));
                     let hex = HexMap[pt.label()];
                     if (hex && hex.offboard === false) {
-                        points.push(HexMap[unit.hexLabels[0]].centre);
+                        points.push(pt);
                     }
                 }
             }
