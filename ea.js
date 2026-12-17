@@ -907,6 +907,7 @@ const EA = (() => {
             this.token.set("layer","map");
             let formation = Formations[this.formationID]
             formation.RemoveUnit(this.id);//will also select new leader if needed in this routine
+            let transportsHexLabel = this.hexLabels[0];
 
             _.each(this.hexLabels, hexLabel => {
                 index = HexMap[hexLabel].tokenIDs.indexOf(this.id);
@@ -932,6 +933,14 @@ const EA = (() => {
                     outputCard.body.push("P: " + passenger.name + ": " + result.finalStatus);
                     if (result.casualty === true) {
                         passengerInfo.casualties.push(formID)
+                    } else {
+                        // move passenger to transport location
+                        MoveHex(transportsHexLabel,passenger);
+                        passenger.token.set(SM.transport,false);
+                        passenger.token.set("bar4_value",0);
+                        passenger.token.set("bar4_max",0);
+                        passenger.transportID = "";
+                        passenger.startHexLabel = transportUnit.hexLabels[0];
                     }
                     passengerInfo.bm += result.blastMarkers;
                 })
@@ -1485,7 +1494,10 @@ const EA = (() => {
             for (let i=0;i<len;i++) {
                 let unit = Units[this.unitIDs[i]];
                 if (unit) {
-                    points.push(HexMap[unit.hexLabels[0]].centre);
+                    let hex = HexMap[unit.hexLabels[0]];
+                    if (hex && hex.offboard === false) {
+                        points.push(HexMap[unit.hexLabels[0]].centre);
+                    }
                 }
             }
             return points;
@@ -2938,10 +2950,10 @@ log(shooter.name)
                 errorMsgs.push("Passenger does not have enough Movement to Load");
             }
             if (dist > 1) {
-                errorMsg.push("Too Far Apart");
+                errorMsgs.push("Too Far Apart");
             }
             if (transportUnit.type !== "War Engine" && transportUnit.formationID !== passengerUnit.formationID) {
-                errorMsg.push("Can only Load Units from own Formation");
+                errorMsgs.push("Can only Load Units from own Formation");
             }
 
             let passengerIDs = state.EA.passengerID[transportUnitID];
