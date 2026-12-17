@@ -908,7 +908,7 @@ const EA = (() => {
             let formation = Formations[this.formationID]
             formation.RemoveUnit(this.id);//will also select new leader if needed in this routine
             let transportsHexLabel = this.hexLabels[0];
-
+log(transportsHexLabel)
             _.each(this.hexLabels, hexLabel => {
                 index = HexMap[hexLabel].tokenIDs.indexOf(this.id);
                 if (index > -1) {
@@ -924,7 +924,6 @@ const EA = (() => {
             }
 
             if (passengerIDs.length > 0) {
-                outputCard.body.push("[hr]");
                 _.each(passengerIDs, id => {
                     let passenger = Units[id];
                     let formID = passenger.formationID;
@@ -940,7 +939,7 @@ const EA = (() => {
                         passenger.token.set("bar4_value",0);
                         passenger.token.set("bar4_max",0);
                         passenger.transportID = "";
-                        passenger.startHexLabel = transportUnit.hexLabels[0];
+                        passenger.startHexLabel = transportsHexLabel;
                     }
                     passengerInfo.bm += result.blastMarkers;
                 })
@@ -1412,7 +1411,14 @@ const EA = (() => {
 
         Broken() {
             let leader = Units[this.leaderID];
-            let broken = leader.token.get("aura1_color") === "#ff0000" ? true:false;
+            let broken = false;
+            if (!leader) {
+                if (this.unitIDs.length > 0) {
+                    sendChat("","Error in Broken / Formation Leader");
+                }
+                return false;
+            }
+            broken = leader.token.get("aura1_color") === "#ff0000" ? true:false;
             return broken;
         }
 
@@ -1448,6 +1454,12 @@ const EA = (() => {
             };
             if (this) {
                 let leader = Units[this.leaderID];
+                if (!leader) {
+                    if (this.unitIDs.length > 0) {
+                        sendChat("","Error in Formation");
+                    }
+                    return;
+                }
                 let bm = parseInt(leader.token.get("bar3_value"));
                 let max = parseInt(leader.token.get("bar3_max"));
 
@@ -1494,7 +1506,8 @@ const EA = (() => {
             for (let i=0;i<len;i++) {
                 let unit = Units[this.unitIDs[i]];
                 if (unit) {
-                    let hex = HexMap[unit.hexLabels[0]];
+                    let pt = new Point(unit.token.get("left"),unit.token.get("top"));
+                    let hex = HexMap[pt.label()];
                     if (hex && hex.offboard === false) {
                         points.push(HexMap[unit.hexLabels[0]].centre);
                     }
