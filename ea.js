@@ -3117,7 +3117,7 @@ const GroupLOS = (msg) => {
         let formationLOS = FormationLOS(shooterFormation,targetFormation);
         if (formationLOS.noTargets) {continue};
 
-        outputCard.body.push("[" + colours[c] + "]&#11035;[/#]" + targetFormation.name + " in LOS");
+        outputCard.body.push("[" + colours[c] + "]" + targetFormation.name + "[/#]");
 
         if (formationLOS.infantryInCover) {
             outputCard.body.push("   Infantry in Cover");
