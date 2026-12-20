@@ -3395,6 +3395,8 @@ const FormationLOS = (shooterFormation,targetFormation) => {
             if (!target) {continue};
             let losResult = LOS(shooter,target);
             if (losResult.los === false && shooter.indirectFire === false) {continue};
+log(shooter.name + " / " + target.name)
+log(losResult)
             if (target.type === "Infantry") {
                 if (losResult.obscured || losResult.cover) {
                     info.infantryInCover.push(target.id);
