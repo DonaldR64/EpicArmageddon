@@ -662,6 +662,7 @@ const EA = (() => {
             this.sniperWeaponNames = [];
             this.singleShotWeaponNames = [];
             this.directFire = false;
+            this.indirectFire = false;
 
             for (let i=1;i<6;i++) {
                 let equip = attributes["weapon" + i + "equipped"] || "Off";
@@ -725,6 +726,10 @@ const EA = (() => {
                 if (wtraits.includes("Sniper")) {
                     this.sniperWeaponNames.push(wname);
                 }
+                if (wtraits.includes("Indirect")) {
+                    this.indirectFire = true;
+                }
+
 
 
                 let weapon = {
@@ -3093,55 +3098,46 @@ log(shooter.name)
         log("Check LOS " + elapsed/1000 + " seconds");
     }
 
+const GroupLOS = (msg) => {
+    let id = msg.selected[0]._id;
+    let shooter = Units[id];
+    let shooterFormation = Formations[shooter.formationID];
 
-    const GroupLOS = (msg) => {
-//redo this
-        startTime = Date.now();
+    SetupCard("LOS Check","",shooter.faction);
 
-        let Tag = msg.content.split(";");
-        let unit1 = Units[Tag[1]];
-        let unit2 = Units[Tag[2]];
-        if (!unit1 || !unit2) {
-            sendChat("","Invalid Units")
-            return;
+    let sc = HexMap[Units[shooterFormation.leaderID].hexLabels[0]].centre;
+
+    let colours = ["#000000","#ff0000","#ff80ed","#00ffff","#ffffff","#008080","#ffd700","#0000ff","#ffa500","#40e0d0","#b0e0e6","#d3ffce","#ff7373","#bada55","#666666","#800000","#00ff00","#fff68f","#800080","#ff00ff","#065535"];
+    let c = 0;
+
+    let keys = Object.keys(Formations);
+    for (let i=0;i<keys.length;i++) {
+        let targetFormation = Formations[keys[i]];
+        if (targetFormation.player === shooterFormation.player) {continue};
+        let formationLOS = FormationLOS(shooterFormation,targetFormation);
+        if (formationLOS.noTargets) {continue};
+
+        outputCard.body.push("[" + colours[c] + "]&#9632;[/#]" + targetFormation.name + " in LOS");
+
+        if (formationLOS.infantryInCover) {
+            outputCard.body.push("   Infantry in Cover");
         }
-        let shooterFormation = Formations[unit1.formationID];
-        let targetFormation = Formations[unit2.formationID];
-
-        let info = FormationLOS(shooterFormation,targetFormation);
-
-        let shooterCentroid = shooterFormation.Centroid();
-        let targetCentroid = targetFormation.Centroid();
-
-        SetupCard("LOS Check","",unit1.faction);
-
-        let keys = Object.keys(info.shooterInfo);
-        if (keys.length === 0) {
-            outputCard.body.push("No LOS");
-        } else {
-            let res = "Target Unit not in Cover and not Obscured";
-            let colour = "#00ff00";
-            if (info.obscured) {
-                colour = "#ffff00";
-                res = "Some Targets are Obscured";
-            }
-            if (info.cover) {
-                colour = "#ff0000";
-                res = "Some Targets have Cover";
-            }
-            outputCard.body.push(res);
-            DrawLine(HexMap[shooterCentroid].centre, HexMap[targetCentroid].centre, colour, "LOS");
-
-            let crossfire = Crossfire(shooterFormation.id,targetFormation.id);
-            if (crossfire) {
-                outputCard.body.push("Fire may Benefit from Crossfire");
-            }
+        if (formationLOS.vehiclesInCover) {
+            outputCard.body.push("   Vehicles in Cover");
         }
-        PrintCard();
-        let elapsed = Date.now()-startTime;
-        log("Check LOS " + elapsed/1000 + " seconds");
+
+        outputCard.body.push("   Avg. Range: " + formationLOS.averageRange);
+
+        let tc = HexMap[Units[targetFormation.leaderID].hexLabels[0]].centre;
+
+        DrawLine(sc, tv, colours[c], "LOS");
+        outputCard.body.push("[hr]");
+        c++;
+        if (c >= colours.length) {c=0};
     }
 
+    PrintCard();
+}
 
 
 
@@ -3362,97 +3358,81 @@ log(shooter.name)
         }
 //log(shooter.name + " - " + target.name)
 //log(result)
-
-
         return result;
     }
 
 
-    const FormationLOS = (shooterFormation,targetFormation) => {
+const FormationLOS = (shooterFormation,targetFormation) => {
 
-        let shooterCentroid = shooterFormation.Centroid();
-        let targetCentroid = targetFormation.Centroid();
+    let results = {
+        shooterInfo: {},
+        noTargets: true,
+        infantryInCover: false,
+        vehiclesInCover: false,
+        averageRange: 0,
+    }
 
-        //shooters sorted back to front
-        shooterFormation.unitIDs.sort((a,b) => 
-            Units[b].HexDistance(targetCentroid) - Units[a].HexDistance(targetCentroid)
-        )
+    shooterNum = 0;
 
-        //targets sorted front to back
-        targetFormation.unitIDs.sort((a,b) => 
-            Units[a].HexDistance(shooterCentroid) - Units[b].HexDistance(shooterCentroid)
-        )
+    for (let i=0;i<shooterFormation.unitIDs.length;i++) {
+        let shooter = Units[shooterFormation.unitIDs[i]];
+        if (!shooter) {continue};
 
         let info = {
+            closest: 1000, //range of closest targets
+            targetInfo: [], //targets arranged by priority set below
             infantryInCover: [],
             infantryInOpen: [],
             vehiclesInCover: [],
             vehiclesInOpen: [],
-            shooterInfo: {},
-            noTargets: true,
+
         }
 
-        for (let i=0;i<shooterFormation.unitIDs.length;i++) {
-            let shooter = Units[shooterFormation.unitIDs[i]];
-            if (!shooter) {
-                log("Shooter ID: " + shooterFormation.unitIDs[i])
-            }
-            let shooterInfo = {
-                closest: 1000,
-                targetInfo: [],
-            }
-
-            for (let j=0;j<targetFormation.unitIDs.length;j++) {
-                let target = Units[targetFormation.unitIDs[j]];
-                if (!target) {
-                    log("Target ID" + targetFormation.unitIDs[j])
+        for (let j=0;j<targetFormation.unitIDs.length;j++) {
+            let target = Units[targetFormation.unitIDs[j]];
+            if (!target) {continue};
+            let losResult = LOS(shooter,target);
+            if (losResult.los === false && shooter.indirectFire === false) {continue};
+            if (target.type === "Infantry") {
+                if (losResult.obscured || losResult.cover) {
+                    info.infantryInCover.push(target.id);
+                    results.infantryInCover = true;
+                } else {
+                    info.infantryInOpen.push(target.id);
                 }
-                let losResult = LOS(shooter,target);
-                let cover = false;
-                if (losResult.los === false) {
-                    continue;
-                }
-                if (target.type === "Infantry") {
-                    if (losResult.obscured || losResult.cover) {
-                        info.infantryInCover.push(target.id);
-                        cover = true;
-                    } else {
-                        info.infantryInOpen.push(target.id);
-                    }
-                }
-                if (target.type.includes("Vehicle")) {
-                    if (losResult.obscured || losResult.cover) {
-                        info.vehiclesInCover.push(target.id);
-                        cover = true;
-                    } else {
-                        info.vehiclesInOpen.push(target.id);
-                    }
-                }
-
-                shooterInfo.closest = Math.min(shooterInfo.closest, losResult.distance)
-
-                shooterInfo.targetInfo.push({
-                    id: target.id,
-                    range: losResult.distance,
-                    arcs: losResult.arcs,
-                    cover: cover,
-                })
             }
-            if (shooterInfo.targetInfo.length > 0) {
-                info.noTargets = false;
-                info.shooterInfo[shooter.id] = shooterInfo;
+            if (target.type.includes("Vehicle")) {
+                if (losResult.obscured || losResult.cover) {
+                    info.vehiclesInCover.push(target.id);
+                    results.vehiclesInCover = true;
+                } else {
+                    info.vehiclesInOpen.push(target.id);
+                }
             }
-        }
+            info.closest = Math.min(info.closest,losResult.distance);
+            info.targetInfo.push({
+                id: target.id,
+                losResult: losResult,
+            })
+            results.noTargets = false;
+        }//end target array
+        results.shooterInfo[shooter.id] = info;
+        results.averageRange += info.closest
+        shooterNum++;
+    }//end shooter array
+    results.averageRange = Math.floor(results.averageRange/shooterNum);
+    return results;
+}
 
-        info.infantryInCover = [...new Set(info.infantryInCover)];
-        info.infantryInOpen = [...new Set(info.infantryInOpen)];
-        info.vehiclesInCover = [...new Set(info.vehiclesInCover)];
-        info.vehiclesInOpen = [...new Set(info.vehiclesInOpen)];
-        //returns array of targets in LOS of shooter
-        //will need to determine if in arc, range of a weapon
 
-        return info;
-    }
+
+
+
+
+
+
+
+
 
     const Crossfire = (shooterFormationID,targetFormationID) => {
         let targetFormation = Formations[targetFormationID];
