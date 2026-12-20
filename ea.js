@@ -1630,30 +1630,48 @@ log(transportsHexLabel)
 
         Rally() {
             let leader = Units[this.leaderID];
-            let target = leader.initiative;
+            let target = leader.init;
             let tip = "Initiative: " + target;
-            if (this.Broken()) {
+            let broken = this.Broken();
+            if (broken) {
                 target += 2;
-                tip += "<br>Broken -2";
+                tip += "<br>Broken: -2";
             }
             if (EnemysNearby(this)) {
                 target += 1;
-                tip += "<br>Enemies within 12";
+                tip += "<br>Enemies within 12: -1";
             }
             let roll = randomInteger(6);
             SetupCard(this.name,"Rally",this.faction);
-            outputCard.body.push(DisplayDice(roll,Factions[this.faction].dice,24) + " vs. " + target + "+");
+            let targetTip = '[' + target + '+](#" class="showtip" title="' + tip + ')'
+            outputCard.body.push(DisplayDice(roll,Factions[this.faction].dice,24) + " vs. " + targetTip);
             if (roll >= target) {
-
-
-
+                outputCard.body.push("Success!");
+                let bm = 0;
+                if (broken) {
+                    outputCard.body.push("The Formation Rallies!");
+                    _.each(this.unitIDs, unitID => {
+                        let unit = Units[unitID];
+                        bm += unit.dc;
+                        unit.token.set("aura1_color","transparent");
+                    })
+                    leader.token.set("aura1_color","#000000");
+                } else {
+                    bm = parseInt(leader.token.get("bar3_value"));
+                }
+                let bmRemoved = Math.ceil(bm/2);
+                bm = Math.max(0, bm - bmRemoved);
+                leader.token.set("bar3_value",bm);
+                outputCard.body.push(bmRemoved + " blast markers are removed");
+                outputCard.body.push("Formation has " + bm + " remaining");
             } else {
-
-
-
+                outputCard.body.push("Failure");
+                if (broken) {
+                    outputCard.body.push("The Formation MUST make a Withdrawal Move");
+                } else {
+                    outputCard.body.push("The Formation Must remain in place");
+                }
             }
-
-
         }
 
 
@@ -6123,7 +6141,24 @@ const aStar = (unit,goalHex,note = "") => {
         } 
     }
 
-
+    const EnemysNearby = (formation) => {
+        let nearby = false;
+        let unitIDs = Object.keys(Units);
+        enLoop1:
+        for (let i=0;i<formation.unitIDs.length;i++) {
+            let unit1 = Units[formation.unitIDs[i]];
+            for (let j=0;j<unitIDs.length;j++) {
+                let unit2 = Units[unitIDs[j]];
+                if (unit2.player === unit1.player) {continue};
+                let distance = unit1.Distance(unit2);
+                if (distance <= 12) {
+                    nearby = true;
+                    break enLoop1;
+                }
+            }
+        }
+        return nearby;
+    }
 
 
 
