@@ -1628,7 +1628,33 @@ log(transportsHexLabel)
             }
         }
 
+        Rally() {
+            let leader = Units[this.leaderID];
+            let target = leader.initiative;
+            let tip = "Initiative: " + target;
+            if (this.Broken()) {
+                target += 2;
+                tip += "<br>Broken -2";
+            }
+            if (EnemysNearby(this)) {
+                target += 1;
+                tip += "<br>Enemies within 12";
+            }
+            let roll = randomInteger(6);
+            SetupCard(this.name,"Rally",this.faction);
+            outputCard.body.push(DisplayDice(roll,Factions[this.faction].dice,24) + " vs. " + target + "+");
+            if (roll >= target) {
 
+
+
+            } else {
+
+
+
+            }
+
+
+        }
 
 
 
@@ -4145,11 +4171,20 @@ const FireBarrage = () => {
             return;
         }
         let priority = msg.content.split(";")[1];
+        let subtitle = "Regroup";
+        if (state.EA.phase === "End") {
+            priority = "Rally";
+            subtitle = "Rally";
+        }
         let id = msg.selected[0]._id;
         let unit = Units[id];
         let formation = Formations[unit.formationID];
-        SetupCard(formation.name,"Regroup",formation.faction);
-        formation.Regroup(priority);
+        SetupCard(formation.name,subtitle,formation.faction);
+        if (priority === "Rally") {
+            formation.Rally();
+        } else {
+            formation.Regroup(priority);
+        }
         PrintCard();
     }
 
@@ -4325,13 +4360,10 @@ _.each(fxArray, line => {
         } else {
             action = "!Regroup";
         }
-        AddAbility("Regroup",action,unit.charID);
+        AddAbility("Regroup/Rally",action,unit.charID);
 
         action = "!Assault;One;@{selected|token_id};@{target|token_id}";
         AddAbility("Start Assault",action,unit.charID);
-
-
-        let barrage = unit.barrageWeapon;
 
         if (unit.directFire) {
             action = "!DirectFire;@{selected|token_id};@{target|token_id};?{Priority|All|Armour|Infantry|War Engines};?{Ignore Units with Cover|None|All Units with Cover|Infantry with Cover|Vehicles with Cover}"
