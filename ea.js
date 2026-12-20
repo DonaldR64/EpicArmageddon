@@ -4467,34 +4467,22 @@ _.each(fxArray, line => {
             ignoreCover.vehicles = true;
         }
 
-        //if target is in open and other units in cover will ignore those in cover
-
         let initialShooter = Units[shooterID];
         let initialTarget = Units[targetID];
 
-
         let shooterFormation = Formations[initialShooter.formationID];
         let targetFormation = Formations[initialTarget.formationID];
-        let targetCentroid = targetFormation.Centroid();
         _.each(targetFormation.unitIDs, unitID => {
             Units[unitID].hits = [];
         })
         let crossfire = Crossfire(shooterFormation.id,targetFormation.id);
 
 
-        if (shooterFormation.action !== "Sustained Fire") {
-            _.each(shooterFormation.unitIDs, unitID => {
-                let angle = HexMap[Units[unitID].hexLabels[0]].cube.angle(HexMap[targetCentroid].cube);
-                Units[unitID].token.set("rotation",angle);
-            })
-        }
-
-
-        let info = FormationLOS(shooterFormation,targetFormation);
+        let results = FormationLOS(shooterFormation,targetFormation);
 
         SetupCard(shooterFormation.name,"Direct Fire",shooterFormation.faction);
 
-        if (info.noTargets) {
+        if (results.noTargets) {
             outputCard.body.push("None of the Shooters have a Target");
             PrintCard();
             return;
@@ -4513,7 +4501,7 @@ _.each(fxArray, line => {
             let shooter = Units[shooterFormation.unitIDs[i]];
             if (!shooter) {continue};
 
-            let shooterInfo = info.shooterInfo[shooter.id];
+            let shooterInfo = results.shooterInfo[shooter.id];
             if (!shooterInfo) {continue};
             let targetInfo = shooterInfo.targetInfo;
 
@@ -4523,9 +4511,7 @@ _.each(fxArray, line => {
             //adds vehicles in open if ignoring those with cover
             _.each(targetInfo, tinfo => {
                 if (Units[tinfo.id].type.includes("Vehicle")) {
-                    if (tinfo.cover === false) {
-                        vehicleTargetIDs.push(tinfo.id);
-                    } else if (ignoreCover.vehicles === false) {
+                    if (ignoreCover.vehicles === false || shooterInfo.vehiclesInOpen.includes(tinfo.id)) {
                         vehicleTargetIDs.push(tinfo.id);
                     }
                 }
@@ -4547,10 +4533,6 @@ _.each(fxArray, line => {
             }
 
 
-
-
-
-
             if (shooter.special.includes("One in every two units (rounding up) has an Autocannon")) {
                 if (altAutocannon) {
                     //fires on every other, starting with first
@@ -4565,7 +4547,7 @@ _.each(fxArray, line => {
                 let shots = weapon.number; //# of weapons firing, multiplies shots
                 //range - skip if FF or CC, although FF at <=6 can place initial BM
                 if (isNaN(weapon.range)) {
-                    if (weapon.range === "FF" && info.shooterInfo[shooter.id].closest <= 6) {
+                    if (weapon.range === "FF" && shooterInfo.closest <= 6) {
                         initialBM = true;
                     }
                     continue;
@@ -4585,9 +4567,6 @@ _.each(fxArray, line => {
                 }
 
 
-
-
-
                 if (weapon.traits.includes("Sniper") && individualWeapon !== "Sniper") {
                     continue;
                 }
@@ -4600,9 +4579,6 @@ _.each(fxArray, line => {
                 if (weapon.traits.includes("Single Shot") === false && individualWeapon === "Single Shot") {
                     continue;
                 }
-
-
-
 
 
                 //dissect weapon firepower, based on preference also
@@ -4629,7 +4605,7 @@ _.each(fxArray, line => {
                     }
                 }
                 //find targets that weapon has FP, arc, range to
-                //and place into a sub array
+                //and place into a sub array - miniList
                 let miniList = []; 
                 let targetIDs = targetInfo.map(e => e.id);
                 let reinforcedIDs = targetInfo.filter(e => Units[e.id].special.includes("Reinforced Armour")).map(e => e.id);
@@ -4641,17 +4617,17 @@ _.each(fxArray, line => {
 
 
                     //out of range
-                    if (item.range > weapon.range) {continue};
+                    if (item.losResult.distance > weapon.range) {continue};
                     //unit in cover
-                    if (target.type === "Infantry" && item.cover && weapon.traits.includes("Ignore Cover") === false && ignoreCover.infantry) {continue};
-                    if (target.type.includes("Vehicle") && item.cover && weapon.traits.includes("Ignore Cover") === false && ignoreCover.vehicles) {continue};
+                    if (target.type === "Infantry" && shooterInfo.infantryInCover.includes(target.id) && weapon.traits.includes("Ignore Cover") === false && ignoreCover.infantry) {continue};
+                    if (target.type.includes("Vehicle") && shooterInfo.vehiclesInCover.includes(target.id) && weapon.traits.includes("Ignore Cover") === false && ignoreCover.vehicles) {continue};
                     //arcs
-                    if (weapon.arcs.length > 0 && findCommonElements(item.arcs,weapon.arcs) === false) {
+                    if (weapon.arcs.length > 0 && findCommonElements(item.losResult.arcs,weapon.arcs) === false) {
                         continue;
                     }
                     //save MW for vehicles if there are any
                     if (target.type === "Infantry" && fp.includes("MW") && vehicleTargetIDs.length > 0) {
-                        if (item.cover && ignoreCover.infantry === false) {
+                        if (shooterInfo.infantryInCover.includes(target.id) && ignoreCover.infantry === false) {
                             //a valid infantry unit for macro weapon
                             backupList.push(target.id);
                         } 
@@ -4665,10 +4641,10 @@ _.each(fxArray, line => {
                         continue;
                     }
                     //save ignore cover weapons for units in cover if any
-                    if (target.type === "Infantry" && weapon.traits.includes("Ignore Cover") && item.cover === false && findCommonElements(infantryInCover,targetIDs)) {
+                    if (target.type === "Infantry" && weapon.traits.includes("Ignore Cover") && shooterInfo.infantryInOpen.includes(target.id) && findCommonElements(shooterInfo.infantryInCover,targetIDs)) {
                         continue;
                     }
-                    if (target.type === "Vehicle" && weapon.traits.includes("Ignore Cover") && item.cover === false && findCommonElements(vehiclesInCover,targetIDs)) {
+                    if (target.type === "Vehicle" && weapon.traits.includes("Ignore Cover") && shooterInfo.vehiclesInOpen.includes(target.id) && findCommonElements( shooterInfo.vehiclesInCover,targetIDs)) {
                         continue;
                     }
                     //save lance weapons for units with reinforced armour
@@ -4726,6 +4702,13 @@ _.each(fxArray, line => {
 
 
                 let refTarget = Units[miniList[0]];
+
+                if (shooterFormation.action !== "Sustained Fire") {
+                    let angle = HexMap[shooter.hexLabels[0]].cube.angle(HexMap[refTarget.hexLabels[0]].cube);
+                    shooter.token.set("rotation",angle);
+                }
+
+
                 let needed = 7;
                 let fpType;
                 if (fp.includes("MW")) {
@@ -4771,17 +4754,17 @@ _.each(fxArray, line => {
                 }
 
                 let mwmod = false;
-                if (refTarget.type === "Infantry" && info.infantryInCover.includes(refTarget.id)) {
+                if (refTarget.type === "Infantry" && shooterInfo.infantryInCover.includes(refTarget.id)) {
                     mwmod = true;
                 }
-                if (refTarget.type.includes("Vehicle") && info.vehiclesInCover.includes(refTarget.id)) {
+                if (refTarget.type.includes("Vehicle") && shooterInfo.vehiclesInCover.includes(refTarget.id)) {
                     mwmod = true;
                 }
 
 
                 let tip = "<br>Base: " + fpType + needed + "+";
                 if (weapon.traits.includes("Ignore Cover") === false) {
-                    if ((fpType === "AP" && info.infantryInCover.length > 0 && ignoreCover.infantry === false) || (fpType === "AT" && info.vehiclesInCover.length > 0 && ignoreCover.vehicles === false) || (fpType === "MW" && mwmod)) {
+                    if ((fpType === "AP" && shooterInfo.infantryInCover.length > 0 && ignoreCover.infantry === false) || (fpType === "AT" && shooterInfo.vehiclesInCover.length > 0 && ignoreCover.vehicles === false) || (fpType === "MW" && mwmod)) {
                         tip += "<br>Units in Cover -1";
                         needed++;
                     }
