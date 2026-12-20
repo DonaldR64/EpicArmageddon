@@ -3531,9 +3531,6 @@ log(losResult)
         let formation = Formations[unit.formationID];
         SetupCard(formation.name,"Formation Info",formation.faction);
         outputCard.body.push("Player: " + formation.player);
-        outputCard.body.push("Health: " + formation.health);
-        outputCard.body.push("Starting Health: " + formation.startingHealth); 
-        outputCard.body.push("Centroid: " + formation.Centroid());
         PrintCard();
     }
 
