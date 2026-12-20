@@ -3127,6 +3127,8 @@ const GroupLOS = (msg) => {
         }
 
         outputCard.body.push("   Avg. Range: " + formationLOS.averageRange);
+        outputCard.body.push('   Shooters with LOS: ' + Object.keys(formationLOS.shooterInfo).length);
+
 
         let tc = HexMap[Units[targetFormation.leaderID].hexLabels[0]].centre;
 
