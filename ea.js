@@ -913,6 +913,15 @@ const EA = (() => {
             let formation = Formations[this.formationID]
             formation.RemoveUnit(this.id);//will also select new leader if needed in this routine
             let transportsHexLabel = this.hexLabels[0];
+            let poppedUp = false;
+            if (this.token.get("aura1_options") === "hexborder") {
+                //overwatch fire against a popped up vehicle
+                poppedUp = true;
+            }
+
+
+
+
 log("Transport Hex Label: " + transportsHexLabel)
             _.each(this.hexLabels, hexLabel => {
                 index = HexMap[hexLabel].tokenIDs.indexOf(this.id);
@@ -934,7 +943,7 @@ log("Transport Hex Label: " + transportsHexLabel)
                     let formID = passenger.formationID;
                     passenger.hits = [lastHit];
                     let transport = true;
-                    if (this.special.includes("Support")) {
+                    if (poppedUp) {
                         transport = "Popped Up";
                     }
 
@@ -1083,7 +1092,7 @@ log(passengerInfo)
                     let which = "Armour: ";
                     let noSaveReason = (save > 6) ? "No Armour Save":"";
                     if (transported === "Popped Up") {
-                        noSaveReason += " - Popped Up";
+                        noSaveReason = "No Save due to Transport Popped Up";
                     }
                     let after = [];
 
@@ -3003,6 +3012,7 @@ log(shooter.name)
 
         let mp = parseInt(transportUnit.token.get("bar4_value"));
         let cost = Math.round(transportUnit.speed/2);
+        if (state.EA.turn === 0) {cost = 0};
         if (mp < cost) {
             errorMsgs.push("Transport does not have enough Movement to " + action);
             errorMsgs.push("It takes 1/2 of a move (" + cost + " MP) to " + action);
@@ -5937,8 +5947,8 @@ const aStar = (unit,goalHex) => {
 
     RemoveMoveMarkers();
 
-    if (goalHex.offboard || startHex.offboard) {return};
     let startHex = HexMap[unit.startHexLabel];
+    if (goalHex.offboard || startHex.offboard) {return};
     let movePoints = parseInt(unit.token.get("bar4_max"));
     if (movePoints === 0) {return false};
     let totalDistance = goalHex.Distance(startHex);
