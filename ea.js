@@ -933,7 +933,13 @@ log("Transport Hex Label: " + transportsHexLabel)
                     let passenger = Units[id];
                     let formID = passenger.formationID;
                     passenger.hits = [lastHit];
-                    let result = passenger.Damage(crossfire,true);
+                    let transport = true;
+                    if (this.special.includes("Support")) {
+                        transport = "Popped Up";
+                    }
+                    
+
+                    let result = passenger.Damage(crossfire,transport);
                     outputCard.body.push("P: " + passenger.name + ": " + result.finalStatus);
                     if (result.casualty === true) {
                         passengerInfo.casualties.push(formID)
@@ -1013,9 +1019,10 @@ log(passengerInfo)
             if (this.type.includes("Vehicle")) {
                 coverSave = hex.cover["Vehicle"];
             }
-            if (transported === true) {
+            if (transported === true) {                
                 coverSave = 6;
             }
+
             if (coverSave === false || assaulter === true) {
                 coverSave = 7;
             } else {
@@ -1031,6 +1038,11 @@ log(passengerInfo)
             let lastHit;
             let shieldsDown = 0;
 
+
+            if (transported === "Popped Up") {
+                coverSave = 7;
+                armourSave = 7;
+            }
 
             do {
                 let weapon = this.hits.shift();
@@ -1070,6 +1082,9 @@ log(passengerInfo)
                     let reinforcedSave = armourSave;
                     let which = "Armour: ";
                     let noSaveReason = (save > 6) ? "No Armour Save":"";
+                    if (transported === "Popped Up") {
+                        noSaveReason += " - Popped Up";
+                    }
                     let after = [];
 
                     if (coverSave < 7 && coverSave < armourSave) {
