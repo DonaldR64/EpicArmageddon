@@ -937,7 +937,7 @@ log("Transport Hex Label: " + transportsHexLabel)
                     if (this.special.includes("Support")) {
                         transport = "Popped Up";
                     }
-                    
+
 
                     let result = passenger.Damage(crossfire,transport);
                     outputCard.body.push("P: " + passenger.name + ": " + result.finalStatus);
