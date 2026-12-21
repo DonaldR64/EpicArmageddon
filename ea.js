@@ -1499,12 +1499,6 @@ log(transportsHexLabel)
             return parseInt(leader.token.get("bar3_value"));
         }
 
-        Centroid() {
-            let points = this.Points();
-            let centroid = points.reduce((acc, p) => ({ x: acc.x + p.x / points.length, y: acc.y + p.y / points.length }),{ x: 0, y: 0 });
-            return new Point(centroid.x, centroid.y).label();
-        }
-
         Points() {
             let points = [];
             let len = this.unitIDs.length;
@@ -3891,21 +3885,41 @@ const RegenShields = () => {
 const FireBarrage = () => {
     let barrageInfo = state.EA.currentBarrage;
     let artFormation = Formations[barrageInfo.formationID];
-    let artFormationCentroid = artFormation.Centroid();
     let artWeapon = barrageInfo.artWeapon;
 
     let templates = barrageInfo.templateIDs.map(id => Units[id]);
     //sort templates closest first
-    templates.sort((a,b) => 
-        a.HexDistance(artFormationCentroid) - b.HexDistance(artFormationCentroid)
-    )
+    templates.sort((a,b) => {
+        let aDist = 1000;
+        _.each(artFormation.unitID, unitID => {
+            let unit2 = Units[unitID];
+            let dist = a.Distance(unit2);
+            if (dist < aDist) {
+                aDist = dist;
+            }
+        });
+        let bDist = 1000;
+        _.each(artFormation.unitID, unitID => {
+            let unit2 = Units[unitID];
+            let dist = b.Distance(unit2);
+            if (dist < bDist) {
+                bDist = dist;
+            }
+        });
+        if (aDist < bDist) {
+            return -1;
+        } else if (aDist > bDist) {
+            return 1;
+        }
+        return 0;
+    });
     let firstTemplate = templates[0];
+
     let available = 0;
     let indirect = false;
     SetupCard(artFormation.name,"",artFormation.faction);
     outputCard.body.push("[B]" + artWeapon.name + "[/b]");
     outputCard.body.push("[hr]");
-
 
     artFormation.unitIDs.sort((a,b) => 
         Units[b].Distance(firstTemplate) - Units[a].Distance(firstTemplate)
@@ -4017,12 +4031,11 @@ const FireBarrage = () => {
 
     let targetUnits = targetIDs.map(id => Units[id]);
     targetUnits.sort((a,b) => 
-        a.HexDistance(artFormationCentroid) - b.HexDistance(artFormationCentroid)
+        a.Distance(Units[formation.unitIDs[0]]) - b.Distance(Units[formation.unitIDs[0]])
     );
     targetUnits.sort((a,b) => 
         a.formationID - b.formationID
     );
-
 
     //roll hits, apply damage (damage in class Unit)
     //modify to hit by cover, action (sustained, marshal etc), Ignore Cover,
