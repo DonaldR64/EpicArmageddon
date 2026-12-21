@@ -2678,15 +2678,51 @@ log(shooter.name)
     EndPhase = () => {
         LastFormation(state.EA.lastFormationIDs)
         SetupCard("Turn " + state.EA.turn,"End Phase","Neutral");
-        outputCard.body.push("Aircraft Make Disengagement Moves");
         //ResolveCriticals();
         RegenShields();
-
+        CheckFires();
+        outputCard.body.push("Aircraft Make Disengagement Moves");
         outputCard.body.push("Rally any Broken Formations");
         outputCard.body.push("Remove any Daemons");
         outputCard.body.push("Check Victory Conditions");
         PrintCard();
     }
+
+    CheckFires = () => {
+        let line = false;
+        _.each(HexMap, hex => {
+            if (hex.fire !== false) {
+                if (randomInteger(6) > 4) {
+                    line = true;
+                    outputCard.body.push("Fire Burns out in Hex " + hex.label);
+                    if (hex.terrain.includes("")) {
+                        hex.PlaceRubble();
+                    } else {
+                        hex.PlaceBurntOut();
+                    }
+                }
+                let neighbourCubes = hex.cube.neighbours();
+                _.each(neighbourCubes, cube => {
+                    let hex2 = HexMap[cube.label()];
+                    let roll = randomInteger(6);
+                    let list = ["Urban","Building","Woods","Trees"];
+                    let valid = list.some(word => hex2.terrain.includes(word));
+                    if (hex2 && roll === 6 && valid) {
+                        line = true;
+                        outputCard.body.push("Fire spreads to Hex " + hex2.label);
+                        hex2.PlaceFire();
+                    }
+                })
+            }
+        })
+        if (line) {
+            outputCard.body.push("[hr]");
+        }
+    }
+
+
+
+
 
 
     const Activate = (msg) => {
@@ -4548,6 +4584,9 @@ _.each(fxArray, line => {
         let ic = Tag[4]; //Ignore Units with Cover|None|All Units with Cover|Infantry with Cover|Vehicles with Cover
         let individualWeapon = Tag[5] ? Tag[5]:false;
 
+        let terrainDamageInfo = []; //for fires
+
+
         let ignoreCover = {infantry: false, vehicles: false};
         if (ic.includes("All") || ic.includes("Infantry")) {
             ignoreCover.infantry = true;
@@ -4907,6 +4946,11 @@ _.each(fxArray, line => {
                 let m = 0;
                 for (let h=0;h<hits;h++) {
                     Units[miniList[m]].hits.push(weapon);
+                    let hitInfo = {
+                        label: Units[miniList[m]].hexLabels[0],
+                        fp: weapon.fp,
+                    }
+                    terrainDamageInfo.push(hitInfo);
                     m++;
                     if (m >= miniList.length) {m = 0};
                 }
@@ -5006,8 +5050,10 @@ _.each(fxArray, line => {
 
 
 
+        log(terrainDamageInfo)
+//[{"label":"J65","fp":"AP4+/AT4+"},{"label":"I65","fp":"AP4+/AT4+"},{"label":"K65","fp":"AP5+"},{"label":"J65","fp":"AP4+/AT4+"},{"label":"I65","fp":"AP5+"}]
 
-
+        
 
 
 
