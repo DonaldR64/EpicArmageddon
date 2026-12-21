@@ -3710,10 +3710,14 @@ log(losResult)
                     aura2_opacity: 1,
                     aura2_radius: 0.25,
                     aura2_options: "circleborder",
-                    bar4_value: 0,
-                    bar4_max: 0,
                 })
             }
+            unit.token.set({
+                bar4_value: 0,
+                bar4_max: 0,
+            })
+
+
             formation.AddUnit(id);
 
 
@@ -5914,16 +5918,14 @@ const EndAssault = () => {
 }
 
 
-const aStar = (unit,goalHex,note = "") => {
+const aStar = (unit,goalHex) => {
 
     RemoveMoveMarkers();
 
-    if (goalHex.offboard) {return};
+    if (goalHex.offboard || startHex.offboard) {return};
     let startHex = HexMap[unit.startHexLabel];
-    if (startHex.offboard) {
-        return;
-    };
     let movePoints = parseInt(unit.token.get("bar4_max"));
+    if (movePoints === 0) {return false};
     let totalDistance = goalHex.Distance(startHex);
 
     let nodes = 1;
@@ -6113,9 +6115,10 @@ const aStar = (unit,goalHex,note = "") => {
             MoveHex(lastNode.label,unit);
             let remainingMove = movePoints - lastNode.cost;
             unit.token.set("bar4_value",remainingMove);
-
+            return true;
         } else {
             sendChat("","No Path");
+            return false;
         }
 
 
@@ -6202,8 +6205,11 @@ const aStar = (unit,goalHex,note = "") => {
         let unit = Units[tok.id];
         let newLabel = new Point(tok.get("left"),tok.get("top")).toCube().label();
         let prevLabel = new Point(prev.left,prev.top).toCube().label();
-        if (unit && newLabel !== prevLabel) {
-            aStar(unit,HexMap[newLabel])
+        if (unit && newLabel !== prevLabel && state.EA.turn > 0) {
+            let result = aStar(unit,HexMap[newLabel]);
+            if (result === false) {
+                MoveHex(prevLabel,unit);
+            }
         }
         if ((tok.get("height") !== prev.height || tok.get("width") !== prev.width) && state.EA.turn !== 0) {
             tok.set({
