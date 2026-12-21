@@ -913,7 +913,7 @@ const EA = (() => {
             let formation = Formations[this.formationID]
             formation.RemoveUnit(this.id);//will also select new leader if needed in this routine
             let transportsHexLabel = this.hexLabels[0];
-log(transportsHexLabel)
+log("Transport Hex Label: " + transportsHexLabel)
             _.each(this.hexLabels, hexLabel => {
                 index = HexMap[hexLabel].tokenIDs.indexOf(this.id);
                 if (index > -1) {
@@ -949,7 +949,8 @@ log(transportsHexLabel)
                     passengerInfo.bm += result.blastMarkers;
                 })
             }
-
+log("passenger info")
+log(passengerInfo)
             return passengerInfo;
         }
 
@@ -1662,8 +1663,6 @@ log(transportsHexLabel)
                 outputCard.body.push("Failure");
                 if (broken) {
                     outputCard.body.push("The Formation MUST make a Withdrawal Move");
-                } else {
-                    outputCard.body.push("The Formation Must remain in place");
                 }
             }
         }
@@ -2993,7 +2992,7 @@ log(shooter.name)
             errorMsgs.push("Transport does not have enough Movement to " + action);
             errorMsgs.push("It takes 1/2 of a move (" + cost + " MP) to " + action);
         }
-        if (action === "Load" && state.EA.turn > 0 && HexMap[passengerUnit.hexLabels[0].offboard === false]) {
+        if (action === "Load" && state.EA.turn > 0 && HexMap[passengerUnit.hexLabels[0]].offboard === false) {
             let transportCapacity = transportUnit.special.find(e => e.includes("Transport")) || "0";
             transportCapacity = parseInt(transportCapacity.replace(/[^\d]/g,""));
             let dist = passengerUnit.Distance(transportUnit);
@@ -3073,16 +3072,17 @@ log(shooter.name)
                 transportUnit.token.set("bar4_value",mp - cost);
                 transportUnit.startHexLabel = transportUnit.hexLabels[0];
                 toBack(transportUnit.token);
+                let mp = transportUnit.large ? 3:2; //if large transport, extra mp
                 _.each(passengerIDs, id => {    
                     let passenger = Units[id];
                     MoveHex(transportUnit.hexLabels[0],passenger);
                     passenger.token.set(SM.transport,false);
-                    passenger.token.set("bar4_value",2);
-                    passenger.token.set("bar4_max",2);
+                    passenger.token.set("bar4_value",mp);
+                    passenger.token.set("bar4_max",mp);
                     passenger.transportID = "";
                     passenger.startHexLabel = transportUnit.hexLabels[0];
                 })
-                outputCard.body.push("Unloaded Units may be moved and are subject to Overwatch");    
+                outputCard.body.push("Unloaded Units must move off their Transport. They are subject to Overwatch");    
                 state.EA.passengerID[transportUnitID] = [];   
                 transportUnit.token.set(SM.transport,false);     
             }
