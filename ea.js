@@ -592,10 +592,13 @@ const EA = (() => {
             return dist;
         }
 
-        PlaceFire() {
+        PlaceFire(comment = " starts ") {
             if (this.fire !== false) {return};
             if (this.burntOut !== false) {return};
+            if (this.rubble !== false) {return};
             this.fire = CreateMarker(this,"Fire");
+            outputCard.body.push("[hr]");
+            outputCard.body.push("A Major Fire" + comment + "in Hex "+ label);
             for (let i=0;i<this.tokenIDs.length;i++) {
                 let unit = Units[this.tokenIDs[i]];
                 if (unit) {
@@ -604,11 +607,14 @@ const EA = (() => {
             }
         }
         PlaceRubble() {
+            if (this.fire !== false) {return};
             if (this.rubble !== false) {return};
             let fireToken = getObj("graphic",this.fire);
             if (fireToken) {fireToken.remove()};
             this.fire = false;
             this.rubble = CreateMarker(this,"Rubble");
+            outputCard.body.push("[hr]");
+            outputCard.body.push("Hex " + label + " turned to Rubble")
         }
         PlaceBurntOut() {
             if (this.burntOut !== false) {return};
@@ -2714,27 +2720,25 @@ log(shooter.name)
         let line = false;
         _.each(HexMap, hex => {
             if (hex.fire !== false) {
+                let neighbourCubes = hex.cube.neighbours();
+                _.each(neighbourCubes, cube => {
+                    let hex2 = HexMap[cube.label()];
+                    if (hex2 && randomInteger(6) === 6 && hex2.flammable) {
+                        line = true;
+                        hex2.PlaceFire("spreads");
+                    }
+                })
                 if (randomInteger(6) > 4) {
                     line = true;
                     outputCard.body.push("Fire Burns out in Hex " + hex.label);
-                    if (hex.terrain.includes("")) {
+                    if (hex.urban) {
                         hex.PlaceRubble();
                     } else {
                         hex.PlaceBurntOut();
                     }
                 }
-                let neighbourCubes = hex.cube.neighbours();
-                _.each(neighbourCubes, cube => {
-                    let hex2 = HexMap[cube.label()];
-                    let roll = randomInteger(6);
-                    let list = ["Urban","Building","Woods","Trees"];
-                    let valid = list.some(word => hex2.terrain.includes(word));
-                    if (hex2 && roll === 6 && valid) {
-                        line = true;
-                        outputCard.body.push("Fire spreads to Hex " + hex2.label);
-                        hex2.PlaceFire();
-                    }
-                })
+
+
             }
         })
         if (line) {
@@ -3628,7 +3632,6 @@ log(losResult)
         _.each(labels, info => {
             let label = info.label;
             let hex = HexMap[label];
-log(hex)
             let number = info.mw; //mw weapons auto get a roll
             for (let i=0;i < info.reg;i++) {
                 let roll = randomInteger(3);
@@ -3636,17 +3639,10 @@ log(hex)
             }
             for (let i=0;i<number;i++) {
                 let roll = randomInteger(6);
-roll = 6;
                 if (roll === 5 && hex.urban && hex.rubble === false) {
-                    outputCard.body.push("[hr]");
-                    outputCard.body.push("Hex " + label);
-                    outputCard.body.push("The Terrain is turned to Rubble")
                     hex.PlaceRubble();
                 }
-                if (roll === 6 && hex.flammable && hex.fire === false) {
-                    outputCard.body.push("[hr]");
-                    outputCard.body.push("Hex " + label);
-                    outputCard.body.push("A Major Fire starts in the Hex")
+                if (roll === 6 && hex.flammable) {
                     hex.PlaceFire();
                 }
             }
