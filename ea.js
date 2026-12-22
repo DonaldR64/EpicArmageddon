@@ -3633,13 +3633,13 @@ log(losResult)
             }
             for (let i=0;i<number;i++) {
                 let roll = randomInteger(6);
-                if (roll === 5 && hex.urban) {
+                if (roll === 5 && hex.urban && hex.rubble === false) {
                     outputCard.body.push("[hr]");
                     outputCard.body.push("Hex " + label);
                     outputCard.body.push("The Terrain is turned to Rubble")
                     hex.PlaceRubble();
                 }
-                if (roll === 6 && hex.flammable) {
+                if (roll === 6 && hex.flammable && hex.fire === false) {
                     outputCard.body.push("[hr]");
                     outputCard.body.push("Hex " + label);
                     outputCard.body.push("A Major Fire starts in the Hex")
