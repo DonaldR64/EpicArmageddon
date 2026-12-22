@@ -3245,6 +3245,10 @@ const GroupLOS = (msg) => {
 
 
 
+
+
+
+
     const LOS = (shooter,target) => {
         let shooterHex = HexMap[shooter.hexLabels[0]];
         let targetHexes = target.hexLabels.map(e => HexMap[e]);
@@ -3579,6 +3583,22 @@ log(losResult)
         }
         return result;
     }
+
+    const TerrainDamage = (info) => {
+//[{"label":"J65","fp":"AP4+/AT4+"},{"label":"I65","fp":"AP4+/AT4+"},{"label":"K65","fp":"AP5+"},{"label":"J65","fp":"AP4+/AT4+"},{"label":"I65","fp":"AP5+"}]
+        if (info.length === 0) {return};
+
+
+
+
+
+
+
+
+    }
+
+
+
 
 
     const FormationInfo = (msg) => {
@@ -5051,16 +5071,7 @@ _.each(fxArray, line => {
             })
         }
 
-
-
-        log(terrainDamageInfo)
-//[{"label":"J65","fp":"AP4+/AT4+"},{"label":"I65","fp":"AP4+/AT4+"},{"label":"K65","fp":"AP5+"},{"label":"J65","fp":"AP4+/AT4+"},{"label":"I65","fp":"AP5+"}]
-
-        
-
-
-
-
+        TerrainDamage(terrainDamageInfo)
     }
 
 
