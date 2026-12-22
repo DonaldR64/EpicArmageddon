@@ -3146,8 +3146,11 @@ log(shooter.name)
                 outputCard.body.push("Unloaded Units must move off their Transport. They are subject to Overwatch");    
                 state.EA.passengerID[transportUnitID] = [];   
                 transportUnit.token.set(SM.transport,false);     
+                if (tranportUnit.token.get("aura1_options") === "hexborder") {
+                    tranportUnit.token.set("aura1_options","circleborder");
+                    outputCard.body.push("The Skimmer Lands to Unload");
+                }
             }
-
         }
         PrintCard();
     }
@@ -6070,9 +6073,16 @@ const aStar = (unit,goalHex) => {
                 stepHexCost = Math.max(stepHexCost - 1, 1);
             }
 
-            if ((unit.special.includes("Skimmer") || unit.special.includes("Support") || unit.special.includes("Jump Jets")) && stepHex.label !== goalHex.label) {
-                stepHexCost = 1;
+            if (unit.special.includes("Support")) {
+                stepHexCost = 1; //always popped up
             }
+            if (unit.special.includes("Jump Jets") && stepHex.label !== goalHex.label) {
+                stepHexCost = 1; //can jump over
+            }
+            if (this.token.get("aura1_options") === "hexborder" && stepHex.label !== goalHex.label) {
+                stepHexCost = 1; // popped up
+            }
+
             
             _.each(stepHex.tokenIDs, tokenID => {
                 let unit2 = Units[tokenID];
