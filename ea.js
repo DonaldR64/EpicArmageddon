@@ -1,5 +1,5 @@
 const EA = (() => {
-    const version = '2026.12.3';
+    const version = '2026.12.21';
     if (!state.EA) {state.EA = {}};
 
     const pageInfo = {};
