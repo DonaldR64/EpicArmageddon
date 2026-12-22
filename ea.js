@@ -6070,9 +6070,6 @@ const aStar = (unit,goalHex) => {
                 stepHexCost = Math.max(stepHexCost - 1, 1);
             }
 
-            if (unit.special.includes("Support") || unit.special.includes("Jump Jets"))
-
-
             if ((unit.special.includes("Skimmer") || unit.special.includes("Support") || unit.special.includes("Jump Jets")) && stepHex.label !== goalHex.label) {
                 stepHexCost = 1;
             }
