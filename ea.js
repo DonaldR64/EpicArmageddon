@@ -2178,6 +2178,8 @@ log(passengerInfo)
                     hex.cover = terrain.cover;
                     hex.move = terrain.move;
                     hex.los = terrain.los;
+                    hex.flammable = terrain.flammable;
+                    hex.urban = terrain.urban;
                 }
 
             }
@@ -2459,12 +2461,11 @@ log(passengerInfo)
         });
         if (type) {
             if (type === "All") {
-                list = ["Map Marker"]; //names of tokens to remove
+                list = ["Map Marker","Fire","Rubble","BurntOut"]; //names of tokens to remove
             } else {
                 list = [type];
             }
             _.each(mapTokenArray,token => {
-                let id = token.get("id");
                 if (list.includes(token.get("name"))) {
                     token.remove();
                 }
@@ -3623,16 +3624,19 @@ log(losResult)
                 labels[label].reg++;
             }
         }
+
         _.each(labels, info => {
             let label = info.label;
             let hex = HexMap[label];
+log(hex)
             let number = info.mw; //mw weapons auto get a roll
             for (let i=0;i < info.reg;i++) {
-                let roll = randomInteger(6);
-                if (roll === 6) {number++};
+                let roll = randomInteger(3);
+                if (roll === 3) {number++};
             }
             for (let i=0;i<number;i++) {
                 let roll = randomInteger(6);
+roll = 6;
                 if (roll === 5 && hex.urban && hex.rubble === false) {
                     outputCard.body.push("[hr]");
                     outputCard.body.push("Hex " + label);
@@ -5111,6 +5115,8 @@ _.each(fxArray, line => {
             }
         }
 
+        TerrainDamage(terrainDamageInfo)
+
         PrintCard();
 
         DirectFX(fxArray);
@@ -5123,7 +5129,6 @@ _.each(fxArray, line => {
             })
         }
 
-        TerrainDamage(terrainDamageInfo)
     }
 
 
