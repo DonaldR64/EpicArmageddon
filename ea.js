@@ -234,6 +234,17 @@ const EA = (() => {
             flammable: false,
             urban: false,         
         },
+        "BurntOut": {
+            name: "BurntOut",
+            terrainHeight: 0, 
+            cover: {"Infantry":6, "Vehicle": false}, 
+            move: {"Infantry": 1, "Vehicle": 1, "War Engine": 1},
+            los: "Normal",
+            flammable: false,
+            urban: false,         
+        },
+
+
 
 
         "Imperial Building 1": {
@@ -613,6 +624,12 @@ const EA = (() => {
             if (fireToken) {fireToken.remove()};
             this.fire = false;
             this.rubble = CreateMarker(this,"Rubble");
+            this.cover = HexTerrain.Rubble.cover;
+            this.height = HexTerrain.Rubble.height;
+            this.move = HexTerrain.Rubble.move;
+            this.los = HexTerrain.Rubble.los;
+            this.flammable = HexTerrain.Rubble.flammable;
+            this.urban = HexTerrain.Rubble.urban;
             outputCard.body.push("[hr]");
             outputCard.body.push("Hex " + label + " turned to Rubble")
         }
@@ -622,6 +639,12 @@ const EA = (() => {
             if (fireToken) {fireToken.remove()};
             this.fire = false;
             this.burntOut = CreateMarker(this,"BurntOut");
+            this.cover = HexTerrain.BurntOut.cover;
+            this.height = HexTerrain.BurntOut.height;
+            this.move = HexTerrain.BurntOut.move;
+            this.los = HexTerrain.BurntOut.los;
+            this.flammable = HexTerrain.BurntOut.flammable;
+            this.urban = HexTerrain.BurntOut.urban;
         }
 
 
@@ -2179,13 +2202,24 @@ log(passengerInfo)
                     let index = hex.terrain.indexOf("Clear");
                     if (index > -1) {
                         hex.terrain[index] = terrain.name;
+                    }                    
+                    if (hex.terrain.includes("BurntOut") === false && hex.terrain.includes("Rubble") === false) {
+                        hex.height = terrain.terrainHeight;
+                        hex.cover = terrain.cover;
+                        hex.move = terrain.move;
+                        hex.los = terrain.los;
+                        hex.flammable = terrain.flammable;
+                        hex.urban = terrain.urban;
                     }
-                    hex.height = terrain.terrainHeight;
-                    hex.cover = terrain.cover;
-                    hex.move = terrain.move;
-                    hex.los = terrain.los;
-                    hex.flammable = terrain.flammable;
-                    hex.urban = terrain.urban;
+                    if (terrain === "Rubble") {
+                        hex.rubble = token.id;
+                    }
+                    if (terrain === "BurntOut") {
+                        hex.burntOut = token.id;
+                    }
+                    if (terrain === "Fire") {
+                        hex.fire = token.id;
+                    }
                 }
 
             }
@@ -5124,7 +5158,6 @@ _.each(fxArray, line => {
                 }
             })
         }
-
     }
 
 
