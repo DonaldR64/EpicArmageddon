@@ -177,7 +177,9 @@ const EA = (() => {
             terrainHeight: .5, 
             cover: {"Infantry": 6, "Vehicle": false}, 
             move: {"Infantry": 1, "Vehicle": 1, "War Engine": 1},
-            los: "Obscures",         
+            los: "Obscures",  
+            flammable: true,
+            urban: false, 
         },
 
 
@@ -192,35 +194,45 @@ const EA = (() => {
             terrainHeight: 1, 
             cover: {"Infantry": 5, "Vehicle": false}, 
             move: {"Infantry": 1, "Vehicle": 2, "War Engine": 2},
-            los: "Solid",         
+            los: "Solid",
+            flammable: true, 
+            urban: false,        
         },
         "Light Trees": {
             name: "Light Trees",
             terrainHeight: 1, 
             cover: {"Infantry": 6, "Vehicle": false}, 
             move: {"Infantry": 1, "Vehicle": 2, "War Engine": 2},
-            los: "Obscures",         
+            los: "Obscures",  
+            flammable: true,
+            urban: false,        
         },
         "Urban": {
             name: "Urban",
             terrainHeight: 1, 
             cover: {"Infantry": 4, "Vehicle": 5}, 
             move: {"Infantry": 1, "Vehicle": 2, "War Engine": 1000},
-            los: "Solid",         
+            los: "Solid",  
+            flammable: true,
+            urban: true,       
         },
         "Rough": {
             name: "Rough Ground",
             terrainHeight: 0, 
             cover: {"Infantry": 5, "Vehicle": 6}, 
             move: {"Infantry": 2, "Vehicle": 3, "War Engine": 3},
-            los: "Normal",         
+            los: "Normal", 
+            flammable: false,
+            urban: false,        
         },
         "Rubble": {
             name: "Rubble",
             terrainHeight: 0, 
             cover: {"Infantry": 5, "Vehicle": 6}, 
             move: {"Infantry": 2, "Vehicle": 3, "War Engine": 3},
-            los: "Normal",         
+            los: "Normal",
+            flammable: false,
+            urban: false,         
         },
 
 
@@ -229,14 +241,18 @@ const EA = (() => {
             terrainHeight: 1, 
             cover: {"Infantry": 4}, 
             move: {"Infantry": 1, "Vehicle": 1000, "War Engine": 1000},
-            los: "Solid",         
+            los: "Solid",   
+            flammable: true,
+            urban: true, 
         },
         "Imperial Building 2": {
             name: "Imperial Building 2",
             terrainHeight: 2, 
             cover: {"Infantry": 4}, 
             move: {"Infantry": 1, "Vehicle": 1000, "War Engine": 1000},
-            los: "Solid",         
+            los: "Solid",
+            flammable: true,
+            urban: true,          
         },
 
         "Water": {
@@ -244,7 +260,9 @@ const EA = (() => {
             terrainHeight: 0, 
             cover: {"Infantry": false}, 
             move: {"Infantry": 1000, "Vehicle": 1000, "War Engine": 1000},
-            los: "Normal",         
+            los: "Normal", 
+            flammable: false,
+            urban: false,         
         },
 
     }
@@ -561,7 +579,8 @@ const EA = (() => {
             this.rubble = false;
             this.fire = false;
             this.burntOut = false;
-
+            this.flammable = false;
+            this.urban = false;
 
 
             HexMap[this.label] = this;
@@ -2122,6 +2141,8 @@ log(passengerInfo)
                             hex.cover = area.cover;
                             hex.move = area.move;
                             hex.los = area.los;
+                            hex.flammable = area.flammable;
+                            hex.urban = area.urban;
                         }
                     }
                 })
@@ -3585,16 +3606,47 @@ log(losResult)
     }
 
     const TerrainDamage = (info) => {
-//[{"label":"J65","fp":"AP4+/AT4+"},{"label":"I65","fp":"AP4+/AT4+"},{"label":"K65","fp":"AP5+"},{"label":"J65","fp":"AP4+/AT4+"},{"label":"I65","fp":"AP5+"}]
         if (info.length === 0) {return};
-
-
-
-
-
-
-
-
+        let labels = {};
+        for (let i=0;i<info.length;i++) {
+            let label = info[i].label;
+            if (!labels[label]) {
+                labels[label] = {
+                    label: label,
+                    reg: 0,
+                    mw: 0,
+                }
+            }
+            if (info[i].fp.includes("MW")) {
+                labels[label].mw++;
+            } else {
+                labels[label].reg++;
+            }
+        }
+        _.each(labels, info => {
+            let label = info.label;
+            let hex = HexMap[label];
+            let number = info.mw; //mw weapons auto get a roll
+            for (let i=0;i < info.reg;i++) {
+                let roll = randomInteger(6);
+                if (roll === 6) {number++};
+            }
+            for (let i=0;i<number;i++) {
+                let roll = randomInteger(6);
+                if (roll === 5 && hex.urban) {
+                    outputCard.body.push("[hr]");
+                    outputCard.body.push("Hex " + label);
+                    outputCard.body.push("The Terrain is turned to Rubble")
+                    hex.PlaceRubble();
+                }
+                if (roll === 6 && hex.flammable) {
+                    outputCard.body.push("[hr]");
+                    outputCard.body.push("Hex " + label);
+                    outputCard.body.push("A Major Fire starts in the Hex")
+                    hex.PlaceFire();
+                }
+            }
+        })
     }
 
 
