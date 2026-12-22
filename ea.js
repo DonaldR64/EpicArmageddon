@@ -110,7 +110,7 @@ const EA = (() => {
     const SM = {
         reactor: "status_red", //temp,
         transport: "status_green",
-
+        rally: "status_red",
     }; 
 
     let outputCard = {title: "",subtitle: "",faction: "",body: [],buttons: [],};
@@ -967,10 +967,6 @@ const EA = (() => {
                 poppedUp = true;
             }
 
-
-
-
-log("Transport Hex Label: " + transportsHexLabel)
             _.each(this.hexLabels, hexLabel => {
                 index = HexMap[hexLabel].tokenIDs.indexOf(this.id);
                 if (index > -1) {
@@ -1012,8 +1008,7 @@ log("Transport Hex Label: " + transportsHexLabel)
                     passengerInfo.bm += result.blastMarkers;
                 })
             }
-log("passenger info")
-log(passengerInfo)
+
             return passengerInfo;
         }
 
@@ -1697,6 +1692,7 @@ log(passengerInfo)
 
         Rally() {
             let leader = Units[this.leaderID];
+            leader.token.set(SM.rally,false);
             let target = leader.init;
             let tip = "Initiative: " + target;
             let broken = this.Broken();
@@ -2672,7 +2668,15 @@ log(shooter.name)
         }
 //maybe checks for things like rallies being done, all unbroken formations activated etc
 
-
+        let notDone = CheckRally("start");
+        if (notDone) {
+            let token = getObj("object",notDone);
+            sendPing(token.get("left"),token.get("top"), Campaign().get('playerpageid'), null, true); 
+            SetupCard("Rallies","","Neutral");
+            outputCard.body.push("At least one Rally not done");
+            PrintCard();
+            return;
+        };
 
         phase = (phase === "End") ? "Strategy":"End";
         if (phase === "Strategy") {
@@ -2744,6 +2748,7 @@ log(shooter.name)
         RegenShields();
         CheckFires();
         outputCard.body.push("Aircraft Make Disengagement Moves");
+        CheckRally("end");
         outputCard.body.push("Rally any Broken Formations");
         outputCard.body.push("Remove any Daemons");
         outputCard.body.push("Check Victory Conditions");
@@ -2786,6 +2791,7 @@ log(shooter.name)
 
 
     const Activate = (msg) => {
+        RemoveMoveMarkers();
         CleanMap();
         let Tag = msg.content.split(";");
         let unit = Units[Tag[1]];
@@ -5088,7 +5094,7 @@ _.each(fxArray, line => {
 
         let ldr = Units[shooterFormation.leaderID];
         if (ldr.token.get("aura1_color") === "#9900ff") {
-            state.EA.lastFormationIDs.push(shooterFormation.id);
+            LastFormation(shooterFormation.id);            
         }
 
 
@@ -5767,12 +5773,12 @@ const LastFormation = (formationIDs) => {
                 unit.startHexLabel = unit.hexLabels[0];
                 unit.token.set("bar4_value",0);
 
-                if (unit.token.get("aura1_color") === "#00ffff") {
+                if (unit.token.get("aura1_color") === "#00ffff" || unit.token.get("aura1_color") === "#ff00ff") {
                     unit.token.set({
                         aura1_color: "transparent",
                         aura1_options: a1option,
                     })
-                } else if (unit.token.get("aura1_color") === "#0000ff") {
+                } else if (unit.token.get("aura1_color") === "#0000ff" || unit.token.get("aura1_color") === "#9900ff") {
                     unit.token.set({
                         aura1_color: "#000000",
                         aura1_options: a1option,
@@ -5786,10 +5792,6 @@ const LastFormation = (formationIDs) => {
         shooterFormationID: "",
         targetFormationID: "",
     }
-    RemoveMoveMarkers();
-
-
-
 }
 
 const ClearHits = () => {
@@ -5806,6 +5808,30 @@ const ClearHits = () => {
         }
     })
 }
+
+
+const CheckRally = (phase) => {
+    let notDone; //checks if all rallied
+    _.each(Formations, formation => {
+        let leader = Units[formation.leaderID];
+        if (leader) {
+            if (phase === "end") {
+                let broken = formation.Broken();
+                let bm = parseInt(leader.token.get("bar3_value"));
+                if (broken || bm > 0) {
+                    leader.token.set(SM.rally,true);
+                }
+            }
+            if (phase === "start") {
+                if (leader.token.get(SM.rally)) {
+                    notDone = leader.id;
+                }
+            }
+        }
+    })
+    return notDone;
+}
+
 
 
 
