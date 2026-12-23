@@ -1099,13 +1099,14 @@ const EA = (() => {
 
             do {
                 let weapon = this.hits.shift();
+                let weaponTips = "";
                 lastHit = weapon;
                 hit++;
                 let weaponDamage = 1;
                 if (weapon.traits.includes("Disrupt")) {
                     disrupt = true;
                 }
-                if (weapon.traits.includes("TK") && (this.type === "War Engine" || this.type === "Super-Heavy Vehicle")) {
+                if (weapon.traits.includes("TK") && this.dc > 1) {
                     let tk = weapon.traits.split(",").find(e => e.includes("TK"));
                     let rnd = false;
                     if (tk.includes("D") || tk.includes("d")) {
@@ -1115,6 +1116,7 @@ const EA = (() => {
                     if (rnd) {
                         weaponDamage = randomInteger(weaponDamage);
                     }
+                    weaponTips += "<br>" + weaponDamage + " Damage";
                 }
 
                 if (voidShields > 0 && weapon.range !== "CC") {
@@ -1242,7 +1244,7 @@ const EA = (() => {
                     if (hit > 1) {
                         line = "<br>-------------<br>"
                     }
-                    hitTip = line + hit + ": " + hitTip + "<br>" + saveTips
+                    hitTip = line + hit + ": " + hitTip + "<br>" + saveTips + weaponTips;
                     hitTips += hitTip;
 
                     if (failedSave) {
@@ -1735,7 +1737,7 @@ const EA = (() => {
                 let bmRemoved = Math.ceil(bm/2);
                 bm = Math.max(0, bm - bmRemoved);
                 leader.token.set("bar3_value",bm);
-                let phrase = bmRemove === 1 ? " is ":"s are "
+                let phrase = bmRemoved === 1 ? " is ":"s are "
                 outputCard.body.push(bmRemoved + " blast marker" + phrase + "removed");
                 outputCard.body.push("Formation has " + bm + " remaining");
             } else {
