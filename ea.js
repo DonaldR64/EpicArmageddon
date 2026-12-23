@@ -2866,6 +2866,7 @@ log(notDone)
         let Tag = msg.content.split(";");
         let unit = Units[Tag[1]];
         let formation = Formations[unit.formationID];
+
         let leaderUnit = Units[formation.leaderID];
         let action = Tag[2];
         let popup = Tag[3] === "Yes" ? true:false;
