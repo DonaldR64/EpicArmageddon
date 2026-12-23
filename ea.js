@@ -108,7 +108,7 @@ const EA = (() => {
 
 
     const SM = {
-        reactor: "status_red", //temp,
+        reactor: "status_Core::7950364", 
         transport: "status_green",
         rally: "status_red",
     }; 
@@ -694,8 +694,9 @@ const EA = (() => {
             let dc = Element(this.special,"Damage Capacity") || "1";
             this.dc = parseInt(dc.replace(/[^\d]/g,""));
 
-            let shields = Element(this.special,"Void Shields") || "0";
-            this.shields = parseInt(shields.replace(/[^\d]/g,""));
+            let voidShields = Element(this.special,"Void Shields") || "0";
+            this.voidShields = parseInt(voidShields.replace(/[^\d]/g,""));
+            this.shieldRegen = this.voidShields > 0 ? true:false;
             
 
             this.height = (this.special.includes("Towering")) ? 1:0;
@@ -940,7 +941,7 @@ const EA = (() => {
             formation.leaderID = this.id;
         }
 
-        Destroy(lastHit,crossfire) {
+        Destroy(lastHit,crossfire = false) {
             let passengerIDs = [];
             if (state.EA.passengerID[this.id]) {
                 _.each(state.EA.passengerID[this.id], id => {
@@ -1058,8 +1059,8 @@ const EA = (() => {
             let damageDone = 0;
             let blastMarkers = 0;
             let disrupt = false;
-            let shields = parseInt(this.token.get("bar2_value")) || 0;
-            let shieldsMax = parseInt(this.token.get("bar2_max")) || 0;
+            let voidShields = parseInt(this.token.get("bar2_value")) || 0;
+            let voidShieldsMax = parseInt(this.token.get("bar2_max")) || 0;
 
             let armourSave = this.armour;
 
@@ -1116,15 +1117,15 @@ const EA = (() => {
                     }
                 }
 
-                if (shields > 0 && weapon.range !== "CC") {
-                    let sd = Math.min(weaponDamage,shields);
+                if (voidShields > 0 && weapon.range !== "CC") {
+                    let sd = Math.min(weaponDamage,voidShields);
                     weaponDamage -= sd;
                     let ss = (sd === 1) ? "":"s";
                     hitTips += hit + ": " + sd + " Shield" + ss + " Down" + "<br>";
-                    shields -= sd;
+                    voidShields -= sd;
                     this.token.set({
-                        bar2_value: shields,
-                        aura2_opacity: Math.min(shields/shieldsMax, 1),
+                        bar2_value: voidShields,
+                        aura2_opacity: Math.min(voidShields/voidShieldsMax, 1),
                     })
                     shieldsDown += sd;
                 }
@@ -1266,7 +1267,16 @@ const EA = (() => {
                                     }
                                 }
                                 if (this.critical.includes("Plasma Reactor Breach")) {
-                                    this.token.set(SM.reactor,true);
+                                    let current = this.token.get(SM.reactor);
+                                    if (current === false) {current = 0};
+                                    if (current === true) {current = 1};
+                                    current = parseInt(current) + 1;
+                                    if (current === 1) {
+                                        this.token.set(SM.reactor,true);
+                                    } else {
+                                        this.token.set(SM.reactor,current);
+                                    }
+
                                 }
                                 if (this.critical.includes("Damage")) {
                                     hp--;
@@ -1637,7 +1647,7 @@ const EA = (() => {
             let shieldUnitIDs = [];
             _.each(this.unitIDs, unitID => {
                 let unit = Units[unitID];
-                if (unit.shields > 0) {
+                if (unit.shieldRegen) {
                     shieldUnitIDs.push(unitID);
                     let down = parseInt(unit.token.get("bar2_max")) - parseInt(unit.token.get("bar2_value"));
                     shieldsDown += down;
@@ -1725,7 +1735,8 @@ const EA = (() => {
                 let bmRemoved = Math.ceil(bm/2);
                 bm = Math.max(0, bm - bmRemoved);
                 leader.token.set("bar3_value",bm);
-                outputCard.body.push(bmRemoved + " blast markers are removed");
+                let phrase = bmRemove === 1 ? " is ":"s are "
+                outputCard.body.push(bmRemoved + " blast marker" + phrase + "removed");
                 outputCard.body.push("Formation has " + bm + " remaining");
             } else {
                 outputCard.body.push("Failure");
@@ -2567,8 +2578,10 @@ log(shooter.name)
                 //if not same traits as initial selected, skip
                 if (weapon.traits !== artWeapon.traits) {continue};
                 if (bm > 0) {
-                    bm--;
-                } else {
+                    if (bm >= unit.dc) {
+                        bm -= unit.dc;
+                        continue;
+                    }
                     totalBP += parseInt(weapon.fp.replace(/[^\d]/g,""));
                 }
             }
@@ -2670,7 +2683,9 @@ log(shooter.name)
 
         let notDone = CheckRally("start");
         if (notDone) {
-            let token = getObj("object",notDone);
+log(notDone)
+
+            let token = getObj("graphic",notDone);
             sendPing(token.get("left"),token.get("top"), Campaign().get('playerpageid'), null, true); 
             SetupCard("Rallies","","Neutral");
             outputCard.body.push("At least one Rally not done");
@@ -2693,7 +2708,7 @@ log(shooter.name)
         }
     }
 
-    StrategyPhase = () => {
+    const StrategyPhase = () => {
         SetupCard("Turn " + state.EA.turn,"Strategy Phase","Neutral");
         let higherStrat = state.EA.strategy[0] > state.EA.strategy[1] ? 0:1;
         if (state.EA.strategy[0] === state.EA.strategy[1]) {
@@ -2741,21 +2756,86 @@ log(shooter.name)
 
     }
 
-    EndPhase = () => {
+    const EndPhase = () => {
         LastFormation(state.EA.lastFormationIDs)
-        SetupCard("Turn " + state.EA.turn,"End Phase","Neutral");
-        //ResolveCriticals();
+        ResolveCriticals();
         RegenShields();
+
+        SetupCard("Turn " + state.EA.turn,"End Phase","Neutral");
         CheckFires();
+
         outputCard.body.push("Aircraft Make Disengagement Moves");
         CheckRally("end");
-        outputCard.body.push("Rally any Broken Formations");
+        outputCard.body.push("Rally Formations");
         outputCard.body.push("Remove any Daemons");
         outputCard.body.push("Check Victory Conditions");
         PrintCard();
     }
 
-    CheckFires = () => {
+    const ResolveCriticals = () => {
+        _.each(Units, unit => {
+            //Plasma Reactor Breaches
+            let current = unit.token.get(SM.reactor);
+            current = (current === false) ? 0:(current === true) ? 1:parseInt(current);
+            if (current > 0) {
+                let damage = 0;
+                let explosion = false;
+                SetupCard(unit.name,"Reactor Breach",unit.faction);
+                let word = current === 1 ? "The ": "A ";
+                for (let i=0;i<current;i++) {
+                    let roll = randomInteger(6);
+                    if (roll === 1) {
+                        explosion = true;
+                        outputCard.body.push(word + " Breach Ruptures!");
+                    } else if (roll > 3) {
+                        outputCard.body.push("Servitors Repair " + word.toLowerCase() + "Reactor Breach");
+                        current--;
+                    } else if (roll > 1 && roll < 4) {
+                        outputCard.body.push(word + " breach causes 1 point of Damage");
+                        damage++;
+                    }
+                }
+                let hp = parseInt(unit.token.get("bar1_value"));
+                if (explosion === true || damage >= hp) {
+                    outputCard.body.push("The Unit's Reactor Explodes!");
+                    let lastHit = {name: "Reactor Breach", number: 1, fp: "MW", traits: "TK"}
+                    unit.Destroy(lastHit);
+                    PrintCard();
+                    let critical = {
+                        type: "Explosion",
+                        hexLabel: unit.hexLabels[0],
+                        radius: (unit.large ? 3:2), 
+                        hitOn: 5,
+                    }
+                    Explosion(critical);
+                } else {
+                    hp -= damage;
+                    current = Math.max(current,0);
+                    unit.token.set("bar1_value",hp);
+                    if (current === 0) {
+                        unit.token.set(SM.reactor,false);
+                    } else if (current === 1) {
+                        unit.token.set(SM.reactor,true);
+                    } else {
+                        unit.token.set(SM.reactor,current);
+                    }
+                    PrintCard();
+                }
+            }
+            //other criticals
+
+
+
+
+        })
+
+
+
+
+    }
+
+
+    const CheckFires = () => {
         let line = false;
         _.each(HexMap, hex => {
             if (hex.fire !== false) {
@@ -2989,10 +3069,6 @@ log(shooter.name)
 
         state.EA.lastFormationIDs = [formation.id];
 
-
-
-
-
         let remainingOpp = false;
         let remainingOwn = false;
         let oppPlayer = (leaderUnit.player === 0) ? 1:0;
@@ -3022,7 +3098,6 @@ log(shooter.name)
             outputCard.body.push(oppFaction + " has no other Unbroken Formations to Activate");
             state.EA.activations = [];
         } else {
-            state.EA.activations = [];
             outputCard.body.push("[hr]");
             outputCard.body.push("Neither side has Unbroken Formations to Activate");
             outputCard.body.push("Select Next Phase when ready");
@@ -3877,10 +3952,10 @@ log(losResult)
                     showplayers_bar1: true,
                 });
             }
-            if (unit.shields > 0) {
+            if (unit.voidShields > 0) {
                 unit.token.set({
-                    bar2_value: unit.shields,
-                    bar2_max: unit.shields,
+                    bar2_value: unit.voidShields,
+                    bar2_max: unit.voidShields,
                     showplayers_bar2: true,
                     aura2_color: "#ffff00",
                     aura2_opacity: 1,
@@ -3997,7 +4072,7 @@ log(losResult)
         }
 
         outputCard.body.push("Movement Pts Left: " + unit.token.get("bar4_value"));
-
+        log(unit.token)
         PrintCard();
     }
 
@@ -4041,20 +4116,14 @@ log(losResult)
 
 const RegenShields = () => {
     _.each(Units, unit => {
-        if (unit.shields > 0 && unit.special.includes("Void")) {
-            let shields = parseInt(unit.token.get("bar2_value"));
+        if (unit.shieldRegen) {
+            let shields = parseInt(unit.token.get("bar2_value")) + 1;
             let shieldsMax = parseInt(unit.token.get("bar2_max"));
-            let shieldsNew = Math.min(shieldsMax, shields++);
-            unit.token.set("bar2_value",shields);
+            let shieldsNew = Math.min(shieldsMax, shields);
             unit.token.set({
                 bar2_value: shieldsNew,
                 aura2_opacity: Math.min(shieldsNew/shieldsMax, 1),
             })
-
-
-            if (shieldsNew > shields) {
-                outputCard.body.push(unit.name + " Regenerates 1 Shield");
-            }
         }
     })
 }
@@ -4210,12 +4279,24 @@ const FireBarrage = () => {
     })
 
     let targetUnits = targetIDs.map(id => Units[id]);
-    targetUnits.sort((a,b) => 
-        a.Distance(Units[formation.unitIDs[0]]) - b.Distance(Units[formation.unitIDs[0]])
-    );
-    targetUnits.sort((a,b) => 
-        a.formationID - b.formationID
-    );
+    targetUnits.sort((a,b) => {
+        if (a.formationID < b.formationID) {
+            return -1;
+        } else if (a.formationID > b.formationID) {
+            return 1;
+        } else {
+            if (a.Distance(artLeader) < b.Distance(artLeader)) {
+                return -1;
+            } else if (a.Distance(artLeader) > b.Distance(artLeader)) {
+                return 1;
+            }
+            return 0;
+        }
+    });
+
+
+
+
 
     //roll hits, apply damage (damage in class Unit)
     //modify to hit by cover, action (sustained, marshal etc), Ignore Cover,
@@ -4315,24 +4396,7 @@ const FireBarrage = () => {
                 unit.hits.push(artWeapon);
             }
             let result = unit.Damage(crossfire);
-            outputCard.body.push(unit.name + ": " + tip + " and " + result.finalStatus);
-            if (result.casualty > 0) {casualtyBM++};
-            finalCriticals.push(...result.criticals);
-            if (result.criticalText.length > 0) {
-                let cs = result.criticalText.length === 1 ? "":"s";
-                outputCard.body.push("Critical Hit" + cs + ": " + result.criticalText.toString());
-            }
-        }
-
-
-        if (artRoll < needed) {
-            tip = '[Missed](#" class="showtip" title="' + tip + ')';
-            outputCard.body.push(unit.name + ": " + tip);
-        } else {
-            tip = '[Hit](#" class="showtip" title="' + tip + ')';
-            unit.hits = [artWeapon];
-            let result = unit.Damage(crossfire);
-            outputCard.body.push(unit.name + ": " + tip + " and " + result.finalStatus);
+            outputCard.body.push(unit.name + ": " + attTips + " and " + result.finalStatus);
             if (result.casualty > 0) {casualtyBM++};
             finalCriticals.push(...result.criticals);
             if (result.criticalText.length > 0) {
@@ -4563,7 +4627,7 @@ _.each(fxArray, line => {
             action = "!LoadUnload;Unload;@{selected|token_id}";
             AddAbility("Unload",action,unit.charID);
         }
-        if (unit.special.find(e => e.includes("Void"))) {
+        if (unit.shieldRegen) {
             action = "!Regroup;?{Priority|Blast Markers|Shields}";
         } else {
             action = "!Regroup";
@@ -4763,9 +4827,11 @@ _.each(fxArray, line => {
 
             if (shooterInfo.closest > shooter.maxRange) {continue}; //no targets in Range of any weapon
             if (shooterBM > 0) {
-                shooterBM--;
-                suppressedUnits.push(shooter.name);
-                continue; //suppressed
+                if (shooterBM >= shooter.dc) {
+                    shooterBM -= shooter.dc;           
+                    suppressedUnits.push(shooter.name);
+                    continue; //suppressed
+                }
             }
 
             if (individualWeapon === "Sniper" && (shooter.sniperWeaponNames.length === 0 ||  shooter.id !== initialShooter.id)) {
@@ -6115,14 +6181,13 @@ const EndAssault = () => {
 }
 
 
-const aStar = (unit,goalHex) => {
-
+const aStar = (unit,goalHex,currentHex) => {
     RemoveMoveMarkers();
-
+    if (unit.name.includes("Template")) {return goalHex.label};
     let startHex = HexMap[unit.startHexLabel];
-    if (goalHex.offboard || startHex.offboard) {return};
+    if (goalHex.offboard || startHex.offboard) {return goalHex.label};
     let movePoints = parseInt(unit.token.get("bar4_max"));
-    if (movePoints === 0) {return false};
+    if (movePoints === 0) {return currentHex.label};
     let totalDistance = goalHex.Distance(startHex);
 
     let nodes = 1;
@@ -6316,10 +6381,9 @@ const aStar = (unit,goalHex) => {
             unit.token.set({
                 rotation: angle,
             })
-            MoveHex(lastNode.label,unit);
             let remainingMove = movePoints - lastNode.cost;
             unit.token.set("bar4_value",remainingMove);
-            return true;
+            return lastNode.label;
         } else {
             sendChat("","No Path");
             return false;
@@ -6410,10 +6474,8 @@ const aStar = (unit,goalHex) => {
         let newLabel = new Point(tok.get("left"),tok.get("top")).toCube().label();
         let prevLabel = new Point(prev.left,prev.top).toCube().label();
         if (unit && newLabel !== prevLabel && state.EA.turn > 0) {
-            let result = aStar(unit,HexMap[newLabel]);
-            if (result === false) {
-                MoveHex(prevLabel,unit);
-            }
+            let result = aStar(unit,HexMap[newLabel],HexMap[prevLabel]);
+            MoveHex(result,unit);
         }
         if ((tok.get("height") !== prev.height || tok.get("width") !== prev.width) && state.EA.turn !== 0) {
             tok.set({
