@@ -2384,16 +2384,6 @@ const EA = (() => {
     }
 
 
-    const XHEX = (point) => {
-        //makes a small group of points for checking around centre
-        let points = [point];
-        points.push(new Point(point.x - 20,point.y - 20));
-        points.push(new Point(point.x + 20,point.y - 20));
-        points.push(new Point(point.x + 20,point.y + 20));
-        points.push(new Point(point.x - 20,point.y + 20));
-        return points;
-    }
-
 
 
     //game functions
@@ -2503,7 +2493,6 @@ const EA = (() => {
         let mapTokenArray = findObjs({_pageid: Campaign().get("playerpageid"),_type: "graphic",_subtype: "token",layer: "map",});
         //remove dead
         _.each(mapTokenArray,token => {
-            let id = token.get("id");
             if (token.get("status_dead") === true) {
                 token.remove();
             }
@@ -2873,7 +2862,6 @@ log(notDone)
 
 
     const Activate = (msg) => {
-        RemoveMoveMarkers();
         CleanMap();
         let Tag = msg.content.split(";");
         let unit = Units[Tag[1]];
@@ -3884,21 +3872,6 @@ log(losResult)
     }
 
 
-    const SizeTokens = (msg) => {
-        if (!msg.selected) {
-            sendChat("","No Token Selected");
-            return;
-        };
-        _.each(msg.selected,selected => {
-            let token = findObjs({_type:"graphic", id: selected._id})[0];
-            token.set({
-                width: HexInfo.width,
-                height: HexInfo.height * 2,
-            });
-        })
-    }
-
-
     const CreateFormation = (msg) => {
         if (!msg.selected) {return};
         let Tag = msg.content.split(";");
@@ -4472,7 +4445,7 @@ const FireBarrage = () => {
             let dy = randomInteger(71) - 26;
             let shooter = Units[line.shooterID];
             if (shooter) {
-                let shooterLabel = shooter.hexLabels[0];
+                let shooterLabel = DeepCopy(shooter.hexLabels[0]);
                 let x = HexMap[shooterLabel].centre.x + dx;
                 let y = HexMap[shooterLabel].centre.y + dy;
                 let pt1 = new Point(x,y);
@@ -5833,7 +5806,7 @@ const ClearAssaultInfo = () => {
 
 const LastFormation = (formationIDs) => {
     _.each(formationIDs, formationID => {
-    let lastFormation = Formations[formationID];
+        let lastFormation = Formations[formationID];
         if (lastFormation) {
             _.each(lastFormation.unitIDs, unitID => {
                 let unit = Units[unitID];
@@ -5855,7 +5828,7 @@ const LastFormation = (formationIDs) => {
             })
         }
     }) 
-
+    state.EA.lastFormationIDs = [];
     directFirePair = {
         shooterFormationID: "",
         targetFormationID: "",
