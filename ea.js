@@ -5181,7 +5181,7 @@ const FireBarrage = () => {
 
         PrintCard();
 
-        //DirectFX(fxArray);
+        DirectFX(fxArray);
         
         if (finalCriticals.length > 0) {
             _.each(finalCriticals, critical => {
