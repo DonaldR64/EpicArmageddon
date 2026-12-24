@@ -609,7 +609,7 @@ const EA = (() => {
             if (this.rubble !== false) {return};
             this.fire = CreateMarker(this,"Fire");
             outputCard.body.push("[hr]");
-            outputCard.body.push("A Major Fire" + comment + "in Hex "+ label);
+            outputCard.body.push("A Major Fire" + comment + "in Hex "+ this.label);
             for (let i=0;i<this.tokenIDs.length;i++) {
                 let unit = Units[this.tokenIDs[i]];
                 if (unit) {
@@ -5197,7 +5197,7 @@ _.each(fxArray, line => {
 
         PrintCard();
 
-        DirectFX(fxArray);
+        //DirectFX(fxArray);
         
         if (finalCriticals.length > 0) {
             _.each(finalCriticals, critical => {
