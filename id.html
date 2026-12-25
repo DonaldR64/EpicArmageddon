@@ -333,7 +333,7 @@
     });
 
     on("change:attrs sheet:opened", function() { 
-        getAttrs(["character_name","weapon2name","weapon3name","weapon4name","weapon5name","special0","type"], function(values) {
+        getAttrs(["character_name","weapon2name","weapon3name","weapon4name","weapon5name","special0","type","faction"], function(values) {
             
             let name = values.character_name;
             name = name.split("//")[0].trim();
@@ -349,6 +349,12 @@
             if (type === "Titan" || type === "Praetorian") {pc = 5};
             if (type === "Flier") {pc = 6};
 
+            let faction = values.faction;
+            let cc,ff,morale;
+            let astartes = ["Dark Angels","Alpha Legion"];
+            if (astartes.includes(faction)) {
+                cc = 5, ff= 5, morale=5;
+            }
 
 
 
@@ -379,6 +385,10 @@
                 "wpn5colour": w5c,
                 "special0": special,
                 "pinningclass": pc,
+                "cc": cc,
+                "ff": ff,
+                "morale": morale,
+
             });
         });    
     }); 
