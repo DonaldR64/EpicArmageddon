@@ -7,7 +7,7 @@
 
 /* show the selected tab */
 .sheet-tabstoggle[value="input"] ~ div.sheet-input,
-.sheet-tabstoggle[value="display"] ~ div.sheet-standard,
+.sheet-tabstoggle[value="standard"] ~ div.sheet-standard,
 .sheet-tabstoggle[value="abilities"] ~ div.sheet-titan {
     display: block;
 }
