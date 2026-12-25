@@ -1,0 +1,389 @@
+<input type="hidden" class="sheet-tabstoggle" name="attr_sheetTab"  value="display"  />
+<div>
+    <button type="action" name="act_input" >Input</button>
+    <button type="action" name="act_standard" >Standard</button>
+    <button type="action" name="act_titan" >Titan</button>
+</div>
+
+<div class="sheet-input">
+    <div class="2colrow">
+        <div class="col">
+            <h3>Unit Information</h3>
+            <label>Name:</label><input type="text" name="attr_character_name">
+            <br>
+            <label for="attr_faction">Faction:</label>
+            <select name="attr_faction">
+                <option value="" selected disabled hidden>Choose here</option>
+                <option value="Dark Angels">Dark Angels</option>
+                <option value="Alpha Legion">Alpha Legion</option>
+
+
+
+            </select>
+
+
+        </div>
+        
+        <div class="col">
+            <h3>Attributes</h3>
+            <label>Move (cm / 2.5) + any abilities in []:</label><input type="text" name="attr_move">
+            <label>Armour: (include +) , invulnerable in []</label><input type="text" name="attr_armour">
+            <label>CAF: Dice/Modifier</label><input type="text" name="attr_caf">
+            <label>To Hit CC:(include +)</label><input type="text" name="attr_cc">
+            <label>To Hit Ranged:(include +)</label><input type="text" name="attr_ff">
+            <label>Morale (include +):</label><input type="text" name="attr_morale">
+
+            <label for="attr_type">Type:</label>
+            <select name="attr_type">
+                <option value="" selected disabled hidden>Choose here</option>
+                <option value="Infantry">Infantry</option>
+                <option value="Light Weapon">Light Weapon</option>
+                <option value="Cavalry">Cavalry</option>
+                <option value="Walker">Walker</option>
+                <option value="Vehicle">Vehicle</option>
+                <option value="Artillery">Artillery</option>
+                <option value="Super-Heavy Vehicle">Super-Heavy Vehicle</option>
+                <option value="Knight">Knight</option>
+                <option value="Titan">Titan</option>
+                <option value="Praetorian">Praetorian</option>
+                <option value="Flier">Flier</option>
+
+                <option value="System Unit">System Unit</option>
+            </select>           
+
+
+
+
+
+
+          </div>
+
+
+
+
+    </div>    
+    <label>Notes Line 1, use ',' to seperate:</label><input type="text" name="attr_special0">
+    <label>Notes Line 2:</label><input type="text" name="attr_special1">
+    <label>Notes Line 3:</label><input type="text" name="attr_special2">
+    <label>Upgrades:</label><input type="text" name="attr_upgrades">
+
+    <div class="row">
+        <h3>Weapons</h3>
+
+        <div class="weapons">
+            <table>
+            <thead>
+                <tr>
+                <th>Equipped</th>
+                <th>Weapon</th>
+                <th>Range</th>
+                <th>AD</th>
+                <th>TSM</th>
+                <th>Traits</th>
+                <th>F/X</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><select name="attr_weapon1equipped">
+                        <option value = "Off">Off</option>
+                        <option value = "Equipped">Equipped</option>
+                    </select></td>
+                    <td><input type="text" name="attr_weapon1name"></td>    
+                    <td><input type="text" name="attr_weapon1range"></td>
+                    <td><input type="text" name="attr_weapon1ad"></td>
+                    <td><input type="text" name="attr_weapon1tsm"></td>
+                    <td><input type="text" name="attr_weapon1traits"></td>
+                    <td><select name="attr_weapon1fx">
+                        <option value = "">None</option>
+                        <option value = "Black">Small Arms</option>
+                        <option value = "Las">Las</option>
+                        <option value = "Flame">Flame</option>
+                        <option value = "Missile">Missile</option>
+                        <option value = "Solid">Red Solid</option>
+                        <option value = "Red">Red Beam</option>
+                    </select></td>
+                </tr>
+                <tr>
+                    <td><select name="attr_weapon2equipped">
+                        <option value = "Off">Off</option>
+                        <option value = "Equipped">Equipped</option>
+                    </select></td>
+                    <td><input type="text" name="attr_weapon2name"></td>    
+                    <td><input type="text" name="attr_weapon2range"></td>
+                    <td><input type="text" name="attr_weapon2ad"></td>
+                    <td><input type="text" name="attr_weapon2tsm"></td>
+                    <td><input type="text" name="attr_weapon2traits"></td>
+                    <td><select name="attr_weapon2fx">
+                        <option value = "">None</option>
+                        <option value = "Black">Small Arms</option>
+                        <option value = "Las">Las</option>
+                        <option value = "Flame">Flame</option>
+                        <option value = "Missile">Missile</option>
+                        <option value = "Solid">Red Solid</option>
+                        <option value = "Red">Red Beam</option>
+                    </select></td>                    
+                </tr>
+                <tr>
+                    <td><select name="attr_weapon3equipped">
+                        <option value = "Off">Off</option>
+                        <option value = "Equipped">Equipped</option>
+                    </select></td>
+                    <td><input type="text" name="attr_weapon3name"></td>    
+                    <td><input type="text" name="attr_weapon3range"></td>
+                    <td><input type="text" name="attr_weapon3ad"></td>
+                    <td><input type="text" name="attr_weapon3tsm"></td>
+                    <td><input type="text" name="attr_weapon3traits"></td>
+                    <td><select name="attr_weapon3fx">
+                        <option value = "">None</option>
+                        <option value = "Black">Small Arms</option>
+                        <option value = "Las">Las</option>
+                        <option value = "Flame">Flame</option>
+                        <option value = "Missile">Missile</option>
+                        <option value = "Solid">Red Solid</option>
+                        <option value = "Red">Red Beam</option>
+                    </select></td>
+                </tr>
+                <tr>
+                    <td><select name="attr_weapon4equipped">
+                        <option value = "Off">Off</option>
+                        <option value = "Equipped">Equipped</option>
+                    </select></td>
+                    <td><input type="text" name="attr_weapon4name"></td>    
+                    <td><input type="text" name="attr_weapon4range"></td>
+                    <td><input type="text" name="attr_weapon4ad"></td>
+                    <td><input type="text" name="attr_weapon4tsm"></td>
+                    <td><input type="text" name="attr_weapon4traits"></td>
+                    <td><select name="attr_weapon4fx">
+                        <option value = "">None</option>
+                        <option value = "Black">Small Arms</option>
+                        <option value = "Las">Las</option>
+                        <option value = "Flame">Flame</option>
+                        <option value = "Missile">Missile</option>
+                        <option value = "Solid">Red Solid</option>
+                        <option value = "Red">Red Beam</option>
+                    </select></td>                    
+                </tr>
+                <tr>
+                    <td><select name="attr_weapon5equipped">
+                        <option value = "Off">Off</option>
+                        <option value = "Equipped">Equipped</option>
+                    </select></td>
+                    <td><input type="text" name="attr_weapon5name"></td>    
+                    <td><input type="text" name="attr_weapon5range"></td>
+                    <td><input type="text" name="attr_weapon5ad"></td>
+                    <td><input type="text" name="attr_weapon5tsm"></td>
+                    <td><input type="text" name="attr_weapon5traits"></td>
+                    <td><select name="attr_weapon5fx">
+                        <option value = "">None</option>
+                        <option value = "Black">Small Arms</option>
+                        <option value = "Las">Las</option>
+                        <option value = "Flame">Flame</option>
+                        <option value = "Missile">Missile</option>
+                        <option value = "Solid">Red Solid</option>
+                        <option value = "Red">Red Beam</option>
+                    </select></td>
+                </tr>
+            </tbody>
+            </table>    
+        </div>    
+    </div>    
+
+
+</div>
+
+
+
+<div class="sheet-display">
+    <input type="hidden" name="attr_faction"/>
+    <div class="mysheet">
+        <main>
+        <input type="hidden" name="attr_faction"/>
+          <section class="header f-center">
+            <h1><span name="attr_displayname"></span></h1>
+            <h3><span name="attr_faction"></span></h3>
+            <h3><span name="attr_type"></span> [<span name="attr_pc"></span>]</h3>
+          </section>
+
+          <section class="common f-center">
+            <img alt="Character Avatar" name="attr_character_avatar" style="width:auto;height:300px; bottom: 0;"/>
+          </section>
+
+          <section class="att">
+            <div class="atttitle">
+                <h3>Attributes</h3>
+            </div>
+            <div class="speedtitle">
+                <h4>Move</h4>
+            </div>
+            <div class="armourtitle">
+                <h4>Armour</h4>
+            </div>
+            <div class="caftitle">
+                <h4>CAF</h4>
+            </div>
+            <div class="cctitle">
+                <h4>To Hit CC</h4>
+            </div>
+            <div class="fftitle">
+                <h4>To Hit FF</h4>
+            </div>
+            <div class="moraletitle">
+                <h4>Morale</h4>
+            </div>
+
+            <div class="speed">
+                <h3><span name="attr_move"></span></h3>
+            </div>
+            <div class="armour">
+                <h3><span name="attr_armour"></span></h3>
+            </div>
+            <div class="caf">
+                <h3><span name="attr_caf"></span></h3>
+            </div>
+            <div class="cc">
+                <h3><span name="attr_cc"></span></h3>
+            </div>
+            <div class="ff">
+                <h3><span name="attr_ff"></span></h3>
+            </div>
+            <div class="morale">
+                <h3><span name="attr_morale"></span></h3>
+            </div>
+        </section>
+
+          <section class="special">
+            <h3><span name="attr_special0"></span></h3>
+            <h3><span name="attr_special1"></span></h3>
+            <h3><span name="attr_special2"></span></h3>
+            <h3 style="color:darkred;"><span name="attr_upgrades"></span></h3>
+          </section>
+
+          <section class="weapon">
+            <h3>Weapons</h3>
+            <div class="weaponinfo">
+                <div><span>Weapon</span></div>
+                <div><span>Range</span></div>
+                <div><span>Dice</span></div>
+                <div><span>TSM</span></div>
+                <div><span>Traits</span></div>
+            </div>
+            <input type="hidden" name="attr_weapon1equipped" class="weapon1-status" value="Off">
+            <div class="weapon1">
+                <h4><span name="attr_weapon1name"></span></h4>
+                <h4><span name="attr_weapon1range"></span></h4
+                <h4><span name="attr_weapon1ad"></span></h4>
+                <h4><span name="attr_weapon1tsm"></span></h4>
+                <h4><span name="attr_weapon1traits"></span></h4>
+            </div>
+            <input type="hidden" name="attr_weapon2equipped" class="weapon2-status" value="Off">
+            <input type="hidden" name="attr_wpn2colour" class="wpn2colour" value="white">
+            <div class="weapon2">
+                <h4><span name="attr_weapon2name"></span></h4>
+                <h4><span name="attr_weapon2range"></span></h4>
+                <h4><span name="attr_weapon2ad"></span></h4>
+                <h4><span name="attr_weapon2tsm"></span></h4>
+                <h4><span name="attr_weapon2traits"></span></h4>
+            </div>
+            <input type="hidden" name="attr_weapon3equipped" class="weapon3-status" value="Off">
+            <input type="hidden" name="attr_wpn3colour" class="wpn3colour" value="white">
+            <div class="weapon3">
+                <h4><span name="attr_weapon3name"></span></h4>
+                <h4><span name="attr_weapon3range"></span></h4>
+                <h4><span name="attr_weapon3ad"></span></h4>
+                <h4><span name="attr_weapon3tsm"></span></h4>
+                <h4><span name="attr_weapon3traits"></span></h4>
+            </div>
+            <input type="hidden" name="attr_weapon4equipped" class="weapon4-status" value="Off">
+            <input type="hidden" name="attr_wpn4colour" class="wpn4colour" value="white">
+            <div class="weapon4">
+                <h4><span name="attr_weapon4name"></span></h4>
+                <h4><span name="attr_weapon4range"></span></h4>
+                <h4><span name="attr_weapon4ad"></span></h4>
+                <h4><span name="attr_weapon4tsm"></span></h4>
+                <h4><span name="attr_weapon4traits"></span></h4>
+            </div>
+            <input type="hidden" name="attr_weapon5equipped" class="weapon5-status" value="Off">
+            <input type="hidden" name="attr_wpn5colour" class="wpn5colour" value="white">
+            <div class="weapon5">
+                <h4><span name="attr_weapon5name"></span></h4>
+                <h4><span name="attr_weapon5range"></span></h4>
+                <h4><span name="attr_weapon5ad"></span></h4>
+                <h4><span name="attr_weapon5tsm"></span></h4>
+                <h4><span name="attr_weapon5traits"></span></h4>
+            </div>
+          </section>
+        </main>
+    </div>    
+</div>
+
+
+<script type="text/worker">
+    const buttonlist = ["input","standard","titan"];
+    buttonlist.forEach(button => {
+        on(`clicked:${button}`, function() {
+            setAttrs({
+                sheetTab: button
+            });
+        });
+    });
+
+    on("sheet:opened", function() {
+        setAttrs({sheetTab:"display"});
+    });
+
+    on("change:attrs sheet:opened", function() { 
+        getAttrs(["character_name","weapon2name","weapon3name","weapon4name","weapon5name","special0","type"], function(values) {
+            
+            let name = values.character_name;
+            name = name.split("//")[0].trim();
+            let char = values.character;
+
+            let special = values.special0 || "Nil";
+
+            let type = values.type;
+            let pc = 1;
+            if (type === "Cavalry" || type === "Walker") {pc = 2};
+            if (type === "Vehicle" || type === "Artillery") {pc = 3};
+            if (type === "Super-Heavy Vehicle" || type === "Knight") {pc = 4};
+            if (type === "Titan" || type === "Praetorian") {pc = 5};
+            if (type === "Flier") {pc = 6};
+
+
+
+
+            let w2name = values.weapon2name;
+            let w3name = values.weapon3name;
+            let w4name = values.weapon4name;
+            let w5name = values.weapon5name;
+
+            let w2c = "lightgrey";
+            if (!w2name || w2name === "") {w2c = "white"};
+            let w3c = (w2c === "white") ? "lightgrey":"white";
+            if (!w3name || w3name === "") {w3c = w2c};
+            let w4c = (w3c === "white") ? "lightgrey":"white";
+            if (!w4name || w4name === "") {w4c = w3c};
+            let w5c = (w4c === "white") ? "lightgrey":"white";
+            if (!w5name || w5name === "") {w5c = w4c};
+
+
+
+
+
+
+            setAttrs({
+                "displayname": name,
+                "wpn2colour": w2c,
+                "wpn3colour": w3c,
+                "wpn4colour": w4c,
+                "wpn5colour": w5c,
+                "special0": special,
+                "pinningclass": pc,
+            });
+        });    
+    }); 
+
+
+ 
+
+</script>
