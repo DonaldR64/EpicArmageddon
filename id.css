@@ -38,10 +38,9 @@ main {
   height: 610px;
   grid-gap: 4px;
   grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
-  grid-template-rows: 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr 1fr 1fr 1fr 1fr;
   grid-template-areas:"common   common    header header   header"
                       "common   common    att    att      att"
-                      "common   common    special special special"
                       "common   common    special special special"
                       "weapon   weapon    weapon weapon   weapon"
                       "weapon   weapon    weapon weapon   weapon"
