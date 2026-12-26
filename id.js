@@ -673,47 +673,39 @@ const EA = (() => {
 
             let weapons = [];
 
-//////
-
 
             for (let i=1;i<6;i++) {
                 let equip = attributes["weapon" + i + "equipped"] || "Off";
-                let wname = attributes["weapon" + i + "name"];
                 if (equip === "Off") {continue};
+                let wname = attributes["weapon" + i + "name"];
+                let wammo = attributes["weapon" + i + "ammo"] || "-";
                 if (wname) {
                     wname = wname.trim();
                 }
                 if (!wname || wname === "") {
                     wname = attributes["weapon" + (i-1) + "name"];
                 }
-                let wnum = 1;
-                if (wname.includes("x ")) {
-                    wname = wname.split("x ");
-                    wnum = wname[0].trim();
-                    wname = wname[1].trim();
-                }
                 
-                let wrange = attributes["weapon" + i + "range"]; //a # or FF or CC
+                let wrange = attributes["weapon" + i + "range"]; //1 #, 2 # or CC
 
+                let ccWeapon = false;
                 if (isNaN(wrange) === false) {
-                    wrange = parseInt(wrange);
-                    maxRange = Math.max(maxRange,wrange);
-                    this.directFire = true;
+                    wrange = wrange.split("/");
                 } else {
-                    wrange = wrange.trim();
+                    wrange = [0,0];
+                    ccWeapon = true;
                 }
+                closeRange = wrange[0] || 0;
+                longRange = wrange[1] || closeRange;
 
+                let wad = parseInt(attributes("weapon" + i + "ad")) || 0;
+                let tsm = parseInt(attributes("weapon" + i + "tsm")) || 0;
 
-                let wfp = attributes["weapon" + i + "fp"] || " ";
-                if (wfp.includes("BP")) {
-                    this.barrageWeaponNames.push(wname);
-                }
                 let wtraits = attributes["weapon" + i + "traits"] || " ";
                 let wfx = attributes["weapon" + i + "fx"] || " ";
-                let wsound = attributes["weapon" + i + "sound"] || " ";
-                
+//////
                 let warcs = [];
-                if (wtraits.includes("Fixed Forward")) {
+                if (wtraits.includes("Fwd")) {
                     warcs.push("Fixed Forward");
                 }
                 if (wtraits.includes("Forward") && wtraits.includes("Fixed") === false) {
