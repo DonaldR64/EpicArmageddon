@@ -359,7 +359,7 @@
             name = name.split("//")[0].trim();
             let char = values.character;
 
-            let special = values.special0 || "Nil";
+            let special = values.special0 || " ";
 
             let type = values.type;
             let pc = 1;
@@ -374,14 +374,30 @@
             let astartes = ["Dark Angels","Alpha Legion"];
             if (astartes.includes(faction)) {
                 cc = "5+", ff= "5+", morale="5+";
+                if (type === "Infantry") {
+                    if (special === " ") {
+                        special = "Tenacity";
+                    } else if (special.includes("Tenacity") === false) {
+                        special += ", Tenacity";
+                    }
+                }
             }
             if (faction.includes("Militia")) {
                 cc = "7+", ff="7+",morale="7+";
                 if (name.includes("Levy")) {
                     ff="8+";
                 }
+                if (faction.includes("Traitor") && type === "Infantry") {
+                    if (special === " ") {
+                        special = "Cult Horde, Indomitable";
+                    } else if (special.includes("Cult Horde") === false) {
+                        special += ", Cult Horde, Indomitable";
+                    }
+                    cc = "6+";
+                }
             }
 
+            if (!special || special === "") {special = "Nil"}
 
 
 
