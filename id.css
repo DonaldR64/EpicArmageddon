@@ -194,6 +194,9 @@ input[type="hidden"][name="attr_faction"]:is([value="Collegia Titanica"],) ~ .he
   width: 100%;
   height: 100%;
 }
+.speedtitle h4 {
+    color: black;
+}
 .armourtitle {
   grid-column: 2/3;
   grid-row: 2/3;
@@ -205,6 +208,9 @@ input[type="hidden"][name="attr_faction"]:is([value="Collegia Titanica"],) ~ .he
   background-color: lightgrey;
   width: 100%;
   height: 100%;
+}
+.armourtitle h4 {
+    color: black;
 }
 .caftitle {
   grid-column: 3/4;
@@ -218,6 +224,9 @@ input[type="hidden"][name="attr_faction"]:is([value="Collegia Titanica"],) ~ .he
   width: 100%;
   height: 100%;
 }
+.caftitle h4 {
+    color: black;
+}
 .cctitle {
   grid-column: 4/5;
   grid-row: 2/3;
@@ -229,6 +238,9 @@ input[type="hidden"][name="attr_faction"]:is([value="Collegia Titanica"],) ~ .he
   background-color: lightgrey;
   width: 100%;
   height: 100%;
+}
+.cctitle h4 {
+    color: black;
 }
 .fftitle {
   grid-column: 5/6;
@@ -242,6 +254,9 @@ input[type="hidden"][name="attr_faction"]:is([value="Collegia Titanica"],) ~ .he
   width: 100%;
   height: 100%;
 }
+.fftitle h4 {
+    color: black;
+}
 .moraletitle {
   grid-column: 6/-1;
   grid-row: 2/3;
@@ -253,6 +268,9 @@ input[type="hidden"][name="attr_faction"]:is([value="Collegia Titanica"],) ~ .he
   background-color: lightgrey;
   width: 100%;
   height: 100%;
+}
+.moraletitle h4 {
+    color: black;
 }
 .speed {
   grid-column: 1/2;
