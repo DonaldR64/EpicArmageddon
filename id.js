@@ -104,17 +104,17 @@ const EA = (() => {
         },
         "Dark Angels": {
             "image": "",
-            "dice": "Loyalist",
-            "backgroundColour": "#ffffff",
+            "dice": "https://files.d20.io/images/511390450/p34c5hiKzrfs_Kk4TNyQ5A/thumb.png?1798316225",
+            "backgroundColour": "#005221",
             "titlefont": "Arial",
-            "fontColour": "#000000",
-            "borderColour": "#000000",
+            "fontColour": "#ffffff",
+            "borderColour": "#005221",
             "borderStyle": "5px groove",
             "strategy": 2,
         },
         "Traitor Militia": {
             "image": "",
-            "dice": "Traitor",
+            "dice": "https://files.d20.io/images/511390451/BvTNDtm-wmA2LLfB_HSTsA/thumb.png?1798316225",
             "backgroundColour": "#8b0000",
             "titlefont": "Arial",
             "fontColour": "#000000",
@@ -703,45 +703,18 @@ const EA = (() => {
 
                 let wtraits = attributes["weapon" + i + "traits"] || " ";
                 let wfx = attributes["weapon" + i + "fx"] || " ";
-//////
-                let warcs = [];
-                if (wtraits.includes("Fwd")) {
-                    warcs.push("Fixed Forward");
-                }
-                if (wtraits.includes("Forward") && wtraits.includes("Fixed") === false) {
-                    warcs.push("Forward");
-                }
-                if (wtraits.includes("Rear")) {
-                    warcs.push("Rear");
-                }
-                if (wtraits.includes("Left")) {
-                    warcs.push("Left")
-                }
-                if (wtraits.includes("Right")) {
-                    warcs.push("Right")
-                }
-                if (wtraits.includes("First Strike") || wtraits.includes("Lightning Charge")) {
-                    this.firstStrike = true;
-                }
-
-                if (wtraits.includes("Single Shot")) {
-                    this.singleShotWeaponNames.push(wname);
-                }
-                if (wtraits.includes("Sniper")) {
-                    this.sniperWeaponNames.push(wname);
-                }
-                if (wtraits.includes("Indirect")) {
-                    this.indirectFire = true;
-                }
+            
 
 
 
                 let weapon = {
                     name: wname,
-                    number: wnum,
-                    range: wrange,
-                    arcs: warcs,
-                    fp: wfp,
+                    ammo: wammo,
+                    closeRange: closeRange,
+                    longRange: longRange,
+                    cc: ccWeapon,
+                    dice: wad,
+                    tms: tsm,
                     traits: wtraits,
                     fx: wfx,
                     sound: wsound,
@@ -752,7 +725,6 @@ const EA = (() => {
 //log(weapons)
 
             this.weapons = weapons;
-            this.maxRange = maxRange;
 
             this.name = token.get("name");
             this.id = id;
@@ -761,29 +733,24 @@ const EA = (() => {
             this.token = token;
 
             this.hexLabels = [hexLabel]; //current location
-            if (this.large) {
-                let neighbours = HexMap[hexLabel].cube.neighbours();
-                _.each(neighbours, cube => {
-                    this.hexLabels.push(cube.label());
-                })
-            }
 
             this.startHexLabel = hexLabel;
             
+            let detachmentID = "";
             let formationID = "";
             if (state.ID.unitInfo[id]) {
-                formationID = state.ID.unitInfo[id];
+                detachmentID = state.ID.unitInfo[id].detachmentID;
+                formationID = state.ID.unitInfo[id].formationID;
             }
+            this.detachmentID = detachmentID;
             this.formationID = formationID;
+
             this.hits = []; //used during direct fire
-            this.adjacent = 0; //used during CC
             this.usedWeapons = [];
 
             let transportID = Object.keys(state.ID.passengerID).find(key => state.ID.passengerID[key] === id) || "";
 
-            this.moveType = this.type;
-            if (this.type.includes("Vehicle")) {this.moveType = "Vehicle"};
-            if (this.special.includes("Mounted")) {this.moveType = "Vehicle"};
+            this.moveType = attributes.movetype;
 
             Units[id] = this;
             //log(this)
@@ -848,468 +815,30 @@ const EA = (() => {
                     labels = labels.concat(labels1, labels2);
                 })
             })
+            labels = [...new Set(labels)];
             return labels;
         }
 
 
-        MakeLeader(bm = 0) {
-            let formation = Formations[this.formationID];
-            let health = 0;
-            _.each(formation.unitIDs, unitID => {
-                health += Units[unitID].dc;
-            })
-
-
-            let auraColour = "#000000";
-            if (formation.action === "Overwatch") {
-                auraColour = "#9900ff";
-            }
-            if (!formation.action || formation.action === "") {
-                auraColour = "#00ff00";
-            }
-            let oldAura = this.token.get("aura1_color");
-            let oldOption = this.token.get("aura1_options");
-
-
-            this.token.set({
-                aura1_color: auraColour,
-                aura1_opacity: 1,
-                aura1_radius: 0.1,
-                showplayers_aura1: true,
-                aura1_options: "circleborder",
-                bar3_value: bm,
-                bar3_max: health,
-                showplayers_bar3: true,
-                aura1_options: (this.special.includes("Support")) ? "hexborder":"circleborder",
-            })
-            //below only happens if swapping
-            if (formation.leaderID !== this.id) {
-                let oldLeader = Units[formation.leaderID];
-                if (oldLeader) {
-                    oldLeader.token.set({
-                        aura1_color: oldAura,
-                        showplayers_bar3: false,
-                        aura1_options: oldOption,
-                    })
-                }
-            }
-            formation.leaderID = this.id;
-        }
-
-        Destroy(lastHit,crossfire = false) {
-            let passengerIDs = [];
-            if (state.ID.passengerID[this.id]) {
-                _.each(state.ID.passengerID[this.id], id => {
-                    passengerIDs.push(id);
-                })
-            }
-
-            let index = AssaultInfo.attackerIDs.indexOf(this.id);
-            if (index > -1) {
-                AssaultInfo.attackerIDs.splice(index,1);
-            }
-            index = AssaultInfo.defenderIDs.indexOf(this.id);
-            if (index > -1) {
-                AssaultInfo.defenderIDs.splice(index,1);
-            }
-            this.token.set("status_dead",true);
-            this.token.set("layer","map");
-            let formation = Formations[this.formationID]
-            formation.RemoveUnit(this.id);//will also select new leader if needed in this routine
-            let transportsHexLabel = this.hexLabels[0];
-            let poppedUp = false;
-            if (this.token.get("aura1_options") === "hexborder") {
-                //overwatch fire against a popped up vehicle
-                poppedUp = true;
-            }
-
-            _.each(this.hexLabels, hexLabel => {
-                index = HexMap[hexLabel].tokenIDs.indexOf(this.id);
-                if (index > -1) {
-                    HexMap[hexLabel].tokenIDs.splice(index,1);
-                }
-            })
-
-            delete Units[this.id];
-
-            let passengerInfo = {
-                casualties: [],
-                bm: 0,
-            }
-
-            if (passengerIDs.length > 0) {
-                _.each(passengerIDs, id => {
-                    let passenger = Units[id];
-                    let formID = passenger.formationID;
-                    passenger.hits = [lastHit];
-                    let transport = true;
-                    if (poppedUp) {
-                        transport = "Popped Up";
-                    }
-
-
-                    let result = passenger.Damage(crossfire,transport);
-                    outputCard.body.push("P: " + passenger.name + ": " + result.finalStatus);
-                    if (result.casualty === true) {
-                        passengerInfo.casualties.push(formID)
-                    } else {
-                        // move passenger to transport location
-                        MoveHex(transportsHexLabel,passenger);
-                        passenger.token.set(SM.transport,false);
-                        passenger.token.set("bar4_value",0);
-                        passenger.token.set("bar4_max",0);
-                        passenger.transportID = "";
-                        passenger.startHexLabel = transportsHexLabel;
-                    }
-                    passengerInfo.bm += result.blastMarkers;
-                })
-            }
-
-            return passengerInfo;
+        Destroy() {
+            
         }
 
         Arc(b) {
             let angle = HexMap[this.hexLabels[0]].cube.angle(HexMap[b.hexLabels[0]].cube);
             angle = Angle(angle - this.token.get("rotation"));
-            let arcs = [];
-            if (angle <= 45 || angle >= 315) {
-                arcs.push("Fixed Forward");
-            }
+            let arc;
             if (angle <= 90 || angle >= 270) {
-                arcs.push("Forward")
-            }
-            if (angle >= 90 && angle <= 270) {
-                arcs.push("Rear");
-            }
-            if ((angle >= 0 && angle <= 180) || angle === 360) {
-                arcs.push("Right");
-            }
-            if ((angle >= 180 && angle <= 360) || angle === 0) {
-                arcs.push("Left");
+                arc = "Forward";
+            } else {
+                arc = "Rear";
             }
             return arcs;
         }
 
 
-        Damage(crossfire = false,transported = false, assaulter = false) {
-            //use unit.hits to see what weapon has hit, each entry being a hit to resolve
-            //armour, terrain
-            //if macro weapons left, need to apply to others in list
-            //pass back a result with save rolls/info and final result
-
-            //move MW hits to 'back'
-            this.hits.sort((a,b) => {
-                if (a.fp.includes("MW") && b.fp.includes("MW") === false) {
-                    return 1;
-                } else if (a.fp.includes("MW") === false && b.fp.includes("MW")) {
-                    return -1;
-                }
-                return 0;
-            })
-
-
-
-            let hp = parseInt(this.token.get("bar1_value")) || 1;
-            let startingHP = hp;
-            let damageDone = 0;
-            let blastMarkers = 0;
-            let disrupt = false;
-            let voidShields = parseInt(this.token.get("bar2_value")) || 0;
-            let voidShieldsMax = parseInt(this.token.get("bar2_max")) || 0;
-
-            let armourSave = this.armour;
-
-            let hex = HexMap[this.hexLabels[0]];
-            let coverSave = false;
-            if (this.type === 'Infantry') {
-                coverSave = hex.cover["Infantry"];
-            }
-            if (this.type.includes("Vehicle")) {
-                coverSave = hex.cover["Vehicle"];
-            }
-            if (transported === true) {                
-                coverSave = 6;
-            }
-
-            if (coverSave === false || assaulter === true) {
-                coverSave = 7;
-            } else {
-                coverSave = parseInt(coverSave);
-            }
-            if (this.type === "Infantry" && (this.token.get("aura1_color") === "#9900ff" || this.token.get("aura1_color") === "#ff00ff") && assaulter === false) {
-                coverSave = Math.min(coverSave,5);
-            }
-            let criticalText = [];
-
-            let hitTips = "";
-            let hit = 0;
-            let lastHit;
-            let shieldsDown = 0;
-
-
-            if (transported === "Popped Up") {
-                coverSave = 7;
-                armourSave = 7;
-            }
-
-            do {
-                let weapon = this.hits.shift();
-                let weaponTips = "";
-                lastHit = weapon;
-                hit++;
-                let weaponDamage = 1;
-                if (weapon.traits.includes("Disrupt")) {
-                    disrupt = true;
-                }
-                if (weapon.traits.includes("TK") && this.dc > 1) {
-                    let tk = weapon.traits.split(",").find(e => e.includes("TK"));
-                    let rnd = false;
-                    if (tk.includes("D") || tk.includes("d")) {
-                        rnd = true;
-                    }
-                    weaponDamage = tk.replace(/[^\d]/g,"") || 1;
-                    if (rnd) {
-                        weaponDamage = randomInteger(weaponDamage);
-                    }
-                    weaponTips += "<br>" + weaponDamage + " Damage";
-                }
-
-                if (voidShields > 0 && weapon.range !== "CC") {
-                    let sd = Math.min(weaponDamage,voidShields);
-                    weaponDamage -= sd;
-                    let ss = (sd === 1) ? "":"s";
-                    hitTips += hit + ": " + sd + " Shield" + ss + " Down" + "<br>";
-                    voidShields -= sd;
-                    this.token.set({
-                        bar2_value: voidShields,
-                        aura2_opacity: Math.min(voidShields/voidShieldsMax, 1),
-                    })
-                    shieldsDown += sd;
-                }
-
-                if (weaponDamage > 0) {
-                    let save = armourSave;
-                    let reinforcedSave = armourSave;
-                    let which = "Armour: ";
-                    let noSaveReason = (save > 6) ? "No Armour Save":"";
-                    if (transported === "Popped Up") {
-                        noSaveReason = "No Save due to Transport Popped Up";
-                    }
-                    let after = [];
-
-                    if (coverSave < 7 && coverSave < armourSave) {
-                        if (weapon.traits.includes("Ignore Cover") === false && weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false) {
-                            save = Math.min(save,coverSave);
-                            which = "Cover: ";
-                        }
-                        if (weapon.traits.includes("Ignore Cover") && save > 6) {
-                            noSaveReason = "No Save due to Ignore Cover";
-                        }
-                    }
-                    if (this.special.includes("Holofield")) {
-                        saveRoll = randomInteger(6);
-                        armourSave = save;
-                        let save = 3;
-                        which = "Holofield: ";
-                    }
-
-                    if (save < 7 && crossfire && this.special.includes("Thick Rear Armour") === false) {
-                        save++;
-                        reinforcedSave++;
-                        if (save > 6) {
-                            noSaveReason = "No Save due to Crossfire"
-                        } else {
-                            after.push("CF")
-                        }
-                    }
-                    if (weapon.traits.includes("Sniper") && save < 7) {
-                        save++;
-                        reinforcedSave++
-                        if (save > 6) {
-                            if (which.includes("CF")) {
-                                noSaveReason = "No Save due to Crossfire & Sniper";
-                            } else {
-                                noSaveReason = "No Save due to Sniper";
-                            }
-                        } else {
-                            after.push("Sniper")
-                        }
-                    }
-
-                    if (weapon.fp && weapon.fp.includes("MW") && this.special.includes("Reinforced Armour") === false && this.special.includes("Holofield") === false) {
-                        save = 7;
-                        noSaveReason = "No Save due to MW"
-                    }
-                    if (weapon.traits.includes("TK") && this.special.includes("Holofield") === false) {
-                        save = 7;
-                        noSaveReason = "No Save due to TK";
-                    }
-
-                    if (after.length > 0) {
-                        after = " [" + after.toString() + "]";
-                    } else {
-                        after = "";
-                    }
-
-                    let saveRoll = randomInteger(6);
-                    let failedSave = false;
-                    let saveTips;
-                    if (save > 6) {
-                        saveTips = noSaveReason;
-                    } else {
-                        saveTips = which + saveRoll + " vs. " + save + "+" + after;
-                    }
-
-                    if (saveRoll < save) {
-
-                        failedSave = true;
-
-                        if (this.special.includes("Reinforced Armour")) {
-                            if (weapon.fp.includes("MW") === false && weapon.traits.includes("TK") === false && weapon.traits.includes("Lance") === false) {
-                                let saveRoll2 = randomInteger(6);
-                                if (saveRoll2 >= reinforcedSave) {
-                                    failedSave = false;
-                                }
-                                saveTips += "<br>Reinforced: " + saveRoll2 + " vs. " + reinforcedSave + "+";
-                            }
-                            if (weapon.fp.includes("MW") && weapon.traits.includes("TK") === false) {
-                                saveTips += "<br>No Reinforced due to MW"
-                            }
-                            if (weapon.traits.includes("TK")) {
-                                saveTips += "<br>No Reinforced due to TK"
-                            }
-                            if (weapon.traits.includes("Lance")) {
-                                saveTips += "<br>No Reinforced due to Lance"
-                            }
-                        }
-
-                        if (failedSave === true && this.special.find(e => e.includes("Invulnerable"))) {
-                            let inRoll = randomInteger(6);
-                            saveTips += "<br>Invulnerable: " + inRoll + " vs. 6";
-                            if (inRoll === 6) {
-                                failedSave = false;
-                            }
-                        }
-
-
-                    } 
-
-                    let hitTip = failedSave === true ? "Failed":"Saved";
-                    let line = "";
-                    if (hit > 1) {
-                        line = "<br>-------------<br>"
-                    }
-                    hitTip = line + hit + ": " + hitTip + "<br>" + saveTips + weaponTips;
-                    hitTips += hitTip;
-
-                    if (failedSave) {
-                        damageDone += weaponDamage;
-                        hp -= weaponDamage;
-                        if (this.type === "Super-Heavy Vehicle") {
-                            if (randomInteger(6) === 6) {
-                                if (hp > 0) {
-                                    hp = 0;
-                                    damageDone = startingHP;
-                                }
-                                criticalText.push("Destroyed");
-                            }
-                        }
-                        if (this.type === "War Engine") {
-                            if (randomInteger(6) === 6) {
-                                criticalText.push(this.critical);
-                                if (this.critical.includes("Destroyed")) {
-                                    if (hp > 0) {
-                                        hp = 0;
-                                        damageDone = startingHP;
-                                    }
-                                }
-                                if (this.critical.includes("Plasma Reactor Breach")) {
-                                    let current = this.token.get(SM.reactor);
-                                    if (current === false) {current = 0};
-                                    if (current === true) {current = 1};
-                                    current = parseInt(current) + 1;
-                                    if (current === 1) {
-                                        this.token.set(SM.reactor,true);
-                                    } else {
-                                        this.token.set(SM.reactor,current);
-                                    }
-
-                                }
-                                if (this.critical.includes("Damage")) {
-                                    hp--;
-                                    damageDone++;
-                                }
-                            }
-                        }
-                    }
-                }
-            } while (this.hits.length > 0 && hp > 0);
-
-            //check for unused macro hits
-            if (hp < 0 && this.type !== "War Engine" && this.type !== "Super-Heavy Vehicle" && this.hits.length > 0) {
-                _.each(this.hits, hit => {
-                    if (hit.fp.includes("MW")) {
-                        let targetList = hit.targetList;
-                        for (let i=0;i<targetList.length;i++) {
-                            let unit2 = Units[targetList[i]];
-                            if (unit2.hits[0] !== "Resolved") {
-                                unit2.hits.push(hit);
-                                break;
-                            }
-                        }
-                    }
-                });
-            }
-
-            this.hits = ["Resolved"];
-            damageDone = Math.min(startingHP, damageDone);
-            if (this.special.includes("Expendable") === false) {
-                blastMarkers = damageDone;
-                if (disrupt && hp > 0) {
-                    blastMarkers++;
-                }
-            }
-
-            let result = {
-                finalStatus: "",
-                criticalText: criticalText, //for display
-                criticals: [], //for calculations after damage
-                blastMarkers: blastMarkers,
-                casualty: (hp <= 0) ? true:false,
-                passengerCasualties: [], //formationIDs of passengers
-                damage: damageDone,
-            }
-
-            if (criticalText.length > 0) {
-                if (criticalText.includes("Explosion")) {
-                    let crit = {
-                        type: "Explosion",
-                        hexLabel: this.hexLabels[0],
-                        radius: (this.large ? 3:2), 
-                        hitOn: 6,
-                    };
-                    result.criticals.push(crit);
-                }
-            }
-
-            let text = (hp <= 0) ? " Destroyed":(damageDone > 0) ? " " + damageDone + " Damage":" No Damage";
-
-            if (shieldsDown > 0) {
-                text = " " + shieldsDown + " Shields Down," + text;
-            }
+        Damage() {
             
-
-            result.finalStatus = '[' + text + '](#" class="showtip" title="' + hitTips + ')';
-            
-            if (hp <= 0) {
-                let passInfo = this.Destroy(lastHit,crossfire);
-                if (passInfo.casualties.length > 0) {result.passengerCasualties = passInfo.casualties};
-                if (passInfo.bm > 0) {result.blastMarkers += passInfo.bm};
-            } else if (damageDone > 0) {
-                this.token.set("bar1_value",hp);
-            }
-
-            return result;
         }
 
 
@@ -1317,20 +846,15 @@ const EA = (() => {
 
     }
 
-    class Formation {
+    class Detachment {
         constructor(id,player = 2) {
             this.id = id;
             this.name = "";
             this.player = player;
             this.unitIDs = [];
             this.leaderID = "";
-            this.farsight = false;
-            this.action = "";
             this.faction = "";
-            this.mixed = false;
-            Formations[id] = this;
-
-            log(this)
+            Detachments[id] = this;
         }
 
         AddUnit(id) {
@@ -1338,70 +862,8 @@ const EA = (() => {
             this.faction = Units[id].faction;
         }
 
-        SortOrder() {
-            this.unitIDs.sort((a,b) => {
-                if (Units[a].special.includes("Skimmer") && Units[b].special.includes("Skimmer") === false) {
-                    return -1;
-                } else if (Units[a].special.includes("Skimmer") === false && Units[b].special.includes("Skimmer")) {
-                    return 1;
-                } else if ((Units[a].special.includes("Leader") || Units[a].special.includes("Commander")) && Units[b].special.includes("Leader") === false &&  Units[b].special.includes("Commander") === false) {
-                    return -1;
-                } else if ((Units[b].special.includes("Leader") || Units[b].special.includes("Commander")) && Units[a].special.includes("Leader") === false &&  Units[a].special.includes("Commander") === false) {
-                    return 1;
-                }
-            })
-        }
-
-
-
         RemoveUnit(id) {
-            let index = this.unitIDs.indexOf(id);
-            if (index > -1) {
-                let unit = Units[id];
-                this.unitIDs.splice(index,1);
-                let dc = unit.dc;
-                let leader = Units[this.leaderID];
-                let currentBM = parseInt(leader.token.get("bar3_value"));
-                let max = parseInt(leader.token.get("bar3_max"));
-                max -= dc
-                leader.token.set("bar3_max",max);
-
-
-                if (unit.special.includes("Farsight")) {
-                    let fs = false;
-                    for (let k=0;k<this.unitIDs.length;k++) {
-                        if (Units[this.unitIDs[k]].special.includes("Farsight")) {
-                            fs = true;
-                            break;
-                        }
-                    }
-                    this.farsight = fs;
-                }
-                if (this.leaderID === id && this.unitIDs.length > 0) {
-                    this.leaderID = this.unitIDs[0];
-                    Units[this.unitIDs[0]].MakeLeader(currentBM);
-                }
-                if (this.unitIDs.length === 0) {
-                    let index = AssaultInfo.attackerFormationIDs.indexOf(this.id);
-                    if (index > -1) {AssaultInfo.attackerFormationIDs.splice(index,1)};
-                    index = AssaultInfo.defenderFormationIDs.indexOf(this.id);
-                    if (index > -1) {AssaultInfo.defenderFormationIDs.splice(index,1)};
-                    delete Formations[this.id];
-                } else {
-                    this.AddBM(0);
-                    if (this.mixed) {
-                        let types = [];
-                        _.each(this.unitIDs, unitID => {
-                            let unit4 = Units[unitID];
-                            types.push(unit.type);
-                        })
-                        types = [...new Set(types)];
-                        if (types.includes("War Engine") === false || types.length === 1) {
-                            this.mixed = false;
-                        }
-                    }
-                }
-            }
+    
         }
 
 
@@ -1439,117 +901,6 @@ const EA = (() => {
             }
         }
 
-        Break() {
-            _.each(this.unitIDs, unitID => {
-                let colour = (unitID === this.leaderID) ? "#ff0000":"#ff9900";
-                Units[unitID].token.set({
-                    bar3_value: 0,
-                    aura1_color: colour,
-                })
-            })
-        }
-
-        Broken() {
-            let leader = Units[this.leaderID];
-            let broken = false;
-            if (!leader) {
-                if (this.unitIDs.length > 0) {
-                    sendChat("","Error in Broken / Formation Leader");
-                }
-                return false;
-            }
-            broken = leader.token.get("aura1_color") === "#ff0000" ? true:false;
-            return broken;
-        }
-
-        Casualties(casualties) {
-            //additional units take hits as they rout, unit is broken
-            let i = 0;
-            do {    
-                let unit = Units[this.unitIDs[i]];
-                if (unit.special.includes("Fearless")) {
-                    i++;
-                } else {
-                    let hp = parseInt(unit.token.get("bar1_value")) || 1;
-                    hp--;
-                    casualties--;
-//critical hits in here also
-
-
-                    if (hp === 0) {
-                        outputCard.body.push(unit.name + " Routs")
-                        unit.Destroy();
-                    } else {
-                        unit.token.set("bar1_value",hp);
-                    }
-                }
-            } while (casualties > 0 && this && i < this.unitIDs.length);
-        }
-
-        AddBM(markers, winner = false) {
-            //winner is if winner of an assault, as doesnt have to withdraw or take extra casualties
-            if (this.Broken() && winner === false && markers > 0) {
-                this.Casualties(markers);
-                return;
-            };
-            if (this) {
-                let leader = Units[this.leaderID];
-                if (!leader) {
-                    if (this.unitIDs.length > 0) {
-                        sendChat("","Error in Formation");
-                    }
-                    return;
-                }
-                let bm = parseInt(leader.token.get("bar3_value"));
-                let max = parseInt(leader.token.get("bar3_max"));
-
-                bm += markers;
-                if (bm >= max) {
-                    this.Break();
-                    outputCard.body.push("[B]" + this.name + " Breaks[/b]");
-                    //check if all are fearless
-                    let fearlessFormation = true;
-                    for (let i=0;i<this.unitIDs.length;i++) {
-                        let unit2 = Units[this.unitIDs[i]];
-                        if (unit2.special.includes("Fearless") === false) {
-                            fearlessFormation = false;
-                            break;
-                        }
-                    }
-                    if (fearlessFormation) {
-                        outputCard.body.push("Fearless: The Formation[B]MAY CHOOSE[/b] to make a Withdrawal Move");
-                    } else if (winner) {
-                        outputCard.body.push("Assault Winner: It [B]MAY CHOOSE[/b] to make a Withdrawal Move");
-                    } else {
-                        outputCard.body.push("The Formation [B]MUST[/b] make a Withdrawal Move");
-                    }
-                } else {
-                    leader.token.set("bar3_value",bm);
-                }
-            }
-        }
-
-        CurrentBM() {
-            let leader = Units[this.leaderID];
-            return parseInt(leader.token.get("bar3_value"));
-        }
-
-        Points() {
-            let points = [];
-            let len = this.unitIDs.length;
-            for (let i=0;i<len;i++) {
-                let unit = Units[this.unitIDs[i]];
-                if (unit) {
-                    let pt = new Point(unit.token.get("left"),unit.token.get("top"));
-                    let hex = HexMap[pt.label()];
-                    if (hex && hex.offboard === false) {
-                        points.push(pt);
-                    }
-                }
-            }
-            return points;
-        }
-
         PolyLabels() {
             //creates a list of all hex labels encompassed by the formation
             let unitCubes = [];
@@ -1569,138 +920,6 @@ const EA = (() => {
             }
             polyLabels = [...new Set(polyLabels)].sort();
             return polyLabels;
-        }
-
-        Regroup(priority = "Blast Markers") {
-            let leader = Units[this.leaderID];
-            let bm = parseInt(leader.token.get("bar3_value"));
-            let roll1 = randomInteger(6);
-            let roll2 = randomInteger(6);
-
-            let highRoll = Math.max(roll1,roll2);
-            let lowRoll = Math.min(roll1,roll2);
-            //leaders, self-reliant
-            let leaders = 0;
-            let selfReliant = 0;
-
-            _.each(this.unitIDs, unitID => {
-                let unit = Units[unitID];
-                if (unit.special.includes("Leader") || unit.special.includes("Supreme Commander")) {
-                    leaders++;
-                }
-                let sr = unit.special.find(e => e.includes("Reliant"));
-                if (sr) {
-                    sr = sr.replace(/[^\d]/g,"") || 1;
-                    selfReliant = Math.max(selfReliant,sr);
-                }
-            })
-            
-            let total = highRoll + leaders + selfReliant;
-            let toBM = 0;
-            let toShields = 0;
-
-            //check if shields are in the mix
-            let shieldsDown = 0;
-            let shieldUnitIDs = [];
-            _.each(this.unitIDs, unitID => {
-                let unit = Units[unitID];
-                if (unit.shieldRegen) {
-                    shieldUnitIDs.push(unitID);
-                    let down = parseInt(unit.token.get("bar2_max")) - parseInt(unit.token.get("bar2_value"));
-                    shieldsDown += down;
-                }
-            })
-            if (shieldsDown > 0) {
-                if (priority === "Blast Markers") {
-                    toBM = Math.min(total,bm);
-                    toShields = Math.min(total - toBM, shieldsDown);
-                } else {
-                    toShields = Math.min(total,shieldsDown);
-                    toBM = Math.min(total - toShields, bm);
-                }
-            } else {
-                toBM = Math.min(total,bm);
-            }
-
-            //blast markers
-            bm -= toBM;
-            let tip = "Rolls: " + highRoll + "/" + lowRoll;
-            if (leaders > 0) {
-                tip += "<br>Leaders: " + leaders;
-            }
-            if (selfReliant > 0) {
-                tip += "<br>Self-Reliant: " + selfReliant;
-            }
-
-            tip = '[' + total + '](#" class="showtip" title="' + tip + ')';
-            outputCard.body.push("Result: " + tip);
-
-            outputCard.body.push(toBM + " Blast Markers are Removed");
-            leader.token.set("bar3_value",bm);
-
-            //shields
-            if (toShields > 0) {
-                let each = Math.ceil(toShields/shieldUnitIDs.length);
-                _.each(shieldUnitIDs, unitID => {
-                    let unit = Units[unitID];
-                    let shieldsMax = parseInt(unit.token.get("bar2_max"));
-                    let shieldsCurrent = parseInt(unit.token.get("bar2_value"));
-                    let used = Math.min(each, shieldsMax - shieldsCurrent);
-                    let shieldsNew = shieldsCurrent + used;
-                    unit.token.set({
-                        bar2_value: shieldsNew,
-                        aura2_opacity: Math.min(shieldsNew/shieldsMax, 1),
-                    })
-                    toShields -= used;
-                    outputCard.body.push(unit.name + " regenerates " + used + " Shields");
-                })
-            }
-        }
-
-        Rally() {
-            let leader = Units[this.leaderID];
-            leader.token.set(SM.rally,false);
-            let target = leader.init;
-            let tip = "Initiative: " + target;
-            let broken = this.Broken();
-            if (broken) {
-                target += 2;
-                tip += "<br>Broken: -2";
-            }
-            if (EnemysNearby(this)) {
-                target += 1;
-                tip += "<br>Enemies within 12: -1";
-            }
-            let roll = randomInteger(6);
-            SetupCard(this.name,"Rally",this.faction);
-            let targetTip = '[' + target + '+](#" class="showtip" title="' + tip + ')'
-            outputCard.body.push(DisplayDice(roll,Factions[this.faction].dice,24) + " vs. " + targetTip);
-            if (roll >= target) {
-                outputCard.body.push("Success!");
-                let bm = 0;
-                if (broken) {
-                    outputCard.body.push("The Formation Rallies!");
-                    _.each(this.unitIDs, unitID => {
-                        let unit = Units[unitID];
-                        bm += unit.dc;
-                        unit.token.set("aura1_color","transparent");
-                    })
-                    leader.token.set("aura1_color","#000000");
-                } else {
-                    bm = parseInt(leader.token.get("bar3_value"));
-                }
-                let bmRemoved = Math.ceil(bm/2);
-                bm = Math.max(0, bm - bmRemoved);
-                leader.token.set("bar3_value",bm);
-                let phrase = bmRemoved === 1 ? " is ":"s are "
-                outputCard.body.push(bmRemoved + " blast marker" + phrase + "removed");
-                outputCard.body.push("Formation has " + bm + " remaining");
-            } else {
-                outputCard.body.push("Failure");
-                if (broken) {
-                    outputCard.body.push("The Formation MUST make a Withdrawal Move");
-                }
-            }
         }
 
 
@@ -2104,7 +1323,7 @@ const EA = (() => {
         AddAreaTerrain();
         AddHexTerrain();
         AddRoads();
-        AddTokens();       
+        //AddTokens();       
 
         DefineMap();
         
@@ -2135,7 +1354,7 @@ const EA = (() => {
                             hex.move = area.move;
                             hex.los = area.los;
                             hex.flammable = area.flammable;
-                            hex.urban = area.urban;
+                            hex.building = area.building;
                         }
                     }
                 })
@@ -2173,7 +1392,7 @@ const EA = (() => {
                         hex.move = terrain.move;
                         hex.los = terrain.los;
                         hex.flammable = terrain.flammable;
-                        hex.urban = terrain.urban;
+                        hex.building = terrain.building;
                     }
                     if (terrain === "Rubble") {
                         hex.rubble = token.id;
@@ -2202,13 +1421,13 @@ const EA = (() => {
                     let hex2 = HexMap[pt2.label()];
                     hex1.road = true;
                     hex2.road = true;
-                    hex1.move = {"Infantry": 1, "Vehicle": 1, "War Engine": 1};
-                    hex2.move = {"Infantry": 1, "Vehicle": 1, "War Engine": 1};
+                    hex1.move = {foot: 1, wheels: 1, tracks: 1};
+                    hex2.move = {foot: 1, wheels: 1, tracks: 1};
                     let interCubes = hex1.cube.linedraw(hex2.cube);
                     _.each(interCubes,cube => {
                         let hex3 = HexMap[cube.label()];
                         hex3.road = true;
-                        hex1.move = {"Infantry": 1, "Vehicle": 1, "War Engine": 1};
+                        hex3.move = {foot: 1, wheels: 1, tracks: 1};
                     })
                 }
             }   
@@ -2346,6 +1565,7 @@ const EA = (() => {
         //clear arrays
         HexMap = {}; 
         Units = {};
+        Detachments = {};
         Formations = {};
         
         //clear token info
@@ -2393,17 +1613,17 @@ const EA = (() => {
             turn: 0,
             playerIDs: ["",""], //playerID of player 0 or 1
             phase: "End",
-            formationInfo: {}, //ref by formation ID, list of tokenIDs in formation
-            unitInfo: {}, //ref by token ID, is the formationID of that token
+            formationInfo: {}, //ref by formation ID, list of detachmentIDs in formation
+            detachmentInfo: {}, //ref by formation ID, list of detachmentIDs in formation
+
+            unitInfo: {}, //ref by token ID, is the detachmentID and formationID for that token
             passengerID: {}, //ref by tokenID for the transport is the ID of the passengers
            
             factions: [[],[]],
-            formations: [0,0],
-            formationMarkers: [[],[]],
+            detachments: [0,0],
+            detachmentMarkers: [[],[]],
             strategy: [0,0],
-            activations: [],
             deployLines: [],
-            currentBarrage: "",
             lastFormationIDs: [],
             moveMarkers: [],
             currentFormationID: "",
@@ -2472,105 +1692,6 @@ const EA = (() => {
 
 
     }
-
-
-    const CreateBarrageTemplate = (hexLabel) => {
-        let hex = HexMap[hexLabel];
-        let img = getCleanImgSrc("https://files.d20.io/images/105823565/P035DS5yk74ij8TxLPU8BQ/thumb.png?1582679991");
-        let newToken = createObj("graphic", {
-            left: hex.centre.x,
-            top: hex.centre.y,
-            width: 70,
-            height: 70,
-            name: "Barrage",
-            pageid: Campaign().get("playerpageid"),
-            imgsrc: img,
-            layer: "objects",
-            represents: "-P7DQOYdtsmHhmS9zNZw",
-            aura1_radius: 1,
-            aura1_color: "#cfe2f3",
-        })
-        return newToken;
-    }
-
-    const CreateBarrage = (msg) => {
-        //clear any existing templates
-        _.each(state.ID.currentBarrage.templateIDs, id => {
-            let token = getObj("graphic",id);
-            if (token) {
-                let template = Units[token.get("id")];
-                token.remove();
-                if (template) {
-                    delete Units[template.id];
-                }
-            }
-        })
-
-        //creates barrage template(s) and data related to it
-        let shooterID = msg.selected[0]._id;
-        let weaponName = msg.content.split(";")[1];
-        let shooter = Units[shooterID];
-log(shooter.name)
-        let shooterFormation = Formations[shooter.formationID];
-        let totalBP = 0;
-        let leader = Units[shooterFormation.leaderID];
-        let bm = parseInt(leader.token.get("bar3_value"));
-        let artWeapon = shooter.weapons.find(e => e.name === weaponName);   
-
-        for (let i=0;i<shooterFormation.unitIDs.length;i++) {
-            let unit = Units[shooterFormation.unitIDs[i]];
-            if (unit.barrageWeapon) {
-                let weapon = unit.weapons[unit.barrageWeapon];
-                //if not same traits as initial selected, skip
-                if (weapon.traits !== artWeapon.traits) {continue};
-                if (bm > 0) {
-                    if (bm >= unit.dc) {
-                        bm -= unit.dc;
-                        continue;
-                    }
-                    totalBP += parseInt(weapon.fp.replace(/[^\d]/g,""));
-                }
-            }
-        }
-        let templates = 1;
-        if (totalBP > 3) {templates++};
-        if (totalBP > 7) {templates++};
-        let s = (templates === 1) ? "":"s";
-        let templateIDs = [];
-
-        for (let i=0;i<templates;i++) {
-            let barrageToken = CreateBarrageTemplate(shooter.hexLabels[0]);
-            templateIDs.push(barrageToken.get("id"));
-            barrageToken.set("name","Template " + (i+1));
-            new Unit(barrageToken.get("id"));
-        }
-
-        state.ID.currentBarrage = {
-            formationID: shooter.formationID,
-            artWeapon: artWeapon,
-            templateIDs: templateIDs,
-        }
-
-        SetupCard("Barrage","",shooter.faction);
-        outputCard.body.push("Place Barrage" + s);
-        if (artWeapon.traits.includes("Indirect")) {    
-            outputCard.body.push("Weapons can be fired Indirect, which will Double the Max Range, with a min. range of 12");
-        } else {
-            let closest = (templates === 1) ? " ":" closest "
-            outputCard.body.push("All Artillery units must have Range and LOS to the"+ closest + "Template");
-        }
-        outputCard.body.push("Template" + s + " must placed to maximize the # of units hit");
-        if (templates > 1) {
-            outputCard.body.push("Templates must touch");
-        }
-
-        PrintCard();
-
-    }
-
-
-
-
 
 
     const RollD6 = (msg) => {
@@ -6444,9 +5565,10 @@ const aStar = (unit,goalHex,currentHex) => {
                 log(PlayerBoxes);
                 log("STATE");
                 log(state.ID);
+                log("Detachments");
+                log(Detachments);
                 log("Formations");
                 log(Formations);
-                log(findObjs({type: "custfx"}))
                 break;
             case '!ClearState':
                 ClearState(msg);
@@ -6475,33 +5597,15 @@ const aStar = (unit,goalHex,currentHex) => {
             case '!Activate':
                 Activate(msg);
                 break;
-            case '!GroupLOS':
-                GroupLOS(msg);
-                break;
             case '!FormationInfo':
                 FormationInfo(msg);
                 break;
-            case '!CreateBarrage':
-                CreateBarrage(msg);
-                break;
-            case '!CheckBarrage':
-                CheckBarrage(msg);
-                break;
-            case '!FireBarrage':
-                FireBarrage(msg);
-                break;
-            case '!Regroup':
-                Regroup(msg);
-                break;
-            case '!DirectFire':
-                DirectFire(msg);
-                break;
+            
+           
             case '!LoadUnload':
                 LoadUnload(msg);
                 break;
-            case '!Assault':
-                Assault(msg);
-                break;
+
             case '!SetWaypoint':
                 SetWaypoint(msg);
                 break;
@@ -6517,7 +5621,7 @@ const aStar = (unit,goalHex,currentHex) => {
         //on('destroy:graphic',destroyGraphic);
     };
     on('ready', () => {
-        log("===> Epic Armageddon <===");
+        log("===> Imperious Dominatus <===");
         log("===> Software Date: " + version + " <===")
         LoadPage();
         DefineHexInfo();
