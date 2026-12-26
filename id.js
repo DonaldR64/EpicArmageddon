@@ -135,21 +135,18 @@ const EA = (() => {
     //hill los will be based on rays
     //others as hex
     const AreaTerrain = {
-        "#000000": {name: "Hill 1", level: 1},
-        "#434343": {name: "Hill 2", level: 2},
-        "#666666": {name: "Hill 3", level: 3},
+        "#000000": {name: "Hill 1", level: 3},
+        "#434343": {name: "Hill 2", level: 6},
+        "#666666": {name: "Hill 3", level: 9},
         "#ff9900": {
             name: "Crops",
-            heightCategory: 4, 
+            terrainHeight: 1, 
             cover: {1: true, 2: true, 3: false, 4: false}, 
-            move: {foot: 1, wheeled: 2, tracked: 1, },
+            move: {foot: 1, wheels: 2, tracks: 1, "skimmer": 1, "flier": 1},
             los: true,  
             flammable: true,
             building: false, 
         },
-
-
-
     }
 
 
@@ -157,57 +154,57 @@ const EA = (() => {
     const HexTerrain = {
         "Woods": {
             name: "Woods",
-            terrainHeight: 1, 
-            cover: {"Infantry": 5, "Vehicle": false}, 
-            move: {"Infantry": 1, "Vehicle": 2, "War Engine": 2},
-            los: "Solid",
+            terrainHeight: 4, 
+            cover: {1: true, 2: true, 3: true, 4: true}, 
+            move: {foot: 1, wheels: 2, tracks: 2},
+            los: false,
             flammable: true, 
-            urban: false,        
+            building: false,  
         },
         "Light Trees": {
             name: "Light Trees",
-            terrainHeight: 1, 
-            cover: {"Infantry": 6, "Vehicle": false}, 
-            move: {"Infantry": 1, "Vehicle": 2, "War Engine": 2},
-            los: "Obscures",  
-            flammable: true,
-            urban: false,        
+            terrainHeight: 3, 
+            cover: {1: true, 2: true, 3: true, 4: true}, 
+            move: {foot: 1, wheels: 2, tracks: 2},
+            los: false,
+            flammable: true, 
+            building: false,
         },
-        "Urban": {
-            name: "Urban",
-            terrainHeight: 1, 
-            cover: {"Infantry": 4, "Vehicle": 5}, 
-            move: {"Infantry": 1, "Vehicle": 2, "War Engine": 1000},
-            los: "Solid",  
-            flammable: true,
-            urban: true,       
+        "Wood Building": {
+            name: "Wood Building",
+            terrainHeight: 3, 
+            cover: {1: true, 2: false, 3: false, 4: false}, 
+            move: {foot: 1, wheels: 1000, tracks: 1000},
+            los: false,
+            flammable: true, 
+            building: true,
         },
         "Rough": {
             name: "Rough Ground",
-            terrainHeight: 0, 
-            cover: {"Infantry": 5, "Vehicle": 6}, 
-            move: {"Infantry": 2, "Vehicle": 3, "War Engine": 3},
-            los: "Normal", 
-            flammable: false,
-            urban: false,        
+            terrainHeight: 1, 
+            cover: {1: true, 2: true, 3: false, 4: false}, 
+            move: {foot: 1, wheels: 3, tracks: 3},
+            los: false,
+            flammable: false, 
+            building: false,
         },
         "Rubble": {
             name: "Rubble",
-            terrainHeight: 0, 
-            cover: {"Infantry": 5, "Vehicle": 6}, 
-            move: {"Infantry": 2, "Vehicle": 3, "War Engine": 3},
-            los: "Normal",
-            flammable: false,
-            urban: false,         
+            terrainHeight: 2, 
+            cover: {1: true, 2: true, 3: true, 4: true}, 
+            move: {foot: 1, wheels: 3, tracks: 3},
+            los: false,
+            flammable: false, 
+            building: false,
         },
         "BurntOut": {
             name: "BurntOut",
-            terrainHeight: 0, 
-            cover: {"Infantry":6, "Vehicle": false}, 
-            move: {"Infantry": 1, "Vehicle": 1, "War Engine": 1},
-            los: "Normal",
-            flammable: false,
-            urban: false,         
+            terrainHeight: 2, 
+            cover: {1: true, 2: true, 3: false, 4: false}, 
+            move: {foot: 1, wheels: 3, tracks: 3},
+            los: false,
+            flammable: false, 
+            building: false,
         },
 
 
@@ -215,31 +212,31 @@ const EA = (() => {
 
         "Imperial Building 1": {
             name: "Imperial Building 1",
-            terrainHeight: 1, 
-            cover: {"Infantry": 4}, 
-            move: {"Infantry": 1, "Vehicle": 1000, "War Engine": 1000},
-            los: "Solid",   
-            flammable: true,
-            urban: true, 
+            terrainHeight: 3, 
+            cover: {1: true, 2: false, 3: false, 4: false}, 
+            move: {foot: 1, wheels: 1000, tracks: 1000},
+            los: false,
+            flammable: true, 
+            building: true,
         },
         "Imperial Building 2": {
             name: "Imperial Building 2",
-            terrainHeight: 2, 
-            cover: {"Infantry": 4}, 
-            move: {"Infantry": 1, "Vehicle": 1000, "War Engine": 1000},
-            los: "Solid",
-            flammable: true,
-            urban: true,          
+            terrainHeight: 6, 
+            cover: {1: true, 2: false, 3: false, 4: false}, 
+            move: {foot: 1, wheels: 1000, tracks: 1000},
+            los: false,
+            flammable: true, 
+            building: true,
         },
 
         "Water": {
             name: "Water",
             terrainHeight: 0, 
-            cover: {"Infantry": false}, 
-            move: {"Infantry": 1000, "Vehicle": 1000, "War Engine": 1000},
-            los: "Normal", 
-            flammable: false,
-            urban: false,         
+            cover: {1: true, 2: false, 3: false, 4: false}, 
+            move: {foot: 1000, wheels: 1000, tracks: 1000},
+            los: false,
+            flammable: true, 
+            building: true,
         },
 
     }
@@ -252,10 +249,6 @@ const EA = (() => {
         }
         return copy;
     }
-
-
-
-
 
 
     //line line collision where line1 is pt1 and 2, line2 is pt 3 and 4
@@ -548,16 +541,16 @@ const EA = (() => {
             this.height = 0; //height of terrain itself
 
             this.offboard = true;
-            this.los = "Normal";
-            this.cover = {"Infantry": false, "Vehicle": false};
-            this.move = {"Infantry": 1, "Vehicle": 1, "War Engine": 1};
+            this.los = true; //not blocked
+            this.cover = {1: false, 2: false, 3: false, 4: false},  // by class
+            this.move = {foot: 1, wheels: 1, tracks: 1}; //by movement type
 
             this.road = false;
             this.rubble = false;
             this.fire = false;
             this.burntOut = false;
             this.flammable = false;
-            this.urban = false;
+            this.building = false;
 
 
             HexMap[this.label] = this;
@@ -579,7 +572,7 @@ const EA = (() => {
             for (let i=0;i<this.tokenIDs.length;i++) {
                 let unit = Units[this.tokenIDs[i]];
                 if (unit) {
-                    outputCard.body.push(unit.name + " must retreat");
+
                 }
             }
         }
@@ -597,7 +590,15 @@ const EA = (() => {
             this.flammable = HexTerrain.Rubble.flammable;
             this.urban = HexTerrain.Rubble.urban;
             outputCard.body.push("[hr]");
-            outputCard.body.push("Hex " + label + " turned to Rubble")
+            outputCard.body.push("Hex " + label + " turned to Rubble");
+            for (let i=0;i<this.tokenIDs.length;i++) {
+                let unit = Units[this.tokenIDs[i]];
+                if (unit) {
+
+                }
+            }
+
+
         }
         PlaceBurntOut() {
             if (this.burntOut !== false) {return};
@@ -640,44 +641,40 @@ const EA = (() => {
             this.player = Player(this.faction);
 
             this.type = attributes.type;
-            this.character = attributes.character === "1" ? true:false;
         
-            this.speed = parseInt(attributes.speed);
-            this.armour = parseInt(attributes.armour) || 7;
-            this.cc = parseInt(attributes.cc) || 7;
-            this.ff = parseInt(attributes.ff) || 7;
-            this.init = parseInt(attributes.initiative);
+            this.move = parseInt(attributes.move);
+            this.movetype = parseInt(attributes.movetype);
+
+            let armourInfo = attributes.armour.split("[");
+            this.armour = parseInt(armourInfo[0]) || 11;
+            this.invuln = parseInt(armourInfo[1]) || 11;
+
+            let cafInfo = attributes.caf.split("/") || [0,0];
+            this.cafDice = parseInt(cafInfo[0]);
+            this.cafMod = parseInt(cafInfo[1]);
+
+
+            this.cc = parseInt(attributes.cc) || 11;
+            this.ff = parseInt(attributes.ff) || 11;
+            this.morale = parseInt(attributes.morale);
             let s0 = attributes.special0 || "Nil";
             let s1 = attributes.special1 || "";
-            let s2 = attributes.special2 || "";
 
             s0 = s0.replace(":",",").split(',').map(e => e.trim());
             s1 = s1.replace(":",",").split(",").map(e => e.trim());
             s2 = s2.replace(":",",").split(",").map(e => e.trim());
-            this.special = [].concat(s0,s1,s2);
-            this.critical = attributes.criticalhit;
+            this.special = [].concat(s0,s1);
+            this.upgrades = attributes.upgrades;
 
-            let dc = Element(this.special,"Damage Capacity") || "1";
-            this.dc = parseInt(dc.replace(/[^\d]/g,""));
+            let dr = Element(this.special,"Damage Rating") || "1";
+            this.dr = parseInt(dr.replace(/[^\d]/g,""));
 
-            let voidShields = Element(this.special,"Void Shields") || "0";
-            this.voidShields = parseInt(voidShields.replace(/[^\d]/g,""));
-            this.shieldRegen = this.voidShields > 0 ? true:false;
-            
-
-            this.height = (this.special.includes("Towering")) ? 1:0;
-            this.large = (attributes.large === "1") ? true:false;
-            this.unitSize = attributes.unitsize;
-
+            this.pc = parseInt(attributes.pc);
 
             let weapons = [];
-            let maxRange = 0;
-            this.barrageWeaponNames = []; 
-            this.firstStrike = this.special.includes("First Strike") ? true:false;
-            this.sniperWeaponNames = [];
-            this.singleShotWeaponNames = [];
-            this.directFire = false;
-            this.indirectFire = false;
+
+//////
+
 
             for (let i=1;i<6;i++) {
                 let equip = attributes["weapon" + i + "equipped"] || "Off";
