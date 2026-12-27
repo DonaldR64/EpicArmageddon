@@ -386,21 +386,6 @@
             let astartes = ["Dark Angels","Alpha Legion"];
             if (astartes.includes(faction)) {
                 cc = "5+", ff= "5+", morale="5+";
-                if (type === "Infantry") {
-                    if (special === " ") {
-                        special = "Tenacity";
-                    } else if (special.includes("Tenacity") === false) {
-                        special += ", Tenacity";
-                    }
-                    
-                    if (faction === "Imperial Fists") {
-                        special += ", Stubborn, Indomitable";
-                    }
-
-
-
-
-                }
             }
             if (faction.includes("Militia")) {
                 cc = "7+", ff="7+",morale="7+";
@@ -408,11 +393,6 @@
                     ff="8+";
                 }
                 if (faction.includes("Traitor") && type === "Infantry") {
-                    if (special === " ") {
-                        special = "Cult Horde, Indomitable";
-                    } else if (special.includes("Cult Horde") === false) {
-                        special += ", Cult Horde, Indomitable";
-                    }
                     cc = "6+";
                 }
             }
