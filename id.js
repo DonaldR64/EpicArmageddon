@@ -2308,9 +2308,10 @@ log(notDone)
             unit.player = player;
             let name = unit.charName;
             name = name.replace(" Squad","").trim();
-            if (name.includes("Decurion")) {
-                name = "Decurion";
-            }
+            let titles = ["Decurion","Centurion"];
+            let element = titles.find(e => name.includes(e));
+            if (element) {name = element};
+
             unit.name = name;
             unit.token.set("name",name);
             unit.token.set("disableSnapping",false);
@@ -2362,14 +2363,7 @@ log(notDone)
             let leader = Units[detachment.leaderID];
             if (leader.special.includes("HQ2") || leader.special.includes("HQ3")) {
                 command = true;
-                detachment.command = true;
             }
-            leader.token.set({
-                aura1_radius:.1,
-                aura1_color: "#000000",
-                aura1_options: "circleborder",
-                aura1_opacity: 1,
-            })
 
             state.ID.detachmentInfo[detachmentID] = {
                 player: player,
