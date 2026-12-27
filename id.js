@@ -886,7 +886,6 @@ log(rank)
     class Detachment {
         constructor(id,player = 2) {
             this.id = id;
-            this.name = "";
             this.player = player;
             this.unitIDs = [];
             this.leaderID = "";
@@ -971,35 +970,17 @@ log(rank)
             if (this.unitIDs.length === 1) {
                 return true;
             }
-            //group units into clusters
-            const n = this.unitIDs.length;
-            const visited = new Array(n).fill(false);
-            const clusters = [];
-
-            for (let i = 0; i < n; i++) {
-                if (visited[i]) continue;
-                const cluster = [this.unitIDs[i]];
-                visited[i] = true;
-                // BFS
-                const queue = [i];
-                while (queue.length > 0) {
-                    const curr = queue.shift();
-                    for (let j = 0; j < n; j++) {
-                        if (!visited[j] && Units[this.unitIDs[curr]].Distance(Units[this.unitIDs[j]]) <= ((Units[this.unitIDs[curr]].dc * 2) + 1)) {
-                            visited[j] = true;
-                            cluster.push(this.unitIDs[j]);
-                            queue.push(j);
-                        }
-                    }
-                }
-                clusters.push(cluster);
-            }
+            let clusters = Clusters(this.unitIDs);
             if (clusters.length === 1) {
                 return true;
             } else {
                 return false;
             }
         }
+
+
+
+
 
         PolyLabels() {
             //creates a list of all hex labels encompassed by the formation
@@ -1027,8 +1008,60 @@ log(rank)
 
     }
 
+
+    class Formation {
+        constructor(id,name,player,breakpoint, vp) {
+            this.id = id;
+            this.name = name;
+            this.player = player;
+            this.detachmentIDs = [];
+            this.commandDetachmentID = "";
+            this.faction = "";
+            this.breakpoint = breakpoint; ///
+            this.vp = vp; //
+            Formations[id] = this;
+        }
+
+        AddDetachment(id) {
+            this.detachmentIDs.push(id);
+            let detachment = Detachments[id];
+            if (detachment.command) {
+                this.commandDetachmentID = id;
+            }
+        }
+
+
+    }
+
+
+
     
 
+    const Clusters = (unitIDs, radius = 3) => {
+        //group units into clusters
+        const n = unitIDs.length;
+        const visited = new Array(n).fill(false);
+        const clusters = [];
+        for (let i = 0; i < n; i++) {
+            if (visited[i]) continue;
+            const cluster = [unitIDs[i]];
+            visited[i] = true;
+            // BFS
+            const queue = [i];
+            while (queue.length > 0) {
+                const curr = queue.shift();
+                for (let j = 0; j < n; j++) {
+                    if (!visited[j] && Units[unitIDs[curr]].Distance(Units[unitIDs[j]]) <= radius) {
+                        visited[j] = true;
+                        cluster.push(unitIDs[j]);
+                        queue.push(j);
+                    }
+                }
+            }
+            clusters.push(cluster);
+        }
+        return clusters;
+    }
 
 
 
@@ -2172,19 +2205,19 @@ log(result)
     }
 
 
-    const CreateDetachment = (msg) => {
+    const CreateFormation = (msg) => {
         if (!msg.selected) {return};
         let Tag = msg.content.split(";");
-        let player = parseInt(Tag[1]);    
+        let player = parseInt(Tag[1]);  
+        let formationName = Tag[2]; 
 
-        let detachmentID = stringGen();
-        let detachment = new Detachment(detachmentID,player);
-        let marker = FormationMarkers[state.ID.detachments[player]];
         let unitIDs = [];
+        _.each(msg.selected, selected => {
+            unitIDs.push(selected._id);
+        })
 
-        _.each(msg.selected,selected => {
-            let id = selected._id;
-            let unit = new Unit(id);
+        _.each(unitIDs, unitID => {
+            let unit = new Unit[unitID];
             unit.player = player;
             let name = unit.charName;
             name = name.replace(" Squad","").trim();
@@ -2193,12 +2226,6 @@ log(result)
             }
             unit.name = name;
             unit.token.set("name",name);
-            state.ID.unitInfo[id] = detachmentID;
-            unit.detachmentID = detachmentID;
-            unit.token.set("statusmarkers","");
-            if (msg.selected.length > 1) {
-                unit.token.set("status_" + marker,true);
-            }
             unit.token.set("disableSnapping",false);
             if (unit.dr > 1) {
                 unit.token.set({
@@ -2217,25 +2244,53 @@ log(result)
             })
 
 
-            detachment.AddUnit(id); 
-            unitIDs.push(id);
-
             AddAbilities(unit);
+
+
         })
 
-        detachment.OrderUnits();
+        let clusters = Clusters(unitIDs,1);
+        let formationID = stringGen();
 
-        state.ID.detachmentInfo[detachmentID] = {
-            marker: marker,
+        let formation = new Formation(formationID,formationName,player, breakpoint, vp);
+
+        state.ID.formationInfo[formationID] = {
+            name: formationName,
             player: player,
-            unitIDs: unitIDs,
-        }
-        state.ID.detachments[player]++;
-        if (state.ID.factions[player].includes(detachment.faction) === false) {
-            state.ID.factions[player].push(detachment.faction);
+            breakpoint: breakpoint,
+            vp: vp,
         }
 
-        sendChat("","Detachment added to Player " + player);
+
+        _.each(clusters, cluster => {
+            let detachmentID = stringGen();
+            let command = false;
+            let detachment = new Detachment(detachmentID,player);
+            let marker = FormationMarkers[state.ID.detachments[player]];
+            _.each(cluster, id => {
+                detachment.AddUnit(id);
+            })
+            detachment.OrderUnits();
+            let leader = Units[detachment.leaderID];
+            if (leader.special.includes("HQ2") || leader.special.includes("HQ3")) {
+                command = true;
+            }
+
+            state.ID.detachmentInfo[detachmentID] = {
+                marker: marker,
+                player: player,
+                unitIDs: cluster,
+                formationID: formationID,
+                command: command,
+            }
+            formation.AddDetachment(detachmentID);
+
+        })
+
+
+
+
+        sendChat("",formationName + " Created for Player " + player);
 
 
     }
@@ -2900,8 +2955,8 @@ const aStar = (unit,goalHex,currentHex) => {
             case '!UnitInfo':
                 UnitInfo(msg);
                 break;
-            case '!CreateDetachment':
-                CreateDetachment(msg);
+            case '!CreateFormation':
+                CreateFormation(msg);
                 break;
             case '!CreateCompany':
                 CreateCompany(msg);
