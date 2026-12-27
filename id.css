@@ -30,6 +30,9 @@ input[type="hidden"][name="attr_faction"][value="Alpha Legion"] ~ .mysheet {
 input[type="hidden"][name="attr_faction"][value="Traitor Militia"] ~ .mysheet {
   background-color: darkred ;
 }
+input[type="hidden"][name="attr_faction"][value="Imperial Fists"] ~ .mysheet {
+  background-color: #f9a31a ;
+}
 
 
 main {
@@ -129,7 +132,7 @@ section {
   color: white;
 }
 
-input[type="hidden"][name="attr_faction"]:is([value="Collegia Titanica"],) ~ .header :is(h1,h3){
+input[type="hidden"][name="attr_faction"]:is([value="Imperial Fists"],) ~ .header :is(h1,h3){
   color: black;
 }
 

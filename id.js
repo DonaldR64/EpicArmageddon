@@ -110,7 +110,6 @@ const EA = (() => {
             "fontColour": "#ffffff",
             "borderColour": "#005221",
             "borderStyle": "5px groove",
-            "strategy": 2,
         },
         "Traitor Militia": {
             "image": "",
@@ -120,9 +119,16 @@ const EA = (() => {
             "fontColour": "#ffffff",
             "borderColour": "#8b0000",
             "borderStyle": "5px groove",
-            "strategy": 3,
         },
-
+        "Imperial Fists": {
+            "image": "",
+            "dice": "",
+            "backgroundColour": "#f9a31a",
+            "titlefont": "Arial",
+            "fontColour": "#000000",
+            "borderColour": "#f9a31a",
+            "borderStyle": "5px groove",
+        }
 
 
 
@@ -1542,7 +1548,7 @@ const EA = (() => {
         HexMap = {}; 
         Units = {};
         Detachments = {};
-        Formations = {};
+        Companies = {};
         
         //clear token info
         let tokens = findObjs({
@@ -1589,7 +1595,7 @@ const EA = (() => {
             turn: 0,
             playerIDs: ["",""], //playerID of player 0 or 1
             phase: "End",
-            formationInfo: {}, //ref by formation ID, list of detachmentIDs in formation
+            companyInfo: {}, //ref by formation ID, list of detachmentIDs in formation
             detachmentInfo: {}, //ref by formation ID, list of detachmentIDs in formation
 
             unitInfo: {}, //ref by token ID, is the detachmentID and formationID for that token
@@ -1600,9 +1606,7 @@ const EA = (() => {
             detachmentMarkers: [[],[]],
             strategy: [0,0],
             deployLines: [],
-            lastFormationIDs: [],
             moveMarkers: [],
-            currentFormationID: "",
 
 
         }
@@ -2054,19 +2058,6 @@ log(result)
     }
 
 
-
-
-
-    const FormationInfo = (msg) => {
-        if (!msg.selected) {return};
-        let id = msg.selected[0]._id;
-        let unit = Units[id];
-        if (!unit) {return};
-        let formation = Formations[unit.formationID];
-        SetupCard(formation.name,"Formation Info",formation.faction);
-        outputCard.body.push("Player: " + formation.player);
-        PrintCard();
-    }
 
 
 
@@ -2886,8 +2877,8 @@ const aStar = (unit,goalHex,currentHex) => {
                 log(state.ID);
                 log("Detachments");
                 log(Detachments);
-                log("Formations");
-                log(Formations);
+                log("Companies");
+                log(Companies);
                 break;
             case '!ClearState':
                 ClearState(msg);
@@ -2904,9 +2895,15 @@ const aStar = (unit,goalHex,currentHex) => {
             case '!UnitInfo':
                 UnitInfo(msg);
                 break;
-            case '!CreateFormation':
-                CreateFormation(msg);
+            case '!CreateDetachment':
+                CreateDetachment(msg);
                 break;
+            case '!CreateCompany':
+                CreateCompany(msg);
+                break;
+
+
+
             case '!NextPhase':
                 NextPhase();
                 break;
@@ -2915,9 +2912,6 @@ const aStar = (unit,goalHex,currentHex) => {
                 break;
             case '!Activate':
                 Activate(msg);
-                break;
-            case '!FormationInfo':
-                FormationInfo(msg);
                 break;
             
            
