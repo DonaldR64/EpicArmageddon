@@ -553,6 +553,7 @@ const EA = (() => {
             this.offboard = true;
             this.los = true; //not blocked
             this.cover = {1: false, 2: false, 3: false, 4: false},  // by class
+            this.coverSave = 11;
             this.move = {foot: 1, wheels: 1, tracks: 1}; //by movement type
 
             this.road = false;
@@ -779,6 +780,7 @@ const EA = (() => {
             //is either a passenger - if so, get hexlabel for transport
             let hlAs = this.hexLabels;
             let hlBs = b.hexLabels;
+    /*
             let trans1, trans2;
             if (this.token.get(SM.transport)) {
                 trans1 = Units[this.transportID];
@@ -792,7 +794,7 @@ const EA = (() => {
                     hlBs = Units[b.transportID].hexLabels;
                 }
             }
-
+    */
             //find closest distance
             let distance = 1000;
             _.each(hlAs, hlA => {
@@ -1340,6 +1342,7 @@ const EA = (() => {
                             }
                             hex.height = area.terrainHeight;
                             hex.cover = area.cover;
+                            hex.coverSave = area.coverSave;
                             hex.move = area.move;
                             hex.los = area.los;
                             hex.flammable = area.flammable;
@@ -1365,9 +1368,6 @@ const EA = (() => {
             layer: "map",
         });
         _.each(tokens, token => {
-            if (token.get("name") === "Urban") {
-                token.set("name","Wooden Building");
-            }
             let terrain = HexTerrain[token.get("name")];
             if (terrain) {
                 let c = new Point(token.get("left"), token.get("top"));
@@ -1381,6 +1381,7 @@ const EA = (() => {
                     if (hex.terrain.includes("BurntOut") === false && hex.terrain.includes("Rubble") === false) {
                         hex.height = terrain.terrainHeight;
                         hex.cover = terrain.cover;
+                        hex.coverSave = terrain.coverSave;
                         hex.move = terrain.move;
                         hex.los = terrain.los;
                         hex.flammable = terrain.flammable;
@@ -1905,7 +1906,14 @@ log(notDone)
             outputCard.body.push("There is LOS to the Target");
             if (losResult.cover === true) {
                 outputCard.body.push("Target has Cover (-1 to Hit)");
-
+                let coverSave = losResult.coverSave;
+                if (coverSave < 11) {
+                    if (unit2.invuln >= coverSave) {
+                        outputCard.body.push("Target has a Cover Save of " + coverSave + "+");
+                    } else {
+                        outputCard.body.push("Target's own Invuln. Save is better than Cover Save");
+                    }
+                }
             }
         } else {
             outputCard.body.push("No LOS To Target");
@@ -1935,6 +1943,7 @@ log(notDone)
 
         let cover = targetHexes[0].cover[target.pc];
         let coverSave = (cover === true) ? targetHexes[0].coverSave:11;
+log(targetHexes[0])
 
         let los = false;
         let blockLabel; //label of hex where los is blocked
@@ -1958,7 +1967,7 @@ log(notDone)
         let a = shooterHex.cube.linedraw(targetHexes[0].cube).map(e => e.label());
         let b = shooterHex.cube.linedraw2(targetHexes[0].cube).map(e => e.label());
         let lineLabels = [...new Set(a.concat(b))];
-log(line)
+log(lineLabels)
         losLoop:
         for (let a=0;a<targetHexes.length;a++) {
             let targetHex = targetHexes[a];
