@@ -142,12 +142,12 @@ const ID = (() => {
     //hill los will be based on rays
     //others as hex
     const AreaTerrain = {
-        "#000000": {name: "Hill 1", level: 2},
-        "#434343": {name: "Hill 2", level: 4},
-        "#666666": {name: "Hill 3", level: 6},
+        "#000000": {name: "Hill 1", level: 1},
+        "#434343": {name: "Hill 2", level: 2},
+        "#666666": {name: "Hill 3", level: 3},
         "#ff9900": {
             name: "Crops",
-            terrainHeight: 0.5, 
+            terrainHeight: 0, 
             cover: {1: true, 2: true, 3: false, 4: false}, 
             coverSave: 11,
             move: {foot: 1, wheels: 2, tracks: 1, "skimmer": 1, "flier": 1},
@@ -693,7 +693,6 @@ const ID = (() => {
             this.special = [...new Set(special)];
 
 
-        log(this.special)
 
             let rank = 0;
             let hq = Element(special,"HQ");
@@ -702,7 +701,6 @@ const ID = (() => {
                 rank = 1;
             }
             this.rank = rank;
-log(rank)
 
             let dr = Element(this.special,"Damage Rating") || "1";
             this.dr = parseInt(dr.replace(/[^\d]/g,""));
@@ -884,32 +882,34 @@ log(rank)
     }
 
     class Detachment {
-        constructor(id,player = 2) {
+        constructor(id,player = 2, command = false, formationID) {
             this.id = id;
             this.player = player;
             this.unitIDs = [];
             this.leaderID = "";
             this.faction = "";
             this.pc = "";
+            this.command = command;
+            this.formationID = formationID;
             Detachments[id] = this;
         }
 
         AddUnit(id) {
-            this.unitIDs.push(id);
             let unit = Units[id];
-            this.pc = unit.pc;
-            this.faction = unit.faction;
+            if (unit) {
+                this.unitIDs.push(id);
+                this.pc = unit.pc;
+                this.faction = unit.faction;
+            } else {
+                log("No Unit for " + id);
+            }
         }
 
-        OrderUnits(order = "",suppression = false) {
+        OrderUnits() {
             this.unitIDs = this.unitIDs.sort((a,b) => {
                 Units[b].rank - Units[a].rank;
             })
             this.leaderID = this.unitIDs[0];
-            this.SetOrder(order);
-            if (suppression) {
-                this.Suppress();
-            }
         }
 
         Suppress(direction = true) {
@@ -1025,6 +1025,7 @@ log(rank)
             if (detachment.command) {
                 this.commandDetachmentID = id;
             }
+            this.faction = detachment.faction;
         }
 
 
@@ -1597,12 +1598,40 @@ log(rank)
         });
    
         let s = 0;
+
+
+
         tokens.forEach((token) => {
-            let unit = new Unit(token.id);
+            let id = token.id;
+            let info = state.ID.unitInfo[id];
+            if (info) {
+                let formation = Formations[info.formationID];
+                if (!formation) {
+                    let formationInfo = state.ID.formationInfo[info.formationID];
+                    formation = new Formation(formationInfo.id, formationInfo.name, formationInfo.player, formationInfo.breakpoint, formationInfo.vp);
+                    formation.detachmentIDs = formationInfo.detachmentIDs;
+                    formation.commandDetachmentID = formationInfo.commandDetachmentID;
+                    formation.faction = formationInfo.faction;
+                }
+                let detachment = Detachments[info.detachmentID];
+                if (!detachment) {
+                    let detachmentInfo = state.ID.detachmentInfo[info.detachmentID];
+                    detachment = new Detachment(info.detachmentID, detachmentInfo.player, detachmentInfo.command, detachmentInfo.formationID);
+                    detachment.unitIDs = detachmentInfo.unitIDs;
+                    detachment.faction = detachmentInfo.faction;
+                    detachment.pc = detachmentInfo.pc;
+                }
+                let unit = new Unit(id);
+                s++;
+            }
+
         });
 
-
-        log(s + " Units added to Arrays");
+        _.each(Detachments, detachment => {
+            detachment.OrderUnits();
+            detachment.leaderID = detachment.unitIDs[0];
+        })
+        log(s + " Units added to " + Object.keys(Detachments).length + " Detachments & " + Object.keys(Formations).length + " Formations");
     }
 
 
@@ -1710,13 +1739,10 @@ log(rank)
             phase: "End",
             formationInfo: {}, //ref by formation ID, list of detachmentIDs in formation
             detachmentInfo: {}, //ref by detachment ID, list of unitIDs in formation
-
-            unitInfo: {}, //ref by token ID, is the detachmentID
+            unitInfo: {}, //ref by unitID (tokenID), has the detachment and formationIDs
             passengerID: {}, //ref by tokenID for the transport is the ID of the passengers
            
             factions: [[],[]],
-            detachments: [0,0],
-            detachmentMarkers: [[],[]],
             strategy: [0,0],
             deployLines: [],
             moveMarkers: [],
@@ -2021,9 +2047,10 @@ log(notDone)
 
         if (losResult.los === true) {
             outputCard.body.push("There is LOS to the Target");
-            if (losResult.cover === true) {
-                outputCard.body.push("Target has Cover (-1 to Hit)");
-                let coverSave = losResult.coverSave;
+            let cover = HexMap[unit2.hexLabels[0]].cover[unit2.pc];
+            let coverSave = (cover === true) ? HexMap[unit2.hexLabels[0]].coverSave:11;
+
+            if (cover === true) {
                 if (coverSave < 11) {
                     if (unit2.invuln >= coverSave) {
                         outputCard.body.push("Target has a Cover Save of " + coverSave + "+");
@@ -2058,10 +2085,6 @@ log(notDone)
         let shooterHeight = shooterHex.level;
         let targetHeight = targetHexes[0].level;
 
-        let cover = targetHexes[0].cover[target.pc];
-        let coverSave = (cover === true) ? targetHexes[0].coverSave:11;
-log(targetHexes[0])
-
         let los = false;
         let blockLabel; //label of hex where los is blocked
 
@@ -2070,8 +2093,6 @@ log(targetHexes[0])
                 distance: distance,
                 los: true,
                 losBlocked: "",
-                cover: cover,
-                coverSave: coverSave,
                 arc: arc,
                 hitArc: hitArc,
             }
@@ -2084,29 +2105,29 @@ log(targetHexes[0])
         let a = shooterHex.cube.linedraw(targetHexes[0].cube).map(e => e.label());
         let b = shooterHex.cube.linedraw2(targetHexes[0].cube).map(e => e.label());
         let lineLabels = [...new Set(a.concat(b))];
-log(lineLabels)
+
         losLoop:
         for (let a=0;a<targetHexes.length;a++) {
             let targetHex = targetHexes[a];
-log("Target Hex: " + targetHex.label)
+//log("Target Hex: " + targetHex.label)
             let interCubes = [shooterHex.cube.linedraw(targetHex.cube),shooterHex.cube.linedraw2(targetHex.cube)];
             let interLabels = [interCubes[0].map((e)=> e.label()), interCubes[1].map((e)=> e.label())];
             let len = interLabels[0].length;
             let blocked = 0;
 
             for (let side=0;side<2;side++) {
-log("Side: " + side)
+//log("Side: " + side)
                 losLoop1:
                 for (let i=0;i<len;i++) {
 
                     let label = interLabels[side][i];
                     let interHex = HexMap[label];
-log(i + ": " + label)
-log("Level: "+ interHex.level + " / Height: " + interHex.height)
+//log(i + ": " + label)
+//log("Level: "+ interHex.level + " / Height: " + interHex.height)
                     let pt3 = new Point(i,0);
                     let pt4 = new Point(i,interHex.height);
                     if (interHex.level > shooterHeight && interHex.level > targetHeight) {
-log("Hill")
+//log("Hill")
                         blocked++;
                         blockLabel = label;
                         break losLoop1;
@@ -2115,7 +2136,7 @@ log("Hill")
                     let intersect = lineLine(pt1,pt2,pt3,pt4);
                     if (intersect) {
                         if (interHex.los === false) {
-log("Terrain")
+//log("Terrain")
                             blocked++;
                             blockLabel = label;
                             break losLoop1;
@@ -2138,9 +2159,10 @@ log("Terrain")
 
 
         //check other detachments in way
-        if (los) {
+        if (los === true) {
             let keys = Object.keys(Detachments);
-            for (let i=0;i<keys;i++) {
+
+            for (let i=0;i<keys.length;i++) {
                 if (keys[i] !== target.detachmentID && keys[i] !== shooter.detachmentID) {
                     let detachment = Detachments[keys[i]];
                     if (detachment.pc < shooter.pc || detachment.pc < target.pc) {
@@ -2150,6 +2172,7 @@ log("Terrain")
                     let cross = findCommonElements(lineLabels,detLabels);
                     if (cross) {
                         los = false;
+                        blockLabel = " Intervening Detachment";
                         break;
                     }
                 }
@@ -2160,15 +2183,79 @@ log("Terrain")
             distance: distance,
             los: los,
             losBlocked: blockLabel,
-            cover: cover,
-            coverSave: coverSave,
             arc: arc,
             hitArc: hitArc,
         }
-log(shooter.name + " - " + target.name)
-log(result)
+//log(shooter.name + " - " + target.name)
+//log(result)
         return result;
     }
+
+    const GroupLOS = (msg) => {
+        startTime = Date.now();
+
+        let Tag = msg.content.split(";");
+        let unit1 = Units[Tag[1]];
+        let unit2 = Units[Tag[2]];
+        if (!unit1 || !unit2) {
+            sendChat("","Invalid Units")
+            return;
+        }
+        let detachment1 = Detachments[unit1.detachmentID];
+        let detachment2 = Detachments[unit2.detachmentID];
+
+        let targetsWithCover = 0;
+        let coverBenefit = false;
+
+        for (let i=0;i<detachment2.unitIDs.length;i++) {
+            let target = Units[detachment2.unitIDs[i]];
+            let cover = HexMap[target.hexLabels[0]].cover[target.pc];
+            if (cover === true) {targetsWithCover++};
+        }
+        if (targetsWithCover >= detachment2.unitIDs.length/2) {
+            coverBenefit = true;
+        }
+
+        let shootersWithLOS = 0;
+        for (let i=0;i<detachment1.unitIDs.length;i++) {
+            let shooter = Units[detachment1.unitIDs[i]];
+            for (let j=0;j<detachment2.unitIDs.length;j++) {
+                let target = Units[detachment2.unitIDs[j]];
+                let losResult = LOS(shooter,target);
+                if (losResult.los) {
+                    shootersWithLOS++;
+                    break;
+                }
+            }
+        }
+        
+        
+//add weapons in later
+        
+        
+        SetupCard("Detachment LOS","",unit1.faction);
+
+        if (shootersWithLOS === 0) {
+            outputCard.body.push("No Shooters have LOS to ANY Target");
+        } else {
+            outputCard.body.push(shootersWithLOS + " Shooters have LOS to at least 1 Target");
+            if (targetsWithCover > 0) {
+                if (coverBenefit) {
+                    outputCard.body.push("The Target Formation Benefits from -1 to Hit for Cover");
+                } else {
+                    outputCard.body.push("Not Enough of the Targets are in Cover to benefit from -1 to Hit");
+                }
+                outputCard.body.push("Targets in Cover may receive a Cover Save");
+            }
+        }
+
+
+        PrintCard();
+        let elapsed = Date.now()-startTime;
+        log("Check LOS " + elapsed/1000 + " seconds");
+    }
+
+
 
 
 
@@ -2232,18 +2319,14 @@ log(result)
                     bar1_value: unit.dr,
                     bar1_max: unit.dr,
                     showplayers_bar1: true,
+                    disableTokenMenu: false,
                 });
             } else {
                 unit.token.set({
-                    showplayers_bar1: false,
+                    disableTokenMenu: true,
                 });
             }
-            unit.token.set({
-                bar4_value: 0,
-                bar4_max: 0,
-            })
-
-
+            unit.token.set("rotation",315);
             AddAbilities(unit);
 
 
@@ -2254,48 +2337,69 @@ log(result)
 
         let formation = new Formation(formationID,formationName,player, breakpoint, vp);
 
-        state.ID.formationInfo[formationID] = {
-            name: formationName,
-            player: player,
-            breakpoint: breakpoint,
-            vp: vp,
-        }
+        let markers = DeepCopy(FormationMarkers);
 
-
+        let faction;
         _.each(clusters, cluster => {
             let detachmentID = stringGen();
             let command = false;
-            let detachment = new Detachment(detachmentID,player);
-            let marker = FormationMarkers[state.ID.detachments[player]];
+            let detachment = new Detachment(detachmentID,player,false,formationID);
+            let marker;
+            if (cluster.length > 0) {
+                let pos = randomInteger(markers.length) - 1;
+                marker = markers[pos];
+                markers.splice(pos,1);
+            }
             _.each(cluster, id => {
                 detachment.AddUnit(id);
+                Units[id].token.set("status_" + marker,true);
+                state.ID.unitInfo[id] = {
+                    detachmentID: detachmentID,
+                    formationID: formationID,
+                }
             })
             detachment.OrderUnits();
             let leader = Units[detachment.leaderID];
             if (leader.special.includes("HQ2") || leader.special.includes("HQ3")) {
                 command = true;
+                detachment.command = true;
             }
+            leader.token.set({
+                aura1_radius:.1,
+                aura1_color: "#000000",
+                aura1_options: "circleborder",
+                aura1_opacity: 1,
+            })
 
             state.ID.detachmentInfo[detachmentID] = {
-                marker: marker,
                 player: player,
                 unitIDs: cluster,
                 formationID: formationID,
                 command: command,
+                faction: detachment.faction,
+                pc: detachment.pc,
             }
             formation.AddDetachment(detachmentID);
+            faction = detachment.faction;
 
         })
 
-
+        state.ID.formationInfo[formationID] = {
+            id: formationID,
+            name: formationName,
+            player: player,
+            breakpoint: breakpoint,
+            vp: vp,
+            detachmentIDs: formation.detachmentIDs,
+            commandDetachmentID: formation.commandDetachmentID,
+            faction: faction,
+        }
 
 
         sendChat("",formationName + " Created for Player " + player);
 
 
     }
-
-
 
 
 
@@ -2319,9 +2423,23 @@ log(result)
                 outputCard.body.push("Road Present");
             }
         }
-        let rotation = parseInt(unit.token.get("rotation"));
-        let angle = Angle(rotation + 45);
-        outputCard.body.push("Rotation: " + angle);
+
+        let cover = HexMap[unit.hexLabels[0]].cover[unit.pc];
+        let coverSave = (cover === true) ? HexMap[unit.hexLabels[0]].coverSave:11;
+        if (cover === true) {
+            outputCard.body.push("Terrain provides Cover to this Unit");
+            if (coverSave < 11) {
+                if (unit.invuln >= coverSave) {
+                    outputCard.body.push("Unit has a Cover Save of " + coverSave + "+");
+                } else {
+                    outputCard.body.push("Unit's own Invuln.Save (" + unit.invuln + "+) is better than Cover Save of " + coverSave + "+");
+                }
+            }
+        } else {
+            outputCard.body.push("Terrain Does Not Provide Cover")
+        }
+
+
         log(unit)
         PrintCard();
     }
@@ -2958,7 +3076,9 @@ const aStar = (unit,goalHex,currentHex) => {
             case '!CreateFormation':
                 CreateFormation(msg);
                 break;
-
+            case '!GroupLOS':
+                GroupLOS(msg);
+                break;
 
 
 
