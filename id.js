@@ -907,7 +907,7 @@ const ID = (() => {
 
         OrderUnits() {
             this.unitIDs = this.unitIDs.sort((a,b) => {
-                Units[b].rank - Units[a].rank;
+                return Units[b].rank - Units[a].rank;
             })
             this.leaderID = this.unitIDs[0];
         }
