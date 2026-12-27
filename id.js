@@ -87,6 +87,7 @@ const ID = (() => {
 
 
     const SM = {
+        suppressed: "status_yellow",
 
     }; 
 
@@ -871,17 +872,6 @@ log(rank)
             return arc;
         }
 
-        MakeLeader(oldLeader) {
-            if (oldLeader) {
-                //transfer any things needed
-
-            }
-            let detachment = Detachments[this.detachmentID];
-            detachment.leaderID = this.id;
-        }
-
-
-
 
 
         Damage() {
@@ -912,13 +902,63 @@ log(rank)
             this.faction = unit.faction;
         }
 
-        OrderUnits() {
+        OrderUnits(order = "",suppression = false) {
             this.unitIDs = this.unitIDs.sort((a,b) => {
                 Units[b].rank - Units[a].rank;
             })
             this.leader = this.unitIDs[0];
+            this.SetOrder(order);
+            if (suppression) {
+                this.Suppress();
+            }
         }
 
+        Suppress(direction = true) {
+            _.each(this.unitIDs, unitID => {
+                Units[unit.id].token.set(SM.suppressed,direction);
+            })
+        }
+
+        QuerySuppressed() {
+            let suppressed = false;
+            if (Units[unit.id].token.get(SM.suppressed)) {
+                suppressed = true;
+            }
+            return suppressed;
+        }
+
+        SetOrder(order) {
+            let leader = Units[this.leaderID];
+            if (!leader) {
+                let suppressed = this.QuerySuppressed();
+                OrderUnits(order,suppressed);
+            }
+            let aura = "transparent";
+            if (order === "First Fire") {
+                aura = "#ff0000";
+            }
+            if (order === "Charge") {
+                aura = "#0000ff";
+            }
+            if (order === "Advance") {
+                aura = "#00ff00";
+            }
+            if (order === "Fall Back") {
+                aura = "#ffff00";
+            }
+            leader.token.set("aura1_color",aura);
+        }
+
+        GetOrder() {
+            let leader = Units[this.leaderID];
+            let aura = leader.token.get("aura1_color");
+            let order = "";
+            if (aura === "#ff0000") {order = "First Fire"};
+            if (aura === "#0000ff") {order = "Charge"};
+            if (aura === "#00ff00") {order = "Advance"};
+            if (aura === "#ffff00") {order = "Fall Back"};
+            return order;
+        }
 
 
 
