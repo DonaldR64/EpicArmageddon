@@ -905,7 +905,7 @@ log(rank)
             this.unitIDs = this.unitIDs.sort((a,b) => {
                 Units[b].rank - Units[a].rank;
             })
-            this.leader = this.unitIDs[0];
+            this.leaderID = this.unitIDs[0];
             this.SetOrder(order);
             if (suppression) {
                 this.Suppress();
@@ -920,7 +920,7 @@ log(rank)
 
         QuerySuppressed() {
             let suppressed = false;
-            if (Units[unit.id].token.get(SM.suppressed)) {
+            if (Units[this.unitIDs[0]].token.get(SM.suppressed)) {
                 suppressed = true;
             }
             return suppressed;
@@ -928,10 +928,7 @@ log(rank)
 
         SetOrder(order) {
             let leader = Units[this.leaderID];
-            if (!leader) {
-                let suppressed = this.QuerySuppressed();
-                OrderUnits(order,suppressed);
-            }
+            if (!leader) {return}
             let aura = "transparent";
             if (order === "First Fire") {
                 aura = "#ff0000";
@@ -1711,7 +1708,7 @@ log(rank)
             turn: 0,
             playerIDs: ["",""], //playerID of player 0 or 1
             phase: "End",
-            companyInfo: {}, //ref by company ID, list of detachmentIDs in formation
+            formationInfo: {}, //ref by formation ID, list of detachmentIDs in formation
             detachmentInfo: {}, //ref by detachment ID, list of unitIDs in formation
 
             unitInfo: {}, //ref by token ID, is the detachmentID
@@ -2210,14 +2207,17 @@ log(result)
         let Tag = msg.content.split(";");
         let player = parseInt(Tag[1]);  
         let formationName = Tag[2]; 
+        let breakpoint = Tag[3];
+        let vp = Tag[4];
 
         let unitIDs = [];
         _.each(msg.selected, selected => {
             unitIDs.push(selected._id);
         })
 
-        _.each(unitIDs, unitID => {
-            let unit = new Unit[unitID];
+
+        _.each(unitIDs, id => {
+            let unit = new Unit(id);
             unit.player = player;
             let name = unit.charName;
             name = name.replace(" Squad","").trim();
@@ -2937,8 +2937,8 @@ const aStar = (unit,goalHex,currentHex) => {
                 log(state.ID);
                 log("Detachments");
                 log(Detachments);
-                log("Companies");
-                log(Companies);
+                log("Formations");
+                log(Formations);
                 break;
             case '!ClearState':
                 ClearState(msg);
@@ -2958,9 +2958,7 @@ const aStar = (unit,goalHex,currentHex) => {
             case '!CreateFormation':
                 CreateFormation(msg);
                 break;
-            case '!CreateCompany':
-                CreateCompany(msg);
-                break;
+
 
 
 

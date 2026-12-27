@@ -3,6 +3,8 @@ const CreateFormation = (msg) => {
     let Tag = msg.content.split(";");
     let player = parseInt(Tag[1]);  
     let formationName = Tag[2]; 
+    let breakpoint = Tag[3];
+    let vp = Tag[4];
 
     let unitIDs = [];
     _.each(msg.selected, selected => {
