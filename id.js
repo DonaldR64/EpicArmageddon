@@ -1,4 +1,4 @@
-const EA = (() => {
+const ID = (() => {
     const version = '2026.12.26';
     if (!state.ID) {state.ID = {}};
 
@@ -676,11 +676,32 @@ const EA = (() => {
             this.morale = parseInt(attributes.morale);
             let s0 = attributes.special0 || "Nil";
             let s1 = attributes.special1 || "";
+            let upgrades = attributes.upgrades || "";
+            s0 = s0.replace(":",",").split(',').map(e => e.trim()).filter(e => e !== "");
+            if (s1) {
+                s1 = s1.replace(":",",").split(",").map(e => e.trim())
+            } else {
+                s1 = [];
+            }
+            if (upgrades) {
+                upgrades = upgrades.replace(":",",").split(",").map(e => e.trim());
+            } else {
+                upgrades = [];
+            }
+            let special = [].concat(s0,s1,upgrades);
+            this.special = [...new Set(special)];
 
-            s0 = s0.replace(":",",").split(',').map(e => e.trim());
-            s1 = s1.replace(":",",").split(",").map(e => e.trim());
-            this.special = [].concat(s0,s1);
-            this.upgrades = attributes.upgrades;
+
+        log(this.special)
+
+            let rank = 0;
+            let hq = Element(special,"HQ");
+            if (hq) {rank = parseInt(hq.replace(/[^\d]/g,"")) + 1};
+            if (this.special.find(e => e.includes("NCO"))) {
+                rank = 1;
+            }
+            this.rank = rank;
+log(rank)
 
             let dr = Element(this.special,"Damage Rating") || "1";
             this.dr = parseInt(dr.replace(/[^\d]/g,""));
@@ -850,6 +871,16 @@ const EA = (() => {
             return arc;
         }
 
+        MakeLeader(oldLeader) {
+            if (oldLeader) {
+                //transfer any things needed
+
+            }
+            let detachment = Detachments[this.detachmentID];
+            detachment.leaderID = this.id;
+        }
+
+
 
 
 
@@ -876,8 +907,20 @@ const EA = (() => {
 
         AddUnit(id) {
             this.unitIDs.push(id);
-            this.faction = Units[id].faction;
+            let unit = Units[id];
+            this.pc = unit.pc;
+            this.faction = unit.faction;
         }
+
+        OrderUnits() {
+            this.unitIDs = this.unitIDs.sort((a,b) => {
+                Units[b].rank - Units[a].rank;
+            })
+            this.leader = this.unitIDs[0];
+        }
+
+
+
 
         RemoveUnit(id) {
     
@@ -1595,10 +1638,10 @@ const EA = (() => {
             turn: 0,
             playerIDs: ["",""], //playerID of player 0 or 1
             phase: "End",
-            companyInfo: {}, //ref by formation ID, list of detachmentIDs in formation
-            detachmentInfo: {}, //ref by formation ID, list of detachmentIDs in formation
+            companyInfo: {}, //ref by company ID, list of detachmentIDs in formation
+            detachmentInfo: {}, //ref by detachment ID, list of unitIDs in formation
 
-            unitInfo: {}, //ref by token ID, is the detachmentID and formationID for that token
+            unitInfo: {}, //ref by token ID, is the detachmentID
             passengerID: {}, //ref by tokenID for the transport is the ID of the passengers
            
             factions: [[],[]],
@@ -2089,71 +2132,44 @@ log(result)
     }
 
 
-    const CreateFormation = (msg) => {
+    const CreateDetachment = (msg) => {
         if (!msg.selected) {return};
         let Tag = msg.content.split(";");
         let player = parseInt(Tag[1]);    
-        let formName = Tag[2];
-        let formSize = Tag[3];
-        let formName2 = formSize !== "Individual" ? formSize:"";
-        formName += " " + formName2;
 
-        let formationID = stringGen();
-        let formation = new Formation(formationID,player);
-        formation.name = formName;
-        let nameList = {};
-        if (state.ID.formations[player] === 0) {
-            let fm = [...FormationMarkers];
-            for (let i = fm.length - 1; i > 0; i--) {
-                let j = Math.floor(Math.random() * (i + 1));
-                [fm[i], fm[j]] = [fm[j], fm[i]];
-            }            
-            state.ID.formationMarkers[player] = fm;
-        }
-        let marker = state.ID.formationMarkers[player][state.ID.formations[player]];
-
-        let types = [];
-
+        let detachmentID = stringGen();
+        let detachment = new Detachment(detachmentID,player);
+        let marker = FormationMarkers[state.ID.detachments[player]];
+        let unitIDs = [];
 
         _.each(msg.selected,selected => {
             let id = selected._id;
             let unit = new Unit(id);
             unit.player = player;
-            types.push(unit.type);
             let name = unit.charName;
             name = name.replace(" Squad","").trim();
-            name = name.replace(" Platoon","").trim();
-            name = name.replace(" Plt","").trim();
-
-            if (!nameList[name]) {
-                nameList[name] = [id]
-            } else {
-                nameList[name].push(id);
+            if (name.includes("Decurion")) {
+                name = "Decurion";
             }
-            state.ID.unitInfo[id] = formationID;
-            unit.formationID = formationID;
+            unit.name = name;
+            unit.token.set("name",name);
+            state.ID.unitInfo[id] = detachmentID;
+            unit.detachmentID = detachmentID;
             unit.token.set("statusmarkers","");
             if (msg.selected.length > 1) {
                 unit.token.set("status_" + marker,true);
             }
             unit.token.set("disableSnapping",false);
-            if (unit.dc > 1) {
+            if (unit.dr > 1) {
                 unit.token.set({
-                    bar1_value: unit.dc,
-                    bar1_max: unit.dc,
+                    bar1_value: unit.dr,
+                    bar1_max: unit.dr,
                     showplayers_bar1: true,
                 });
-            }
-            if (unit.voidShields > 0) {
+            } else {
                 unit.token.set({
-                    bar2_value: unit.voidShields,
-                    bar2_max: unit.voidShields,
-                    showplayers_bar2: true,
-                    aura2_color: "#ffff00",
-                    aura2_opacity: 1,
-                    aura2_radius: 0.25,
-                    aura2_options: "circleborder",
-                })
+                    showplayers_bar1: false,
+                });
             }
             unit.token.set({
                 bar4_value: 0,
@@ -2161,76 +2177,25 @@ log(result)
             })
 
 
-            formation.AddUnit(id);
-
+            detachment.AddUnit(id); 
+            unitIDs.push(id);
 
             AddAbilities(unit);
         })
 
-        types = [...new Set(types)];
-        if (types.includes("War Engine") && types.length > 1) {
-            formation.mixed = true;
-        }
-        
-        let unitNames = [" 1st "," 2nd "," 3rd "," 4th "," 5th "," 6th "," 7th "," 8th "," 9th "];
-        let coNames = [" A Co/"," B Co/"," C Co/"," D Co/"," E Co/"];
+        detachment.OrderUnits();
 
-
-        let names = Object.keys(nameList);
-        for (let i=0;i<names.length;i++) {
-            let name = names[i];
-            let ids = nameList[name];
-            let unitNum = 0;
-            let coNum = 0;
-            _.each(ids, id => {
-                let unit = Units[id];
-                let unitName;
-                if (formSize === "Battalion") {
-                    if (name.includes("HQ")) {
-                        unitName = name + unit.unitSize;
-                    } else {
-                        unitName = name + coNames[coNum] + unitNames[unitNum] + unit.unitSize;
-                        unitNum++;
-                        if (unitNum > 2) {
-                            unitNum = 0;
-                            coNum++;
-                        }
-                    }
-                } else if (formSize === "Company" || (formSize === "Battery") || formSize === "Squadron") {
-                    if (name.includes("HQ")) {
-                        unitName = name + unit.unitSize;
-                    } else {
-                        unitName = name + unitNames[unitNum] + unit.unitSize;
-                        unitNum++;
-                    }
-                } else if (formSize === "Individual") {
-                    unitName = name;
-                }
-                unit.name = unitName;
-                unit.token.set("name",unitName);
-            })
-
-
-        }
-
-        formation.SortOrder();
-        Units[formation.unitIDs[0]].MakeLeader();
-
-        state.ID.formationInfo[formationID] = {
+        state.ID.detachmentInfo[detachmentID] = {
             marker: marker,
             player: player,
-            name: formName,
+            unitIDs: unitIDs,
         }
-        state.ID.formations[player]++;
-        let faction = Units[formation.unitIDs[0]].faction;
-        if (state.ID.factions[player].includes(faction) === false) {
-            state.ID.factions[player].push(faction);
-            if (state.ID.factions[player].length === 1) {
-                state.ID.strategy[player] = Factions[faction].strategy;
-            }
+        state.ID.detachments[player]++;
+        if (state.ID.factions[player].includes(detachment.faction) === false) {
+            state.ID.factions[player].push(detachment.faction);
         }
 
-        sendChat("",formName + " added to Player " + player);
+        sendChat("","Detachment added to Player " + player);
 
 
     }
