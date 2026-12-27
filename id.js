@@ -135,13 +135,14 @@ const EA = (() => {
     //hill los will be based on rays
     //others as hex
     const AreaTerrain = {
-        "#000000": {name: "Hill 1", level: 3},
-        "#434343": {name: "Hill 2", level: 6},
-        "#666666": {name: "Hill 3", level: 9},
+        "#000000": {name: "Hill 1", level: 2},
+        "#434343": {name: "Hill 2", level: 4},
+        "#666666": {name: "Hill 3", level: 6},
         "#ff9900": {
             name: "Crops",
-            terrainHeight: 1, 
+            terrainHeight: 0.5, 
             cover: {1: true, 2: true, 3: false, 4: false}, 
+            coverSave: 11,
             move: {foot: 1, wheels: 2, tracks: 1, "skimmer": 1, "flier": 1},
             los: true,  
             flammable: true,
@@ -154,8 +155,9 @@ const EA = (() => {
     const HexTerrain = {
         "Woods": {
             name: "Woods",
-            terrainHeight: 4, 
+            terrainHeight: 2, 
             cover: {1: true, 2: true, 3: true, 4: true}, 
+            coverSave: 8,
             move: {foot: 1, wheels: 2, tracks: 2},
             los: false,
             flammable: true, 
@@ -163,8 +165,9 @@ const EA = (() => {
         },
         "Light Trees": {
             name: "Light Trees",
-            terrainHeight: 3, 
+            terrainHeight: 2, 
             cover: {1: true, 2: true, 3: true, 4: true}, 
+            coverSave: 8,
             move: {foot: 1, wheels: 2, tracks: 2},
             los: false,
             flammable: true, 
@@ -172,8 +175,9 @@ const EA = (() => {
         },
         "Wooden Building": {
             name: "Wooden Building",
-            terrainHeight: 3, 
+            terrainHeight: 1, 
             cover: {1: true, 2: false, 3: false, 4: false}, 
+            coverSave: 8,
             move: {foot: 1, wheels: 1000, tracks: 1000},
             los: false,
             flammable: true, 
@@ -181,17 +185,19 @@ const EA = (() => {
         },
         "Rough": {
             name: "Rough Ground",
-            terrainHeight: 1, 
+            terrainHeight: 0, 
             cover: {1: true, 2: true, 3: false, 4: false}, 
+            coverSave: 8,
             move: {foot: 1, wheels: 3, tracks: 3},
-            los: false,
+            los: true,
             flammable: false, 
             building: false,
         },
         "Rubble": {
             name: "Rubble",
-            terrainHeight: 2, 
+            terrainHeight: 0.5, 
             cover: {1: true, 2: true, 3: true, 4: true}, 
+            coverSave: 8,
             move: {foot: 1, wheels: 3, tracks: 3},
             los: false,
             flammable: false, 
@@ -199,8 +205,9 @@ const EA = (() => {
         },
         "BurntOut": {
             name: "BurntOut",
-            terrainHeight: 2, 
+            terrainHeight: .5, 
             cover: {1: true, 2: true, 3: false, 4: false}, 
+            coverSave: 11,
             move: {foot: 1, wheels: 3, tracks: 3},
             los: false,
             flammable: false, 
@@ -212,8 +219,9 @@ const EA = (() => {
 
         "Imperial Building 1": {
             name: "Imperial Building 1",
-            terrainHeight: 3, 
-            cover: {1: true, 2: false, 3: false, 4: false}, 
+            terrainHeight: 1, 
+            cover: {1: true, 2: false, 3: false, 4: false},
+            coverSave: 6, 
             move: {foot: 1, wheels: 1000, tracks: 1000},
             los: false,
             flammable: true, 
@@ -221,8 +229,9 @@ const EA = (() => {
         },
         "Imperial Building 2": {
             name: "Imperial Building 2",
-            terrainHeight: 6, 
+            terrainHeight: 2, 
             cover: {1: true, 2: false, 3: false, 4: false}, 
+            coverSave: 6, 
             move: {foot: 1, wheels: 1000, tracks: 1000},
             los: false,
             flammable: true, 
@@ -233,6 +242,7 @@ const EA = (() => {
             name: "Water",
             terrainHeight: 0, 
             cover: {1: true, 2: false, 3: false, 4: false}, 
+            coverSave: 11, 
             move: {foot: 1000, wheels: 1000, tracks: 1000},
             los: false,
             flammable: true, 
@@ -643,7 +653,7 @@ const EA = (() => {
             this.type = attributes.type;
         
             this.move = parseInt(attributes.move);
-            this.movetype = parseInt(attributes.movetype);
+            this.moveType = attributes.movetype;
 
             let armourInfo = attributes.armour.split("[");
             this.armour = parseInt(armourInfo[0]) || 11;
@@ -747,8 +757,6 @@ const EA = (() => {
             this.usedWeapons = [];
 
             let transportID = Object.keys(state.ID.passengerID).find(key => state.ID.passengerID[key] === id) || "";
-
-            this.moveType = attributes.movetype;
 
             Units[id] = this;
             //log(this)
@@ -854,6 +862,7 @@ const EA = (() => {
             this.unitIDs = [];
             this.leaderID = "";
             this.faction = "";
+            this.pc = "";
             Detachments[id] = this;
         }
 
@@ -1889,19 +1898,14 @@ log(notDone)
         let losResult = LOS(unit1,unit2);
 
         SetupCard("LOS","",unit1.faction);
-        let d = losResult.distance * 150;
         outputCard.body.push("Range: " + losResult.distance);
-
-        outputCard.body.push("Target is in the " + losResult.arcs.toString() + " Arcs");
-
+        outputCard.body.push("Target is in the " + losResult.arc + " Arc");
 
         if (losResult.los === true) {
             outputCard.body.push("There is LOS to the Target");
-            if (losResult.obscured === true) {
-                outputCard.body.push("Obscured: -1 to hit");
-            }
-            if (losResult.cover !== false) {
-                outputCard.body.push("Cover: " + losResult.cover + "+");
+            if (losResult.cover === true) {
+                outputCard.body.push("Target has Cover (-1 to Hit)");
+
             }
         } else {
             outputCard.body.push("No LOS To Target");
@@ -1918,226 +1922,128 @@ log(notDone)
 
 
 
-
     const LOS = (shooter,target) => {
         let shooterHex = HexMap[shooter.hexLabels[0]];
         let targetHexes = target.hexLabels.map(e => HexMap[e]);
         let distance = shooter.Distance(target);
 
-        let arcs = shooter.Arc(target);
-
-        if (target.large) {
-            //hexes with clear los to target hex
-            let neighbours = targetHexes[0].cube.neighbours();
-            let neighbourLabels = neighbours.map(cube => cube.label());
-            targetHexes = [];
-            _.each(neighbours,neighbour => {
-                let hex = HexMap[neighbour.label()];
-                let list = hex.cube.linedraw(shooterHex.cube);
-                let listLabels = list.map(cube => cube.label());
-                if (findCommonElements(neighbourLabels,listLabels) === false) {
-                    targetHexes.push(hex);
-                }
-            })
-
-        }
-
-        let overwatch = (target.type === "Infantry" && (target.token.get("aura1_color") === "#9900ff" || target.token.get("aura1_color") === "#ff00ff")) ? true:false;
-
-
+        let arc = shooter.Arc(target);
+        let hitArc = target.Arc(shooter);
 
         let shooterHeight = shooterHex.level;
-        if (shooter.special.includes("Towering")) {
-            shooterHeight += 2;
-        }
-        let shooterPoppedUp = (shooter.token.get("aura1_options") === "hexborder") ? true:false;
+        let targetHeight = targetHexes[0].level;
 
-        let targetHeights = [targetHexes[0].level];
-        if (target.special.includes("Towering")) {
-            targetHeights.push(targetHexes[0].level + 2);
-        }
-
-        let targetPoppedUp = (target.token.get("aura1_options") === "hexborder") ? true:false;
-
-        let cover = false;
-        if (target.type === "Infantry") {
-            cover = targetHexes[0].cover["Infantry"];
-            if (overwatch) {
-                cover = Math.min(cover,5);
-            }
-        } else if (target.type.includes("Vehicle")) {
-            cover = targetHexes[0].cover["Vehicle"];
-        }
-
-
-
-        let obscured = (cover === false) ? false:true;
+        let cover = targetHexes[0].cover[target.pc];
+        let coverSave = (cover === true) ? targetHexes[0].coverSave:11;
 
         let los = false;
         let blockLabel; //label of hex where los is blocked
 
-        if (shooter.type === "Aircraft" || target.type === "Aircraft" || shooter.type === "Spacecraft") {
+        if (shooter.type === "Flier" || target.type === "Flier") {
             let result = {
                 distance: distance,
                 los: true,
                 losBlocked: "",
                 cover: cover,
-                obscured: obscured,
-                arcs: arcs,
+                coverSave: coverSave,
+                arc: arc,
+                hitArc: hitArc,
             }
             return result;
         }
 
         let pt1 = new Point(0,shooterHeight);
+        let pt2 = new Point(distance,targetHeight);
 
-        losLoop1:
+        let a = shooterHex.cube.linedraw(targetHexes[0].cube).map(e => e.label());
+        let b = shooterHex.cube.linedraw2(targetHexes[0].cube).map(e => e.label());
+        let lineLabels = [...new Set(a.concat(b))];
+log(line)
+        losLoop:
         for (let a=0;a<targetHexes.length;a++) {
             let targetHex = targetHexes[a];
-//log("Target Hex: " + targetHex.label)
+log("Target Hex: " + targetHex.label)
             let interCubes = [shooterHex.cube.linedraw(targetHex.cube),shooterHex.cube.linedraw2(targetHex.cube)];
             let interLabels = [interCubes[0].map((e)=> e.label()), interCubes[1].map((e)=> e.label())];
             let len = interLabels[0].length;
+            let blocked = 0;
 
-            losLoop2:
-            for (let j=0;j<targetHeights.length;j++) {
-                let targetHeight = targetHeights[j];
-//log("Target Height: " + targetHeight)
-                let pt2 = new Point(distance,targetHeight);
+            for (let side=0;side<2;side++) {
+log("Side: " + side)
+                losLoop1:
+                for (let i=0;i<len;i++) {
 
-                let blocked = 0;
+                    let label = interLabels[side][i];
+                    let interHex = HexMap[label];
+log(i + ": " + label)
+log("Level: "+ interHex.level + " / Height: " + interHex.height)
+                    let pt3 = new Point(i,0);
+                    let pt4 = new Point(i,interHex.height);
+                    if (interHex.level > shooterHeight && interHex.level > targetHeight) {
+log("Hill")
+                        blocked++;
+                        blockLabel = label;
+                        break losLoop1;
+                    }
 
-                losLoop3:
-                for (let side=0;side<2;side++) {
-//log("Side: " + side)
-                    for (let i=0;i<len;i++) {
-                        //hex is closer to shooter than target for popup
-                        //or hex is equal distance to target for popup
-                        let terrainCloser = i < (len - i) ? true:false;
-                        let terrainEqual = i === len - 1 ? true:false;
-
-                        let label = interLabels[side][i];
-                        let interHex = HexMap[label];
-//log(i + ": " + label)
-//log("Level: "+ interHex.level + " / Height: " + interHex.height)
-                        let pt3 = new Point(i,0);
-                        let pt4 = new Point(i,interHex.height);
-                        if (interHex.level > shooterHeight && interHex.level > targetHeight) {
-//log("Hill")
-                            if (terrainCloser && shooterPoppedUp) {
-                                //shooter popped up over terrain
-                                //has LOS
-                            } else if (terrainEqual && (shooterPoppedUp || targetPoppedUp)) {
-                                obscured = true;
-                            } else if (terrainCloser === false && targetPoppedUp) {
-                                //target popped up over this terrain
-                                //has LOS
-                            } else {
-                                blocked++;
-                                blockLabel = label;
-                                continue losLoop3;
-                            }
-
-                        }
-                        let intersect = lineLine(pt1,pt2,pt3,pt4);
-                        if (intersect) {
-                            if (interHex.los === "Solid") {
-//log("Solid")
-                                if (terrainCloser && shooterPoppedUp) {
-                                    //shooter popped up over terrain
-                                    //has LOS
-                                } else if (terrainEqual && (shooterPoppedUp || targetPoppedUp)) {
-                                    obscured = true;
-                                } else if (terrainCloser === false && targetPoppedUp) {
-                                    //target popped up over this terrain
-                                    //has LOS
-                                } else {
-                                    blocked++;
-                                    blockLabel = label;
-                                    continue losLoop3;
-                                }
-                            } else if (interHex.los === "Obscures" && target.type !== "War Engine") {
-//log("Obscured")
-                                if (terrainCloser && shooterPoppedUp) {
-                                    //shooter popped up over terrain
-                                    //has LOS
-                                } else if (terrainCloser === false && targetPoppedUp) {
-                                    //target popped up over this terrain
-                                    //has LOS
-                                } else {
-                                    obscured = true;
-                                }
-                            }
-                        }
-                        
-                        let tokenIDs = interHex.tokenIDs;
-//large war engines - search neighbours 
-
-                        for (let u2=0;u2<tokenIDs.length;u2++) {
-                            let unit2 = Units[tokenIDs[u2]];
-                            if (!unit2) {continue}
-                            if (unit2.id === shooter.id || unit2.id === target.id) {continue};
-                            if (unit2.type === "War Engine") {
-                                let height = (unit2.special.includes("Towering")) ? 2:1;
-                                pt4 = new Point(i, interHex.height + height);
-                                let intersect = lineLine(pt1,pt2,pt3,pt4);
-                                if (intersect) {
-                                    if (terrainCloser && shooterPoppedUp) {
-                                        //shooter popped up over war engine
-                                        //has LOS
-                                    } else if (terrainEqual && (shooterPoppedUp || targetPoppedUp)) {
-                                        obscured = true;
-                                    } else if (terrainCloser === false && targetPoppedUp) {
-                                        //target popped up over war engine
-                                        //has LOS
-                                    } else {
-                                        blocked++;
-                                        blockLabel = label;
-                                        continue losLoop3;
-                                    }
-//log("War Engine")
-                                }
-                            }
-                            if ((unit2.type === "Armoured Vehicle" || unit2.type === "Super-Heavy Vehicle") && target.type === "Infantry" && i === (len-1)) {
-                                //unit is sheltering behind a vehicle
-                                obscured = true;
-                            }
+                    let intersect = lineLine(pt1,pt2,pt3,pt4);
+                    if (intersect) {
+                        if (interHex.los === false) {
+log("Terrain")
+                            blocked++;
+                            blockLabel = label;
+                            break losLoop1;
                         }
                     }
+                
                 }
+            }
 
-                if (blocked < 2) {
-                    if (blocked === 1) {
-                        obscured = true;
-                    } 
-                    los = true;
-                }
 
-                if (obscured && los) {
-                    break losLoop1; //if has los, only important to check if obscured
-                }
 
-                if (los) {
-                    break losLoop2; //los to one height, no need to do others
-                }
+
+
+
+            if (blocked < 2) {
+                los = true;
+                break losLoop;
             }
         }
 
-        let interCubes = [...new Set([...shooterHex.cube.linedraw(targetHexes[0].cube), ...shooterHex.cube.linedraw2(targetHexes[0].cube)])];
-        let interLabels = interCubes.map(cube => cube.label());
+
+        //check other detachments in way
+        if (los) {
+            let keys = Object.keys(Detachments);
+            for (let i=0;i<keys;i++) {
+                if (keys[i] !== target.detachmentID && keys[i] !== shooter.detachmentID) {
+                    let detachment = Detachments[keys[i]];
+                    if (detachment.pc < shooter.pc || detachment.pc < target.pc) {
+                        continue;
+                    }
+                    let detLabels = detachment.PolyLabels();
+                    let cross = findCommonElements(lineLabels,detLabels);
+                    if (cross) {
+                        los = false;
+                        break;
+                    }
+                }
+            }
+        }
 
         let result = {
             distance: distance,
             los: los,
             losBlocked: blockLabel,
             cover: cover,
-            obscured: obscured,
-            arcs: arcs,
-            interLabels: interLabels,
+            coverSave: coverSave,
+            arc: arc,
+            hitArc: hitArc,
         }
-//log(shooter.name + " - " + target.name)
-//log(result)
+log(shooter.name + " - " + target.name)
+log(result)
         return result;
     }
+
 
 
 

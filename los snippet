@@ -1,44 +1,122 @@
-const DirectFire = (msg) => {
-    let Tag = msg.content.split(";");
-    let shooterID = Tag[1];
-    let targetID = Tag[2];
-    //if target is in open and other units in cover will ignore those in cover
-    //if target is armour, will use AT weapons by preference, vs Infantry
-    
 
-    let shooter = Units[shooterID];
-    let target = Units[targetID];
+    const LOS = (shooter,target) => {
+        let shooterHex = HexMap[shooter.hexLabels[0]];
+        let targetHexes = target.hexLabels.map(e => HexMap[e]);
+        let distance = shooter.Distance(target);
 
-    let shooterFormation = Formations[shooter.formationID];
-    let targetFormation = Formations[target.formationID];
+        let arc = shooter.Arc(target);
+        let hitArc = target.Arc(shooter);
 
-    let actions = ["Advance","Double","Marshal","Overwatch","Sustained Fire"];
+        let shooterHeight = shooterHex.level;
+        let targetHeight = targetHexes[0].level;
 
-    SetupCard(shooterFormation.name,"Direct Fire",shooterFormation.faction);
-    if (actions.includes(shooterFormation.action) === false) {
-        outputCard.body.push("Formation does not have an Order that allows Shooting");
-        PrintCard();
-        return;
+        let cover = targetHexes[0].cover[target.pc];
+        let coverSave = (cover === true) ? targetHexes[0].coverSave:11;
+
+        let los = false;
+        let blockLabel; //label of hex where los is blocked
+
+        if (shooter.type === "Flier" || target.type === "Flier") {
+            let result = {
+                distance: distance,
+                los: true,
+                losBlocked: "",
+                cover: cover,
+                coverSave: coverSave,
+                arc: arc,
+                hitArc: hitArc,
+            }
+            return result;
+        }
+
+        let pt1 = new Point(0,shooterHeight);
+        let pt2 = new Point(distance,targetHeight);
+
+        let a = shooterHex.cube.linedraw(targetHexes[0].cube).map(e => e.label());
+        let b = shooterHex.cube.linedraw2(targetHexes[0].cube).map(e => e.label());
+        let lineLabels = [...new Set(a.concat(b))];
+log(line)
+        losLoop:
+        for (let a=0;a<targetHexes.length;a++) {
+            let targetHex = targetHexes[a];
+log("Target Hex: " + targetHex.label)
+            let interCubes = [shooterHex.cube.linedraw(targetHex.cube),shooterHex.cube.linedraw2(targetHex.cube)];
+            let interLabels = [interCubes[0].map((e)=> e.label()), interCubes[1].map((e)=> e.label())];
+            let len = interLabels[0].length;
+            let blocked = 0;
+
+            for (let side=0;side<2;side++) {
+log("Side: " + side)
+                losLoop1:
+                for (let i=0;i<len;i++) {
+
+                    let label = interLabels[side][i];
+                    let interHex = HexMap[label];
+log(i + ": " + label)
+log("Level: "+ interHex.level + " / Height: " + interHex.height)
+                    let pt3 = new Point(i,0);
+                    let pt4 = new Point(i,interHex.height);
+                    if (interHex.level > shooterHeight && interHex.level > targetHeight) {
+log("Hill")
+                        blocked++;
+                        blockLabel = label;
+                        break losLoop1;
+                    }
+
+                    let intersect = lineLine(pt1,pt2,pt3,pt4);
+                    if (intersect) {
+                        if (interHex.los === false) {
+log("Terrain")
+                            blocked++;
+                            blockLabel = label;
+                            break losLoop1;
+                        }
+                    }
+                
+                }
+            }
+
+
+
+
+
+
+            if (blocked < 2) {
+                los = true;
+                break losLoop;
+            }
+        }
+
+
+        //check other detachments in way
+        if (los) {
+            let keys = Object.keys(Detachments);
+            for (let i=0;i<keys;i++) {
+                if (keys[i] !== target.detachmentID && keys[i] !== shooter.detachmentID) {
+                    let detachment = Detachments[keys[i]];
+                    if (detachment.pc < shooter.pc || detachment.pc < target.pc) {
+                        continue;
+                    }
+                    let detLabels = detachment.PolyLabels();
+                    let cross = findCommonElements(lineLabels,detLabels);
+                    if (cross) {
+                        los = false;
+                        break;
+                    }
+                }
+            }
+        }
+
+        let result = {
+            distance: distance,
+            los: los,
+            losBlocked: blockLabel,
+            cover: cover,
+            coverSave: coverSave,
+            arc: arc,
+            hitArc: hitArc,
+        }
+log(shooter.name + " - " + target.name)
+log(result)
+        return result;
     }
-
-
-
-    let formationLOS = FormationLOS(shooterFormation,targetFormation);
-
-    log(formationLOS)
-
-    
-
-
-
-
-
-
-
-
-
-
-
-
-
-}
