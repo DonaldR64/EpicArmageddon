@@ -2682,17 +2682,12 @@ const Ranged = (msg) => {
         targetIDs.sort((a,b) => {
             let unit1 = Units[a];
             let unit2 = Units[b];
-            if (unit2.rank > unit1.rank) {return 1};
-            if (unit2.rank < unit1.rank) {return -1};
-            if (shooter.Distance(unit2) > shooter.Distance(unit1)) {return 1};
-            if (shooter.Distance(unit2) < shooter.Distance(unit1)) {return -1};
+            if (unit2.rank > unit1.rank) {return -1};
+            if (unit2.rank < unit1.rank) {return 1};
+            if (shooter.Distance(unit2) > shooter.Distance(unit1)) {return -1};
+            if (shooter.Distance(unit2) < shooter.Distance(unit1)) {return 1};
             return 0;
         })
-
-_.each(targetIDs, id => {
-    log(Units[id].name);
-})
-
 
         rangedInfo[shooter.id] = targetIDs;
     }
