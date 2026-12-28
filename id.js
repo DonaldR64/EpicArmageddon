@@ -953,6 +953,13 @@ const ID = (() => {
             let leader = Units[this.leaderID];
             if (!leader) {return}
             let aura = "transparent";
+
+            if (order === "No Order") {
+                aura = "#ffffff";
+            }
+            if (order === "Completed") {
+                aura = "#000000";
+            }
             if (order === "First Fire") {
                 aura = "#ff0000";
             }
@@ -976,6 +983,8 @@ const ID = (() => {
             if (aura === "#0000ff") {order = "Charge"};
             if (aura === "#00ff00") {order = "Advance"};
             if (aura === "#ffff00") {order = "Fall Back"};
+            if (aura === "#ffffff") {order = "No Order"};
+            if (aura === "#000000") {order = "Completed"};
             return order;
         }
 
@@ -1923,8 +1932,7 @@ const ID = (() => {
             state.ID.turn = turn;
             SetupCard("Turn " + turn,"","Turn");
             PrintCard();
-            //end of game stuff
-
+            StartOfTurn();
 
 
         }
@@ -2003,13 +2011,18 @@ const ID = (() => {
 
 
     const CombatPhase = () => {
-
-
+        outputCard.body.push("First Fire Formations go First");
+        outputCard.body.push("Then Resolve Close Combats");
+        outputCard.body.push("Then Advance Fire");
+        outputCard.body.push("Finally Charge Fire");
+        outputCard.body.push("In each segment, the Player with Initiative goes first");
     }
 
     const EndPhase = () => {
-
-
+        outputCard.body.push("Check VP and Objectives")
+        outputCard.body.push("Rally Formations with Fall Back");
+        //repair, regeneration
+        //check command and control
 
     }
 
@@ -2747,9 +2760,44 @@ const ID = (() => {
     }
 
 
+    const Order = (msg) => {
+        if (state.ID.phaseNumer !== 0) {return};
+        if (!msg.selected) {return};
+        let playerID = msg.playerid;
+        let playerObj = findObjs({type: 'player',id: playerID})[0];
+        let who = playerObj.get("displayname");
+        let id = msg.selected[0]._id;
+        let order = msg.content.split(";")[1];
+        let unit = Units[id];
+        if (!unit) {return};
+        let detachment = Detachments[unit.detachmentID];
+        let currentOrder = detachment.GetOrder();
+        if (currentOrder === "Fall Back") {
+            sendChat("","Unable to give Detachment an Order due to Fall Back Condition");
+            return;
+        }
+        detachment.SetOrder(order);
+        sendChat("","/w " + who + " " + order + " Given");
+    }
+
+    const StartOfTurn = () => {
+        //reset auras
+        _.each(Detachments, detachment => {
+            let currentOrder = detachment.GetOrder();
+            if (currentOrder !== "Fall Back") {
+                detachment.SetOrder("No Order");
+            }
+
+
+            
+        })
 
 
 
+
+
+
+    }
 
 
 
@@ -2774,8 +2822,11 @@ const ID = (() => {
             abilArray[a].remove();
         } 
         
-       
-        AddAbility("Waypoint","!SetWaypoint",unit.charID);
+        AddAbility("Order","!Order;?{Order|First Fire|Advance|Charge}");
+
+
+
+        //AddAbility("Waypoint","!SetWaypoint",unit.charID);
 
 
 
@@ -3243,6 +3294,9 @@ const aStar = (unit,goalHex,currentHex) => {
                 break;
             case '!SetPhase':
                 SetPhase(msg);
+                break;
+            case '!Order':
+                Order(msg);
                 break;
 
 
