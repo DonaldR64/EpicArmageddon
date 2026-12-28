@@ -651,6 +651,10 @@ const ID = (() => {
             let charID = token.get("represents");
             let char = getObj("character", charID); 
             if (!char) {return};
+
+            let folderName = getCharacterFolderName(charID).toString();
+            this.folderName = folderName;
+
             let location = new Point(token.get("left"),token.get("top"));
             let hexLabel = location.label();
             let attributes = AttributeArray(char.id);  
@@ -890,6 +894,7 @@ const ID = (() => {
         constructor(id,player = 2, command = false, formationID) {
             this.id = id;
             this.player = player;
+            this.name = "";
             this.unitIDs = [];
             this.leaderID = "";
             this.faction = "";
@@ -1067,6 +1072,7 @@ const ID = (() => {
 
 
     }
+
 
 
 
@@ -1657,6 +1663,7 @@ const ID = (() => {
                     detachment.unitIDs = detachmentInfo.unitIDs;
                     detachment.faction = detachmentInfo.faction;
                     detachment.pc = detachmentInfo.pc;
+                    detachment.name = detachmentInfo.name;
                 }
                 let unit = new Unit(id);
                 s++;
@@ -1935,6 +1942,8 @@ const ID = (() => {
                 EndPhase();
                 break;
         }
+
+        PrintCard();
     }
 
     const InitiativePhase = () => {
@@ -1953,15 +1962,28 @@ const ID = (() => {
     }
  
     const SuppressionPhase = () => {
-        _.each(Detachments, detachment => {
-            if (detachment.QuerySuppressed()) {
-                let result = detachment.MoraleCheck("Suppression");
-                
-
-
-
+        _.each(Formations, formation => {
+            let formationName = formation.name;
+            let printName = true;
+            for (let i=0;i<formation.detachmentIDs.length;i++) {
+                let detachment = Detachments[formation.detachmentIDs[i]];
+                if (detachment.QuerySuppressed()) {
+                    if (printName) {
+                        outputCard.body.push("[hr]");
+                        outputCard.body.push(formationName);
+                        printName = false;
+                    }
+                    let result = detachment.MoraleCheck("Suppression");
+                    outputCard.body.push(detachment.name + " " + result);
+                    if (result.includes("Passes")) {
+                        detachment.Suppress(false);
+                    }
+                }
             }
         })
+    }
+
+    const OrderPhase = () => {
 
 
 
@@ -1969,11 +1991,16 @@ const ID = (() => {
     }
 
 
+    const CombatPhase = () => {
 
 
+    }
+
+    const EndPhase = () => {
 
 
-
+        
+    }
 
 
 
@@ -2431,6 +2458,11 @@ const ID = (() => {
         let markers = DeepCopy(FormationMarkers);
 
         let faction;
+
+        let names = ["1st","2nd","3rd","4th","5th","6th"]
+        let detNum = 0;
+
+
         _.each(clusters, cluster => {
             let detachmentID = stringGen();
             let command = false;
@@ -2443,7 +2475,10 @@ const ID = (() => {
             }
             _.each(cluster, id => {
                 detachment.AddUnit(id);
-                Units[id].token.set("status_" + marker,true);
+                let unit = Units[id];
+                unit.token.set("status_" + marker,true);
+                unit.detachmentID = detachmentID;
+                unit.formationID = formationID;
                 state.ID.unitInfo[id] = {
                     detachmentID: detachmentID,
                     formationID: formationID,
@@ -2455,6 +2490,15 @@ const ID = (() => {
                 command = true;
             }
 
+            let detName;
+            if (command) {
+                detName = "Command Detachment";
+            } else {
+                detName = names[detNum] + " " + leader.folderName;
+                detNum++;
+            }
+            detachment.name = detName;
+
             state.ID.detachmentInfo[detachmentID] = {
                 player: player,
                 unitIDs: cluster,
@@ -2462,11 +2506,14 @@ const ID = (() => {
                 command: command,
                 faction: detachment.faction,
                 pc: detachment.pc,
+                name: detName,
             }
             formation.AddDetachment(detachmentID);
             faction = detachment.faction;
 
         })
+
+
 
         state.ID.formationInfo[formationID] = {
             id: formationID,
@@ -2522,6 +2569,10 @@ const ID = (() => {
         } else {
             outputCard.body.push("Terrain Does Not Provide Cover")
         }
+
+        outputCard.body.push("[hr]");
+        let detachment = Detachments[unit.detachmentID];
+        outputCard.body.push(detachment.name);
 
 
         log(unit)
@@ -2663,7 +2714,44 @@ const ID = (() => {
 
 
 
+    /**
+     * Returns the name of the immediate folder containing the character,
+     * or null if the character is at the root level (not in a folder).
+     */
+    function getCharacterFolderName(characterId) {
+        const rawFolderData = Campaign().get('_journalfolder');
+        if (!rawFolderData) return null;
 
+        let journalTree;
+        try {
+            journalTree = JSON.parse(rawFolderData);
+        } catch (e) {
+            log('Error parsing _journalfolder: ' + e);
+            return null;
+        }
+
+        function searchNodes(nodes, currentFolderName) {
+            for (const node of nodes) {
+                // If the node is a string, it is a Character or Handout ID
+                if (typeof node === 'string') {
+                    if (node === characterId) {
+                        return currentFolderName;
+                    }
+                } 
+                // If the node is an object, it is a subfolder: { n: "Folder Name", i: [items...] }
+                else if (node && typeof node === 'object' && Array.isArray(node.i)) {
+                    const found = searchNodes(node.i, node.n);
+                    if (found !== undefined) {
+                        return found;
+                    }
+                }
+            }
+            return undefined;
+        }
+
+        const result = searchNodes(journalTree, null);
+        return result === undefined ? null : result;
+    }
 
 
 
