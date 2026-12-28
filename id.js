@@ -682,6 +682,7 @@ const ID = (() => {
         
             this.move = parseInt(attributes.move);
             this.moveType = attributes.movetype;
+            this.mp = 0;
 
             let armourInfo = attributes.armour.split("[");
             this.armour = parseInt(armourInfo[0]) || 11;
@@ -773,6 +774,7 @@ const ID = (() => {
                     tms: tsm,
                     traits: wtraits,
                     fx: wfx,
+                    fired: false,
                 }
 
                 weapons.push(weapon);
@@ -912,6 +914,7 @@ const ID = (() => {
             this.pc = "";
             this.command = command;
             this.formationID = formationID;
+            this.currentOrder = "";
             Detachments[id] = this;
         }
 
@@ -976,6 +979,7 @@ const ID = (() => {
                 aura1_color: aura,
                 aura1_radius: 0.1,
                 aura1_options: "circleborder",
+                aura1_opacity: 1,
             })
 
 
@@ -1051,6 +1055,12 @@ const ID = (() => {
                 target -= 2;
             } 
 
+            if (this.GetOrder() === "Fall Back") {
+                if (this.Nearby(10)) {
+                    tip += "<br>Fall Back with Enemy Nearby -2";
+                    target += 2;
+                }
+            }
 
             let roll = randomInteger(10);
             tip = "Roll: " + roll + " vs. " + target + "+" + tip;
@@ -1064,7 +1074,27 @@ const ID = (() => {
             return result;
         }
 
-
+        Nearby(distance) {
+            let keys = object.keys(Detachments);
+            let nearby = false;
+            nearLoop1:
+            for (let i=0;i<keys.length;i++) {
+                let detachment2 = Detachments[keys[i]];
+                if (detachment2.player === this.player) {continue};
+                for (let j=0;j<this.unitIDs.length;j++) {
+                    let unit1 = Units[this.unitIDs[j]];
+                    for (let k=0;k<detachment2.unitIDs.length;k++) {
+                        let unit2 = Units[detachment2.unitIDs[k]];
+                        let dist = unit1.Distance(unit2);
+                        if (dist <= distance) {
+                            nearby = true;
+                            break nearLoop1;
+                        }
+                    }
+                }
+            }
+            return nearby;
+        }
 
 
 
@@ -1919,7 +1949,7 @@ const ID = (() => {
         PrintCard();
     }
 
-    const NextPhase = () => {
+    const NextPhase = (looped = false) => {
         let turn = state.ID.turn;
         let phaseNumber = state.ID.phaseNumber;
 
@@ -1968,8 +1998,9 @@ const ID = (() => {
                 EndPhase();
                 break;
         }
-
-        PrintCard();
+        if (looped === false) {
+            PrintCard();
+        }
     }
 
     const InitiativePhase = () => {
@@ -1989,12 +2020,14 @@ const ID = (() => {
     }
  
     const SuppressionPhase = () => {
+        let used = false;
         _.each(Formations, formation => {
             let formationName = formation.name;
             let printName = true;
             for (let i=0;i<formation.detachmentIDs.length;i++) {
                 let detachment = Detachments[formation.detachmentIDs[i]];
                 if (detachment.QuerySuppressed()) {
+                    used = true;
                     if (printName) {
                         outputCard.body.push("[hr]");
                         outputCard.body.push(detachment.faction + " " + formationName);
@@ -2008,6 +2041,9 @@ const ID = (() => {
                 }
             }
         })
+        if (used === false) {
+            NextPhase(true);
+        }
     }
 
     const OrderPhase = () => {
@@ -2393,6 +2429,9 @@ const ID = (() => {
         if (shootersWithLOS === 0) {
             outputCard.body.push("No Shooters have LOS to ANY Target");
         } else {
+            if (shootersWithLOS === detachment1.unitIDs.length) {
+                shootersWithLOS = "All"
+            }
             outputCard.body.push(shootersWithLOS + " Shooters have LOS to at least 1 Target");
             if (targetsWithCover > 0) {
                 if (coverBenefit) {
@@ -2767,7 +2806,7 @@ const ID = (() => {
 
 
     const Order = (msg) => {
-        if (state.ID.phaseNumber !== 0) {return};
+        if (Phases[state.ID.phaseNumber] !== "Order") {return};
         if (!msg.selected) {return};
         let playerID = msg.playerid;
         let playerObj = findObjs({type: 'player',id: playerID})[0];
@@ -2780,12 +2819,72 @@ const ID = (() => {
         let currentOrder = detachment.GetOrder();
         if (currentOrder === "Fall Back") {
             sendChat("","Unable to give Detachment an Order due to Fall Back Condition");
+            detachment.currentOrder = "Fall Back";
             return;
         }
         detachment.currentOrder = order;
         detachment.SetOrder("Completed");
-        sendChat("","/w " + who + " " + order + " Given");
+        sendChat("System","/w " + who + " " + order + " Given");
     }
+
+    const CheckOrders = (msg) => {
+        let Tag = msg.content.split(";");
+        let playerID = msg.playerid;
+        let playerObj = findObjs({type: 'player',id: playerID})[0];
+        let who = playerObj.get("displayname");
+        let id = Tag[1];
+        let unit = Units[id];
+
+        if (!id || !unit) {
+            return;
+        };
+        let detachment = Detachments[unit.detachmentID];
+        let order = detachment.currentOrder || "No Order"
+        sendChat("System","/w " + who + " " + order);
+    }
+
+
+    const Activate = (msg) => {
+        //done in move phase, reveals orders
+        if (Phases[state.ID.phaseNumber] !== "Movement") {return};
+        if (!msg.selected) {return};
+        let id = msg.selected[0]._id;
+        let unit = Units[id];
+        if (!unit) {return};
+        let detachment = Detachments[unit.detachmentID];
+        let currentOrder = detachment.currentOrder;
+        detachment.SetOrder(currentOrder);
+        SetupCard(detachment.name,currentOrder,detachment.faction);
+        let fraction = 0;
+        if (currentOrder === "First Fire") {
+            outputCard.body.push("The Detachment cannot move. Units may turn up to 45 degrees.");
+        }
+        if (currentOrder === "Advance") {
+            fraction = 1;
+            outputCard.body.push("The Detachment can move up to their move");
+        }
+        if (currentOrder === "Charge") {
+            fraction = 2;
+            outputCard.body.push("The Detachment can move up to 2x their move");
+            outputCard.body.push("The Detachment may initiative Close Combat");
+        }
+        if (currentOrder === "Fall Back") {
+            fraction = 2;
+            outputCard.body.push("The Detachment can move 2x their move");
+            outputCard.body.push("Movement must be away from opposing formations,towards the original Deployment Zone then the closest Table Edge");
+        }
+
+        _.each(detachment.unitIDs, unitID => {
+            let unit = Units[unitID];
+            unit.mp = unit.move * fraction;
+        })
+
+        PrintCard();
+    }
+
+
+
+
 
     const StartOfTurn = () => {
         //reset auras
@@ -2830,6 +2929,18 @@ const ID = (() => {
         } 
         
         AddAbility("Order","!Order;?{Order|First Fire|Advance|Charge}",unit.charID);
+        AddAbility("Activate","!Activate",unit.charID);
+
+        //ranged weapons
+        let w = 1;
+        for (let i=0;i<unit.weapons.length;i++) {
+            let weapon = unit.weapons[i];
+            if (weapon.cc) {continue};
+            abilityName = w + ": " + weapon.name;
+            action = "!Ranged;@{selected|token_id};@{target|token_id};" + weapon.name;
+            AddAbility(abilityName,action,unit.charID);
+        }
+
 
 
 
@@ -3306,7 +3417,9 @@ const aStar = (unit,goalHex,currentHex) => {
             case '!Order':
                 Order(msg);
                 break;
-
+            case '!CheckOrders':
+                CheckOrders(msg);
+                break;
 
             case '!NextPhase':
                 NextPhase();
@@ -3317,6 +3430,11 @@ const aStar = (unit,goalHex,currentHex) => {
             case '!Activate':
                 Activate(msg);
                 break;
+
+            case '!Ranged':
+                Ranged(msg);
+                break;
+
             
            
             case '!LoadUnload':
