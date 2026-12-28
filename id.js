@@ -1007,6 +1007,36 @@ const ID = (() => {
             return polyLabels;
         }
 
+        MoraleCheck = (reason) => {
+            let leader = Units[this.leaderID];
+            let target = leader.morale;
+            let tip = "<br>Morale: " + leader.morale + "+";
+            if (detachment.QuerySuppressed()) {
+                tip += "<br>Suppressed: -1";
+                target -= 1;
+            }
+            if (leader.special.includes("Stubborn") && reason === "Suppression") {
+                tip += "<br>Stubborn +2";
+                target += 2;
+            } 
+
+
+            let roll = randomInteger(10);
+            tip = "Roll: " + roll + " vs. " + target + "+" + tip;
+            let result;
+            if (roll >= target) {
+                result = '[Passes](#" class="showtip" title="' + tip + ')' + " the Morale Check";
+            } else {
+                result = '[Fails](#" class="showtip" title="' + tip + ')' + " the Morale Check";
+            }  
+
+            return result;
+        }
+
+
+
+
+
 
 
 
@@ -1923,11 +1953,19 @@ const ID = (() => {
     }
  
     const SuppressionPhase = () => {
+        _.each(Detachments, detachment => {
+            if (detachment.QuerySuppressed()) {
+                let result = detachment.MoraleCheck("Suppression");
+                
+
+
+
+            }
+        })
 
 
 
 
-        
     }
 
 
