@@ -1970,6 +1970,7 @@ const ID = (() => {
     const MovementPhase = () => {
         outputCard.body.push("The Player with Initiative can choose to move first or second.");
         outputCard.body.push("Then Activation alternates");
+        outputCard.body.push("Units with Fall Back Orders or Compulsory movement activate first, then Ground Units then Fliers");
         outputCard.body.push("The player with Initiative can reserve a formation to Activate last");
     }
  
@@ -1996,10 +1997,8 @@ const ID = (() => {
     }
 
     const OrderPhase = () => {
-
-
-
-
+        outputCard.body.push("Players place orders on eligible Detachments");
+        outputCard.body.push("Formations without Orders will not move and will fire in the Advance Phase");
     }
 
 
