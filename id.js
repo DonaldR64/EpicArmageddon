@@ -2015,7 +2015,15 @@ const ID = (() => {
 
 
 
-
+    const SetPhase = (msg) => {
+        let Tag = msg.content.split(";");
+        let newPhaseNumber = parseInt(Tag[1]);
+        let turn = state.ID.turn;
+        SetupCard("Change Phase","Turn " + turn,"Neutral");
+        state.ID.phaseNumber = newPhaseNumber;
+        outputCard.body.push("Phase changed to " + Phases[newPhaseNumber] + " Phase");
+        PrintCard();
+    }
 
 
 
@@ -3233,7 +3241,9 @@ const aStar = (unit,goalHex,currentHex) => {
             case '!GroupLOS':
                 GroupLOS(msg);
                 break;
-
+            case '!SetPhase':
+                SetPhase(msg);
+                break;
 
 
             case '!NextPhase':
