@@ -972,7 +972,13 @@ const ID = (() => {
             if (order === "Fall Back") {
                 aura = "#ffff00";
             }
-            leader.token.set("aura1_color",aura);
+            leader.token.set({
+                aura1_color: aura,
+                aura1_radius: 0.1,
+                aura1_options: "circleborder",
+            })
+
+
         }
 
         GetOrder() {
@@ -2512,7 +2518,7 @@ const ID = (() => {
             }
             formation.AddDetachment(detachmentID);
             faction = detachment.faction;
-
+            detachment.SetOrder("No Order");
         })
 
 
@@ -2761,7 +2767,7 @@ const ID = (() => {
 
 
     const Order = (msg) => {
-        if (state.ID.phaseNumer !== 0) {return};
+        if (state.ID.phaseNumber !== 0) {return};
         if (!msg.selected) {return};
         let playerID = msg.playerid;
         let playerObj = findObjs({type: 'player',id: playerID})[0];
@@ -2789,7 +2795,7 @@ const ID = (() => {
             }
 
 
-            
+
         })
 
 
@@ -2822,7 +2828,7 @@ const ID = (() => {
             abilArray[a].remove();
         } 
         
-        AddAbility("Order","!Order;?{Order|First Fire|Advance|Charge}");
+        AddAbility("Order","!Order;?{Order|First Fire|Advance|Charge}",unit.charID);
 
 
 
@@ -2940,6 +2946,7 @@ const ClearHits = () => {
 
 const aStar = (unit,goalHex,currentHex) => {
     RemoveMoveMarkers();
+    return
     if (unit.name.includes("Template")) {return goalHex.label};
     let startHex = HexMap[unit.startHexLabel];
     if (goalHex.offboard || startHex.offboard) {return goalHex.label};
