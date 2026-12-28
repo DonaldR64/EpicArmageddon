@@ -103,6 +103,17 @@ const ID = (() => {
             "borderColour": "#0000ff",
             "borderStyle": "5px ridge",
         },
+        "Turn": {
+            "image": "",
+            "backgroundColour": "#FFFFFF",
+            "titlefont": "Arial",
+            "fontColour": "#ff0000",
+            "borderColour": "#ff0000",
+            "borderStyle": "5px ridge",
+        },
+
+
+
         "Dark Angels": {
             "image": "",
             "dice": "DarkAngels",
@@ -926,7 +937,7 @@ const ID = (() => {
 
         Suppress(direction = true) {
             _.each(this.unitIDs, unitID => {
-                Units[unit.id].token.set(SM.suppressed,direction);
+                Units[unitID].token.set(SM.suppressed,direction);
             })
         }
 
@@ -1016,13 +1027,13 @@ const ID = (() => {
             let leader = Units[this.leaderID];
             let target = leader.morale;
             let tip = "<br>Morale: " + leader.morale + "+";
-            if (detachment.QuerySuppressed()) {
+            if (this.QuerySuppressed()) {
                 tip += "<br>Suppressed: -1";
-                target -= 1;
+                target += 1;
             }
             if (leader.special.includes("Stubborn") && reason === "Suppression") {
                 tip += "<br>Stubborn +2";
-                target += 2;
+                target -= 2;
             } 
 
 
@@ -1910,7 +1921,8 @@ const ID = (() => {
             phaseNumber = 0;
             turn++;
             state.ID.turn = turn;
-
+            SetupCard("Turn " + turn,"","Turn");
+            PrintCard();
             //end of game stuff
 
 
@@ -1970,7 +1982,7 @@ const ID = (() => {
                 if (detachment.QuerySuppressed()) {
                     if (printName) {
                         outputCard.body.push("[hr]");
-                        outputCard.body.push(formationName);
+                        outputCard.body.push(detachment.faction + " " + formationName);
                         printName = false;
                     }
                     let result = detachment.MoraleCheck("Suppression");
@@ -1999,7 +2011,7 @@ const ID = (() => {
     const EndPhase = () => {
 
 
-        
+
     }
 
 
@@ -2376,36 +2388,6 @@ const ID = (() => {
 
 
 
-
-
-    const HexData = (msg) => {
-        if (!msg.selected) {return};
-        let id = msg.selected[0]._id;
-        let tok = findObjs({_type:"graphic", id: id})[0];
-        let point = new Point(tok.get("left"),tok.get("top"));
-        let cube = point.toCube();
-        let label = cube.label();
-        let hex = HexMap[label];
-        SetupCard(label,"","Neutral");
-        if (hex.offboard === true) {
-            outputCard.body.push("Offboard");
-        } else {
-            outputCard.body.push("Terrain: " + hex.terrain);
-            if (hex.road) {
-                outputCard.body.push("Road Present");
-            }
-            outputCard.body.push("Size 1 Cover: " + hex.cover[1]);
-            outputCard.body.push("Size 2 Cover: " + hex.cover[2]);
-            outputCard.body.push("Size 3 Cover: " + hex.cover[3]);
-            outputCard.body.push("Size 4 Cover: " + hex.cover[4]);
-            outputCard.body.push("Foot Move Cost: " + hex.move.foot);
-            outputCard.body.push("Wheels Move Cost: " + hex.move.wheels);
-            outputCard.body.push("Tracks Move Cost: " + hex.move.tracks);
-        }
-        PrintCard();
-    }
-
-
     const CreateFormation = (msg) => {
         if (!msg.selected) {return};
         let Tag = msg.content.split(";");
@@ -2572,6 +2554,10 @@ const ID = (() => {
 
         outputCard.body.push("[hr]");
         let detachment = Detachments[unit.detachmentID];
+        let formation = Formations[unit.formationID];
+        if (formation.detachmentIDs.length > 1) {
+            outputCard.body.push(formation.name);
+        }
         outputCard.body.push(detachment.name);
 
 
@@ -3238,9 +3224,6 @@ const aStar = (unit,goalHex,currentHex) => {
                 break;
             case '!CheckLOS':
                 CheckLOS(msg);
-                break;
-            case '!HexData':
-                HexData(msg);
                 break;
             case '!UnitInfo':
                 UnitInfo(msg);
