@@ -12,7 +12,7 @@ const ID = (() => {
     let Formations = {};
     let HexMap = {}; 
     let PlayerBoxes = ["",""];
-
+    const Phases = ["Order","Initiative","Movement","Suppression","Combat","End"];
 
     let startTime;
     let HexSize, HexInfo, DIRECTIONS;
@@ -105,7 +105,7 @@ const ID = (() => {
         },
         "Dark Angels": {
             "image": "",
-            "dice": "https://files.d20.io/images/511390450/p34c5hiKzrfs_Kk4TNyQ5A/thumb.png?1798316225",
+            "dice": "DarkAngels",
             "backgroundColour": "#005221",
             "titlefont": "Arial",
             "fontColour": "#ffffff",
@@ -114,7 +114,7 @@ const ID = (() => {
         },
         "Traitor Militia": {
             "image": "",
-            "dice": "https://files.d20.io/images/511390451/BvTNDtm-wmA2LLfB_HSTsA/thumb.png?1798316225",
+            "dice": "Traitor",
             "backgroundColour": "#8b0000",
             "titlefont": "Arial",
             "fontColour": "#ffffff",
@@ -123,7 +123,7 @@ const ID = (() => {
         },
         "Imperial Fists": {
             "image": "",
-            "dice": "",
+            "dice": "ImperialFists",
             "backgroundColour": "#f9a31a",
             "titlefont": "Arial",
             "fontColour": "#000000",
@@ -658,6 +658,11 @@ const ID = (() => {
             this.faction = attributes.faction || "Neutral";
             this.player = Player(this.faction);
 
+            if (state.ID.factions[this.player].includes(this.faction) === false) {
+                state.ID.factions[this.player].push(this.faction);
+            }
+
+
             this.type = attributes.type;
         
             this.move = parseInt(attributes.move);
@@ -910,6 +915,8 @@ const ID = (() => {
                 return Units[b].rank - Units[a].rank;
             })
             this.leaderID = this.unitIDs[0];
+
+            //log("Leader: " + Units[this.leaderID].name)
         }
 
         Suppress(direction = true) {
@@ -1229,7 +1236,7 @@ const ID = (() => {
         roll = roll.toString();
         let table = findObjs({type:'rollabletable', name: tablename})[0];
         if (!table) {
-            table = findObjs({type:'rollabletable', name: "Neutral"})[0];
+            table = findObjs({type:'rollabletable', name: "D10"})[0];
         }
         let obj = findObjs({type:'tableitem', _rollabletableid: table.id, name: roll })[0];        
         let avatar = obj.get('avatar');
@@ -1736,17 +1743,16 @@ const ID = (() => {
         state.ID = {
             turn: 0,
             playerIDs: ["",""], //playerID of player 0 or 1
-            phase: "End",
+            phaseNumber: 5,
             formationInfo: {}, //ref by formation ID, list of detachmentIDs in formation
             detachmentInfo: {}, //ref by detachment ID, list of unitIDs in formation
             unitInfo: {}, //ref by unitID (tokenID), has the detachment and formationIDs
             passengerID: {}, //ref by tokenID for the transport is the ID of the passengers
            
             factions: [[],[]],
-            strategy: [0,0],
             deployLines: [],
             moveMarkers: [],
-
+            lastInitiative: 2,
 
         }
     
@@ -1813,9 +1819,10 @@ const ID = (() => {
     }
 
 
-    const RollD6 = (msg) => {
+    const InitiativeRoll = (msg) => {
         PlaySound("Dice");
-        let roll = randomInteger(6);
+
+        let roll = randomInteger(10);
         let playerID = msg.playerid;
         let player = 2;
         if (msg.selected) {
@@ -1840,24 +1847,19 @@ const ID = (() => {
             }
         }
         let faction = state.ID.factions[player][0] || "Neutral";
-        if (strategyFlag[player] === true) {
-            SetupCard("Strategy Roll","",faction);
+        SetupCard("Initiative","",faction);
+        if (roll === 10) {
             outputCard.body.push(DisplayDice(roll,Factions[faction].dice,40));
-            let strat = Factions[faction].strategy;
-            let result = roll + strat;
-            outputCard.body.push("Strategy Rating: " + strat);
-            outputCard.body.push("Result: " + result);
-            PrintCard();
-            strategyFlag[player] = false;
         } else {
-            let res = "/direct " + DisplayDice(roll,Factions[faction].dice,40);
-            sendChat("player|" + playerID,res);
+            outputCard.body.push(DisplayDice(roll,"D10",40));
         }
+        PrintCard();
     }
 
     const NextPhase = () => {
         let turn = state.ID.turn;
-        let phase = state.ID.phase;
+        let phaseNumber = state.ID.phaseNumber;
+
         if (turn === 0) {
             //start of game things
             _.each(Units, unit => {
@@ -1865,34 +1867,84 @@ const ID = (() => {
             })
 
         }
-//maybe checks for things like rallies being done, all unbroken formations activated etc
 
-        let notDone = CheckRally("start");
-        if (notDone) {
-log(notDone)
+        phaseNumber++;
+        if (phaseNumber > 5) {
+            phaseNumber = 0;
+            turn++;
+            state.ID.turn = turn;
 
-            let token = getObj("graphic",notDone);
-            sendPing(token.get("left"),token.get("top"), Campaign().get('playerpageid'), null, true); 
-            SetupCard("Rallies","","Neutral");
-            outputCard.body.push("At least one Rally not done");
-            PrintCard();
-            return;
-        };
+            //end of game stuff
 
-        phase = (phase === "End") ? "Strategy":"End";
-        if (phase === "Strategy") {
-            state.ID.turn++;
+
+
         }
-        state.ID.phase = phase;
+
+        phase = Phases[phaseNumber];
+        state.ID.phaseNumber = phaseNumber;
+
+        SetupCard(phase + " Phase","Turn " + turn,"Neutral");
+
         switch(phase) {
-            case 'Strategy':
-                StrategyPhase();
+            case 'Order':
+                OrderPhase();
+                break;
+            case 'Initiative':
+                InitiativePhase();
+                break;
+            case 'Movement':
+                MovementPhase();
+                break;
+            case 'Suppression':
+                SuppressionPhase();
+                break;
+            case 'Combat':
+                CombatPhase();
                 break;
             case 'End':
                 EndPhase();
                 break;
         }
     }
+
+    const InitiativePhase = () => {
+        outputCard.body.push("Both Players Roll for Initiative");
+        if (state.ID.turn === 1) {
+            outputCard.body.push("Reroll Ties");
+        } else {
+            outputCard.body.push("Ties go to whoever lost the Initiative in the last Turn.");
+        }
+    }
+
+    const MovementPhase = () => {
+        outputCard.body.push("The Player with Initiative can choose to move first or second.");
+        outputCard.body.push("Then Activation alternates");
+        outputCard.body.push("The player with Initiative can reserve a formation to Activate last");
+    }
+ 
+    const SuppressionPhase = () => {
+
+
+
+
+        
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -3079,8 +3131,8 @@ const aStar = (unit,goalHex,currentHex) => {
             case '!NextPhase':
                 NextPhase();
                 break;
-            case '!RollD6':
-                RollD6(msg);
+            case '!InitiativeRoll':
+                InitiativeRoll(msg);
                 break;
             case '!Activate':
                 Activate(msg);
