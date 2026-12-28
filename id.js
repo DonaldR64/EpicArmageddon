@@ -2782,7 +2782,8 @@ const ID = (() => {
             sendChat("","Unable to give Detachment an Order due to Fall Back Condition");
             return;
         }
-        detachment.SetOrder(order);
+        detachment.currentOrder = order;
+        detachment.SetOrder("Completed");
         sendChat("","/w " + who + " " + order + " Given");
     }
 
