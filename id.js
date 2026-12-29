@@ -2027,7 +2027,7 @@ const ID = (() => {
             let printName = true;
             for (let i=0;i<formation.detachmentIDs.length;i++) {
                 let detachment = Detachments[formation.detachmentIDs[i]];
-                if (detachment.QuerySuppressed()) {
+                if (detachment && detachment.QuerySuppressed()) {
                     used = true;
                     if (printName) {
                         outputCard.body.push("[hr]");
@@ -2452,6 +2452,7 @@ const ID = (() => {
         })
 
 
+
         _.each(unitIDs, id => {
             let unit = new Unit(id);
             unit.player = player;
@@ -2496,6 +2497,7 @@ const ID = (() => {
 
 
         _.each(clusters, cluster => {
+            let tokenNames = {};
             let detachmentID = stringGen();
             let command = false;
             let detachment = new Detachment(detachmentID,player,false,formationID);
@@ -2508,6 +2510,11 @@ const ID = (() => {
             _.each(cluster, id => {
                 detachment.AddUnit(id);
                 let unit = Units[id];
+                if (tokenNames[unit.token.name]) {
+                    tokenNames[unit.token.name]++;
+                } else {
+                    tokenNames[unit.token.name] = 1;
+                }
                 unit.token.set("status_" + marker,true);
                 unit.detachmentID = detachmentID;
                 unit.formationID = formationID;
@@ -2516,6 +2523,14 @@ const ID = (() => {
                     formationID: formationID,
                 }
             })
+
+            _.each(cluster,id => {
+                let unit = Units[id];
+                
+
+            })
+
+
             detachment.OrderUnits();
             let leader = Units[detachment.leaderID];
             if (leader.special.includes("HQ2") || leader.special.includes("HQ3")) {
@@ -2543,6 +2558,10 @@ const ID = (() => {
             formation.AddDetachment(detachmentID);
             faction = detachment.faction;
             detachment.SetOrder("No Order");
+
+
+
+
         })
 
 
@@ -2625,6 +2644,8 @@ const Ranged = (msg) => {
     let refShooter = Units[Tag[1]];
     let refTarget = Units[Tag[2]];
     let weaponName = Tag[3];
+
+
     let weapon = DeepCopy(refShooter.weapons.find(e => e.name === weaponName));
 
     let shooterDetachment = Detachments[refShooter.detachmentID];
