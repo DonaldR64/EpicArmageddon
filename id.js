@@ -87,8 +87,8 @@ const ID = (() => {
 
 
     const SM = {
-        suppressed: "status_yellow",
-
+        suppressed: "status_yellow",    
+        unfired: "status_green",
     }; 
 
     let outputCard = {title: "",subtitle: "",faction: "",body: [],buttons: [],};
@@ -2639,6 +2639,7 @@ const Ranged = (msg) => {
 
     for (let i=0;i<shooterDetachment.unitIDs.length; i++) {
         let shooter = Units[shooterDetachment.unitIDs[i]];
+        shooter.token.set(SM.unfired,false);
         let w = shooter.weapons.find(e => e.name === weaponName);
         if (!w) {
             notes.push(shooter.name + ": No " + weaponName);
@@ -2664,6 +2665,7 @@ const Ranged = (msg) => {
 
         if (targetIDs.length === 0) {
             notes.push(shooter.name + ": No Targets in Weapon Range/Arc or LOS");
+            shooter.token.set(SM.unfired,true); //in case can fire at another target
             continue;
         }
 
@@ -2677,6 +2679,9 @@ const Ranged = (msg) => {
             if (shooter.Distance(unit2) < shooter.Distance(unit1)) {return 1};
             return 0;
         })
+
+
+
 
         rangedInfo[shooter.id] = targetIDs;
     }
