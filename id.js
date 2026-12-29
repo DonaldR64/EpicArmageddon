@@ -761,7 +761,7 @@ const ID = (() => {
                 let wtraits = attributes["weapon" + i + "traits"] || " ";
                 let wfx = attributes["weapon" + i + "fx"] || " ";
             
-
+                let warc = attributes["weapon" + i + "arc"] || "360";
 
 
                 let weapon = {
@@ -772,6 +772,7 @@ const ID = (() => {
                     cc: ccWeapon,
                     dice: wad,
                     tms: tsm,
+                    arc: warc,
                     traits: wtraits,
                     fx: wfx,
                     fired: false,
@@ -2234,7 +2235,7 @@ const ID = (() => {
 
         SetupCard("LOS","",unit1.faction);
         outputCard.body.push("Range: " + losResult.distance);
-        outputCard.body.push("Target is in the " + losResult.arc + " Arc");
+        outputCard.body.push("Target is in the " + unit1.Arc(unit2) + " Arc");
 
         if (losResult.los === true) {
             outputCard.body.push("There is LOS to the Target");
@@ -2270,9 +2271,6 @@ const ID = (() => {
         let targetHexes = target.hexLabels.map(e => HexMap[e]);
         let distance = shooter.Distance(target);
 
-        let arc = shooter.Arc(target);
-        let hitArc = target.Arc(shooter);
-
         let shooterHeight = shooterHex.level;
         let targetHeight = targetHexes[0].level;
 
@@ -2284,8 +2282,6 @@ const ID = (() => {
                 distance: distance,
                 los: true,
                 losBlocked: "",
-                arc: arc,
-                hitArc: hitArc,
             }
             return result;
         }
@@ -2374,8 +2370,6 @@ const ID = (() => {
             distance: distance,
             los: los,
             losBlocked: blockLabel,
-            arc: arc,
-            hitArc: hitArc,
         }
 //log(shooter.name + " - " + target.name)
 //log(result)
@@ -2662,15 +2656,9 @@ const Ranged = (msg) => {
 //indirect in here
             if (losResult.los === false) {continue}
             let distance = losResult.distance;
-            let arc = losResult.arc;
+            let arc = shooter.Arc(target);
             if (distance > weapon.longRange) {continue};
-            if (weapon.traits.includes("Arc")) {
-                let traits = weapon.traits.split(",");
-                let element = traits.find(e => e.includes("Arc")) ;
-                if (element.includes(arc) === false) {
-                    continue;
-                }
-            }
+            if (weapon.arc !== "360" && weapon.arc !== arc) {continue};
             targetIDs.push(target.id);
         }
 
