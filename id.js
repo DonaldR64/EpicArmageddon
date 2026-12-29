@@ -2751,21 +2751,56 @@ const Ranged = (msg) => {
     let totalShots = 0;
     let hitRolls = [];
     let missRolls = [];
+    let targetInfo = {};
+    _.each(targetDetachment.unitIDs, id => {
+        targetInfo[id] = 0;
+    })
 
     for (let i=0;i<ids.length;i++) {
         let shooter = Units[ids[i]];
         let dice = weapon.dice;
+        let hits = 0;
         totalShots += dice;        
         for (let d=0;d<dice;d++) {
             let hitRoll = randomInteger(10);
             if (hitRoll >= target) {
-                totalHits++;
+                hits++;
                 hitRolls.push(hitRoll);
             } else {
                 missRolls.push(hitRoll);
             }
         }
         //mark shooters weapon fired
+        //assign hits
+        totalHits += hits;
+        let targetIDs = rangedInfo[ids[i]];
+        if (targetIDs.length === 1) {
+            targetInfo[targetIDs[0]] += hits;
+        } else {
+            //find spot where next hit goes
+            let pos = 0;
+            for (let t=0;t<(targetIDs.length - 1);t++) {
+                if (targetInfo[targetIDs[t+1]] < targetInfo[targetIDs[t]]) {
+                    pos = t+1;
+                    break;
+                }
+            }
+            for (let h=0;h<hits;h++) {
+                targetInfo[targetIDs[pos]]++;
+                pos++;
+                if (pos >= targetIDs.length) {
+                    pos = 0;
+                }
+            }
+        } 
+
+
+
+
+
+
+
+
     }
     if (hitRolls.length > 0) {
         hitRolls.sort((a,b) => b-a).toString();
@@ -2796,8 +2831,18 @@ const Ranged = (msg) => {
 
     outputCard.body.push("[hr]");
 
-    //assign hits
 
+log(targetInfo) //keys are targetID, values are # of hits with weapon
+
+    let targetIDs = Object.keys(targetInfo);
+
+    for (let i=0;i<targetIDs.length;i++) {
+        let target = Units[targetIDs[i]];
+        let hits = targetInfo[targetIDs[i]];
+        if (hits === 0) {continue};
+        let s = hits === 1 ? "":"s";
+        outputCard.body.push(target.name + ": " + hits + " Hit" + s);
+    }
 
 
 
