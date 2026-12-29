@@ -2510,10 +2510,10 @@ const ID = (() => {
             _.each(cluster, id => {
                 detachment.AddUnit(id);
                 let unit = Units[id];
-                if (tokenNames[unit.token.name]) {
-                    tokenNames[unit.token.name]++;
+                if (tokenNames[unit.token.get("name")]) {
+                    tokenNames[unit.token.get("name")].push(id);
                 } else {
-                    tokenNames[unit.token.name] = 1;
+                    tokenNames[unit.token.get("name")] = [id];
                 }
                 unit.token.set("status_" + marker,true);
                 unit.detachmentID = detachmentID;
@@ -2523,6 +2523,20 @@ const ID = (() => {
                     formationID: formationID,
                 }
             })
+
+            let names = Object.keys(tokenNames);
+            for (let i=0;i<names.length;i++) {
+                let name = names[i];
+                let ids = tokenNames[name];
+                if (ids.length === 1) {continue};
+                for (let j=0;j<ids.length;j++) {
+                    let unit = Units[ids[j]];
+                    let unitName = name + " " + (j+1);
+                    unit.name = unitName;
+                    unit.token.set("name",unitName);
+                }
+            }
+
 
 
 
