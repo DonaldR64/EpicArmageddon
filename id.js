@@ -2826,9 +2826,10 @@ const Ranged = (msg) => {
 
 
 log(targetInfo) //keys are targetID, values are # of hits with weapon
+//need to pass hits and weapon to a damage routine
+//get back results and summarize
 
     let targetIDs = Object.keys(targetInfo);
-
     for (let i=0;i<targetIDs.length;i++) {
         let target = Units[targetIDs[i]];
         let hits = targetInfo[targetIDs[i]];
@@ -2836,6 +2837,7 @@ log(targetInfo) //keys are targetID, values are # of hits with weapon
         let s = hits === 1 ? "":"s";
         outputCard.body.push(target.name + ": " + hits + " Hit" + s);
     }
+
 
 
 
