@@ -2524,11 +2524,7 @@ const ID = (() => {
                 }
             })
 
-            _.each(cluster,id => {
-                let unit = Units[id];
-                
 
-            })
 
 
             detachment.OrderUnits();
