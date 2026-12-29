@@ -396,7 +396,7 @@
     });
 
     on("change:attrs sheet:opened", function() { 
-        getAttrs(["character_name","weapon1name","weapon2name","weapon3name","weapon4name","weapon5name","weapon1ammo","weapon2ammo","weapon3ammo","weapon4ammo","weapon5ammo","special0","type","faction"], function(values) {
+        getAttrs(["character_name","weapon1name","weapon2name","weapon3name","weapon4name","weapon5name","weapon1ammo","weapon2ammo","weapon3ammo","weapon4ammo","weapon5ammo","special0","type","faction","weapon1arc","weapon2arc","weapon3arc","weapon4arc","weapon5arc"], function(values) {
             
             let name = values.character_name;
             name = name.split("//")[0].trim();
@@ -437,6 +437,16 @@
             let w3name = values.weapon3name;
             let w4name = values.weapon4name;
             let w5name = values.weapon5name;
+
+            let w1arc = values.weapon1arc || "360";
+            let w2arc = values.weapon1arc || "360";
+            let w3arc = values.weapon1arc || "360";
+            let w4arc = values.weapon1arc || "360";
+            let w5arc = values.weapon1arc || "360";
+
+
+
+
 
             let w2c = "lightgrey";
             if (!w2name || w2name === "") {w2c = "white"};
@@ -488,6 +498,11 @@
                 "weapon4ammo": w4ammo,
                 "weapon5ammo": w5ammo,
 
+                "weapon1arc": w1arc,
+                "weapon2arc": w2arc,
+                "weapon3arc": w3arc,
+                "weapon4arc": w4arc,
+                "weapon5arc": w5arc,
 
 
             });
