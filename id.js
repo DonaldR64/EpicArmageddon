@@ -2693,10 +2693,6 @@ const Ranged = (msg) => {
         rangedInfo[shooter.id] = targetIDs;
     }
 
-    log(rangedInfo)
-    log(notes)
-    //place the notes in the first line with weaponName being fired as a tip
-
     SetupCard(shooterDetachment.name,"Ranged Fire",shooterDetachment.faction);
     let weaponTip = "";
     _.each(notes, note => {
@@ -2751,7 +2747,6 @@ const Ranged = (msg) => {
         hitTips.push('Maxed at 2');
     }
 
-
     let totalHits = 0;
     let totalShots = 0;
     let hitRolls = [];
@@ -2783,8 +2778,6 @@ const Ranged = (msg) => {
         missRolls = "None";
     }
 
-
-
     let finalTip = "Hits: " + hitRolls
     finalTip += "<br>Misses: " + missRolls;
     finalTip += "<br>Target: " + target + "+";
@@ -2800,6 +2793,12 @@ const Ranged = (msg) => {
 
     outputCard.body.push("The Detachment fires " + weaponTip);
     outputCard.body.push(shotText + " Shot" + s1 + ", getting " + totalHits + " hit" + s2);
+
+    outputCard.body.push("[hr]");
+
+    //assign hits
+
+
 
 
 
