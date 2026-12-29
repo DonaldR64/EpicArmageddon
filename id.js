@@ -2697,85 +2697,109 @@ const Ranged = (msg) => {
     log(notes)
     //place the notes in the first line with weaponName being fired as a tip
 
-    SetupCard(shooterDetachment.name,"",shooterDetachment.faction);
-    let tip = "";
+    SetupCard(shooterDetachment.name,"Ranged Fire",shooterDetachment.faction);
+    let weaponTip = "";
     _.each(notes, note => {
-        tip += note + "<br>";
+        weaponTip += note + "<br>";
     })
-    if (tip !== "") {
-        tip = '[' + weaponName + '](#" class="showtip" title="' + tip + ')';
-    } else {
-        tip = weaponName;
-    }
-    outputCard.subtitle = tip;
+    if (weaponTip === "") {
+        weaponTip = "No Modifiers"
+    } 
+    weaponTip = '[' + weaponName + '](#" class="showtip" title="' + weaponTip + ')';
+
     let ids = Object.keys(rangedInfo);
+    let toHitMod = 0;
+    let toHit = refShooter.ff;
+    let hitTips = ["Base To Hit: " + toHit + "+"];
+
+    if (coverBenefit) {
+        hitTips.push("Target Formation in Cover -1");
+        toHitMod++;
+    }
+    if (shooterDetachment.GetOrder() === "Charge") {
+        hitTips.push("Shooters Charging -1");
+        toHitMod++;
+    }
+    if (targetDetachment.GetOrder() === "Charge") {
+        hitTips.push("Targets Charging -1");
+        toHitMod++;
+    }
+    if (shooterDetachment.QuerySuppressed()) {
+        hitTips.push("Shooters Suppressed -1");
+        toHitMod++;
+    }
+
+    let target = toHit + toHitMod;
+
+    let closest = 1000;
+    _.each(ids, id => {
+        let unit1 = Units[id];
+        _.each(rangedInfo[id], id2 => {
+            let unit2 = Units[id2];
+            let dist = unit1.Distance(unit2);
+            if (dist < closest) {
+                closest = dist;
+            }
+        })
+    })
+    if (closest > weapon.closeRange) {
+        hitTips.push("Targets at Long Range -1");
+        toHitMod++;
+    }
+    if (toHitMod > 2) {
+        toHitMod = 2;
+        hitTips.push('Maxed at 2');
+    }
+
+
     let totalHits = 0;
+    let totalShots = 0;
+    let hitRolls = [];
+    let missRolls = [];
+
     for (let i=0;i<ids.length;i++) {
         let shooter = Units[ids[i]];
-        let toHit = shooter.ff;
-        let toHitTip = "<br>Base To Hit: " + toHit + "+";
-        let toHitMod = 0;
-        if (coverBenefit) {
-            toHitTip += "<br>Target Formation in Cover -1";
-            toHitMod++;
-        }
-        let targetIDs = rangedInfo[ids[i]];
-        let distance = shooter.Distance(Units[targetIDs[0]]);
-        if (distance > weapon.closeRange) {
-            toHitTip += "<br>Targets at Long Range -1";
-            toHitMod++;
-        }
-        if (shooterDetachment.GetOrder() === "Charge") {
-            toHitTip += "<br>Shooters Charging -1";
-            toHitMod++;
-        }
-        if (targetDetachment.GetOrder() === "Charge") {
-            toHitTip += "<br>Targets Charging -1";
-            toHitMod++;
-        }
-        if (shooterDetachment.QuerySuppressed()) {
-            toHitTip += "<br>Shooters Suppressed -1";
-            toHitMod++;
-        }
-        if (toHitMod > 0) {
-            if (toHitMod > 2) {
-                toHitTip = "Maxed at 2" + toHitTip;
-            }
-            toHitMod = Math.min(toHitMod,2);
-        }
-
-        let target = toHit + toHitMod;
-
         let dice = weapon.dice;
-        let hitRolls = [];
-        let hits = 0;
-
+        totalShots += dice;        
         for (let d=0;d<dice;d++) {
             let hitRoll = randomInteger(10);
-            hitRolls.push(hitRoll);
             if (hitRoll >= target) {
-                hits++;
+                totalHits++;
+                hitRolls.push(hitRoll);
+            } else {
+                missRolls.push(hitRoll);
             }
         }
-
-        hitRolls.sort().reverse();
-        let s = hits === 1 ? "":"s";
-        let hitText = (hits === 0) ? "Misses":hits + " Hit" + s;
-
-        toHitTip = "Rolls: " + hitRolls.toString() + " vs. " + target + "+" + toHitTip;
-
-        let result = '[' + hitText +'](#" class="showtip" title="' + toHitTip + ')';
-
-        outputCard.body.push(shooter.name + ": " + result);
-        totalHits += hits;
-
-        //mark weapon fired
+        //mark shooters weapon fired
+    }
+    if (hitRolls.length > 0) {
+        hitRolls.sort((a,b) => b-a).toString();
+    } else {
+        hitRolls = "None";
+    }
+    if (missRolls.length > 0) {
+        missRolls.sort((a,b) => b-a).toString();
+    } else {
+        missRolls = "None";
     }
 
-    outputCard.body.push("Total Hits: " + totalHits);
-    outputCard.body.push("[hr]");
 
-    //now assign hits
+
+    let finalTip = "Hits: " + hitRolls
+    finalTip += "<br>Misses: " + missRolls;
+    finalTip += "<br>Target: " + target + "+";
+
+    _.each(hitTips, tip => {
+        finalTip += "<br>" + tip;
+    })
+
+    let s1 = totalShots === 1 ? "":"s";
+    let s2 = totalHits === 1 ? "":"s";
+
+    let shotText = '[' + totalShots + '](#" class="showtip" title="' + finalTip + ')'
+
+    outputCard.body.push("The Detachment fires " + weaponTip);
+    outputCard.body.push(shotText + " Shot" + s1 + ", getting " + totalHits + " hit" + s2);
 
 
 
