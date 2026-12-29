@@ -2631,6 +2631,7 @@ const Ranged = (msg) => {
     let refShooter = Units[Tag[1]];
     let refTarget = Units[Tag[2]];
     let weaponName = Tag[3];
+    let weapon = DeepCopy(refShooter.weapons.find(e => e.name === weaponName));
 
     let shooterDetachment = Detachments[refShooter.detachmentID];
     let targetDetachment = Detachments[refTarget.detachmentID];
@@ -2644,12 +2645,12 @@ const Ranged = (msg) => {
 
     for (let i=0;i<shooterDetachment.unitIDs.length; i++) {
         let shooter = Units[shooterDetachment.unitIDs[i]];
-        let weapon = shooter.weapons.find(e => e.name === weaponName);
-        if (!weapon) {
+        let w = shooter.weapons.find(e => e.name === weaponName);
+        if (!w) {
             notes.push(shooter.name + ": No " + weaponName);
             continue;
         };
-        if (weapon.fired) {
+        if (w.fired) {
             notes.push(shooter.name + ": Already Fired " + weaponName);
             continue;
         }
@@ -2696,14 +2697,89 @@ const Ranged = (msg) => {
     log(notes)
     //place the notes in the first line with weaponName being fired as a tip
 
+    SetupCard(shooterDetachment.name,"",shooterDetachment.faction);
+    let tip = "";
+    _.each(notes, note => {
+        tip += note + "<br>";
+    })
+    if (tip !== "") {
+        tip = '[' + weaponName + '](#" class="showtip" title="' + tip + ')';
+    } else {
+        tip = weaponName;
+    }
+    outputCard.subtitle = tip;
+    let ids = Object.keys(rangedInfo);
+    let totalHits = 0;
+    for (let i=0;i<ids.length;i++) {
+        let shooter = Units[ids[i]];
+        let toHit = shooter.ff;
+        let toHitTip = "<br>Base To Hit: " + toHit + "+";
+        let toHitMod = 0;
+        if (coverBenefit) {
+            toHitTip += "<br>Target Formation in Cover -1";
+            toHitMod++;
+        }
+        let targetIDs = rangedInfo[ids[i]];
+        let distance = shooter.Distance(Units[targetIDs[0]]);
+        if (distance > weapon.closeRange) {
+            toHitTip += "<br>Targets at Long Range -1";
+            toHitMod++;
+        }
+        if (shooterDetachment.GetOrder() === "Charge") {
+            toHitTip += "<br>Shooters Charging -1";
+            toHitMod++;
+        }
+        if (targetDetachment.GetOrder() === "Charge") {
+            toHitTip += "<br>Targets Charging -1";
+            toHitMod++;
+        }
+        if (shooterDetachment.QuerySuppressed()) {
+            toHitTip += "<br>Shooters Suppressed -1";
+            toHitMod++;
+        }
+        if (toHitMod > 0) {
+            if (toHitMod > 2) {
+                toHitTip = "Maxed at 2" + toHitTip;
+            }
+            toHitMod = Math.min(toHitMod,2);
+        }
+
+        let target = toHit + toHitMod;
+
+        let dice = weapon.dice;
+        let hitRolls = [];
+        let hits = 0;
+
+        for (let d=0;d<dice;d++) {
+            let hitRoll = randomInteger(10);
+            hitRolls.push(hitRoll);
+            if (hitRoll >= target) {
+                hits++;
+            }
+        }
+
+        hitRolls.sort().reverse();
+        let s = hits === 1 ? "":"s";
+        let hitText = (hits === 0) ? "Misses":hits + " Hit" + s;
+
+        toHitTip = "Rolls: " + hitRolls.toString() + " vs. " + target + "+" + toHitTip;
+
+        let result = '[' + hitText +'](#" class="showtip" title="' + toHitTip + ')';
+
+        outputCard.body.push(shooter.name + ": " + result);
+        totalHits += hits;
+
+        //mark weapon fired
+    }
+
+    outputCard.body.push("Total Hits: " + totalHits);
+    outputCard.body.push("[hr]");
+
+    //now assign hits
 
 
 
-
-
-
-
-
+    PrintCard();
 }
 
 
