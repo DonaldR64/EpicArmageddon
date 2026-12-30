@@ -2780,11 +2780,15 @@ const Ranged = (msg) => {
         targetInfo[id] = 0;
     })
 
+    let fxArray = {fx: weapon.fx, pairs: []};
+
     for (let i=0;i<ids.length;i++) {
         let shooter = Units[ids[i]];
         let dice = weapon.dice;
         let hits = 0;
-        totalShots += dice;        
+        let targetIDs = rangedInfo[ids[i]];
+
+        totalShots += dice;       
         for (let d=0;d<dice;d++) {
             let hitRoll = randomInteger(10);
             if (hitRoll >= target) {
@@ -2793,11 +2797,14 @@ const Ranged = (msg) => {
             } else {
                 missRolls.push(hitRoll);
             }
+            let rndTarg = Units[targetIDs[randomInteger(targetIDs.length) - 1]];
+            let fxPair = {startLabel: shooter.hexLabels[0], endLabel: rndTarg.hexLabels[0]}; 
+            fxArray.pairs.push(fxPair);
         }
         //mark shooters weapon fired
         //assign hits
         totalHits += hits;
-        let targetIDs = rangedInfo[ids[i]];
+
         if (targetIDs.length === 1) {
             targetInfo[targetIDs[0]] += hits;
         } else {
@@ -2817,14 +2824,6 @@ const Ranged = (msg) => {
                 }
             }
         } 
-
-
-
-
-
-
-
-
     }
     if (hitRolls.length > 0) {
         hitRolls.sort((a,b) => b-a).toString();
@@ -2870,6 +2869,8 @@ log(targetInfo) //keys are targetID, values are # of hits with weapon
     }
 
 
+log(fxArray)
+    DirectFx(fxArray);
 
 
 
@@ -2954,17 +2955,15 @@ const Cover = (detachment) => {
     }
 
 
-    const DirectFX = (fxArray) => {
+    const DirectFx = (fxArray) => {
 
-        const CreateFX = () => {
-            let line = fxArray[lineNumber];
-            let shooterLabel = line.shooterLabel;
-            let pt1 = HexMap[shooterLabel].centre;
-            let hexL = line.targetLabels[randomInteger(line.targetLabels.length) - 1];
-            let pt2 = HexMap[hexL].centre;
-            let fxName = line.weaponFX;
+        const CreateFx = (num) => {
+            let startLabel = pairs[num - 1].startLabel;
+            let endLabel = pairs[num - 1].endLabel;
+            let pt1 = HexMap[startLabel].centre;
+            let pt2 = HexMap[endLabel].centre;
 
-            let fxType =  findObjs({_type: "custfx", name: line.weaponFX})[0];
+            let fxType =  findObjs({_type: "custfx", name: fxName})[0];
             if (fxType) {
                 if (fxName === "CC") {
                     spawnFx(pt2.x,pt2.y,"pooling-blood");
@@ -2972,25 +2971,18 @@ const Cover = (detachment) => {
                     spawnFxBetweenPoints(pt1, pt2, fxType.id);
                 }
             }
-
-
-            lineNumber++;
-            if (lineNumber >= end) {lineNumber = 0};
         }
 
-
-        fxArray = Shuffle(fxArray);
-
-        let end = fxArray.length;
-        let lineNumber = 0;
-
-        let numShots = end * 3;
+        let fxName = fxArray.fx;
+        let pairs = fxArray.pairs;
+        pairs = Shuffle(pairs);
+        let number = pairs.length;
 
         const ChainFire = () => {
-            if (numShots > 0) {
-                CreateFX();
+            if (number > 0) {
+                CreateFx(number);
                 setTimeout(ChainFire,50);
-                numShots--
+                number--;
             }
         }
 
