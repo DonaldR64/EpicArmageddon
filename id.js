@@ -2869,13 +2869,26 @@ log(targetInfo) //keys are targetID, values are # of hits with weapon
     }
 
 
-log(fxArray)
     DirectFx(fxArray);
 
 
 
     PrintCard();
 }
+
+    const UnitDamage = (unit, hits, weapon) => {
+        
+
+
+
+
+
+
+    }
+
+
+
+
 
 
 const Cover = (detachment) => {
