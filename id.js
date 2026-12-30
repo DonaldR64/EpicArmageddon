@@ -2777,7 +2777,7 @@ const Ranged = (msg) => {
     let missRolls = [];
     let targetInfo = {};
     _.each(targetDetachment.unitIDs, id => {
-        targetInfo[id] = 0;
+        targetInfo[id] = [];
     })
 
     let fxArray = {fx: weapon.fx, pairs: []};
@@ -2806,7 +2806,8 @@ const Ranged = (msg) => {
         totalHits += hits;
 
         if (targetIDs.length === 1) {
-            targetInfo[targetIDs[0]] += hits;
+            let arc = Units[targetIDs[0]].Arc(shooter);
+            targetInfo[targetIDs[0]].push(arc);
         } else {
             //find spot where next hit goes
             let pos = 0;
@@ -2817,8 +2818,10 @@ const Ranged = (msg) => {
                 }
             }
             for (let h=0;h<hits;h++) {
-                targetInfo[targetIDs[pos]]++;
+                let arc = Units[targetIDs[pos]].Arc(shooter);
+                targetInfo[targetIDs[pos]].push(arc);
                 pos++;
+                
                 if (pos >= targetIDs.length) {
                     pos = 0;
                 }
@@ -2855,15 +2858,16 @@ const Ranged = (msg) => {
     outputCard.body.push("[hr]");
 
 
-log(targetInfo) //keys are targetID, values are # of hits with weapon
+log(targetInfo) //keys are targetID, values are arc hit came in from 
 //need to pass hits and weapon to a damage routine
 //get back results and summarize
 
     let targetIDs = Object.keys(targetInfo);
     for (let i=0;i<targetIDs.length;i++) {
         let target = Units[targetIDs[i]];
-        let hits = targetInfo[targetIDs[i]];
+        let hits = targetInfo[targetIDs[i]].length;
         if (hits === 0) {continue};
+
         let s = hits === 1 ? "":"s";
         outputCard.body.push(target.name + ": " + hits + " Hit" + s);
     }
@@ -2878,6 +2882,20 @@ log(targetInfo) //keys are targetID, values are # of hits with weapon
 
     const UnitDamage = (unit, hits, weapon) => {
         
+        //hits are by arc
+        let armour = unit.armour;
+        let armourTip = "Armour: " + target + "+";
+        armour += weapon.tsm;
+        armourTip += "<br>Weapon TSM: " + weapon.tsm;
+
+        let invuln = unit.invuln;
+        let invulnTip = "Invuln: " + invuln + "+";
+        let hex = HexMap[unit.hexLabels[0]];
+        if (hex.cover(unit.pc) && hex.coverSave < invuln) {
+            invuln = hex.coverSave;
+            invulnTip = "Cover: " + invuln + "+";
+        }
+
 
 
 
