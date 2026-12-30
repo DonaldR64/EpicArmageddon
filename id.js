@@ -88,7 +88,7 @@ const ID = (() => {
 
     const SM = {
         suppressed: "status_yellow",    
-        unfired: "status_green",
+        shot: "status_Shell::5553215",
     }; 
 
     let outputCard = {title: "",subtitle: "",faction: "",body: [],buttons: [],};
@@ -685,6 +685,7 @@ const ID = (() => {
             this.mp = 0;
 
             let armourInfo = attributes.armour.split("[");
+            this.armourInfo = attributes.armour;
             this.armour = parseInt(armourInfo[0]) || 11;
             this.invuln = parseInt(armourInfo[1]) || 11;
 
@@ -771,7 +772,7 @@ const ID = (() => {
                     longRange: longRange,
                     cc: ccWeapon,
                     dice: wad,
-                    tms: tsm,
+                    tsm: tsm,
                     arc: warc,
                     traits: wtraits,
                     fx: wfx,
@@ -2670,7 +2671,7 @@ const Ranged = (msg) => {
 
     for (let i=0;i<shooterDetachment.unitIDs.length; i++) {
         let shooter = Units[shooterDetachment.unitIDs[i]];
-        shooter.token.set(SM.unfired,false);
+        shooter.token.set(SM.shot,false);
         let w = shooter.weapons.find(e => e.name === weaponName);
         if (!w) {
             notes.push(shooter.name + ": No " + weaponName);
@@ -2696,9 +2697,9 @@ const Ranged = (msg) => {
 
         if (targetIDs.length === 0) {
             notes.push(shooter.name + ": No Targets in Weapon Range/Arc or LOS");
-            shooter.token.set(SM.unfired,true); //in case can fire at another target
             continue;
         }
+        shooter.token.set(SM.shot,true);
 
         //sort based on range, placing command at end
         targetIDs.sort((a,b) => {
@@ -2792,8 +2793,8 @@ const Ranged = (msg) => {
         for (let d=0;d<dice;d++) {
             let hitRoll = randomInteger(10);
             if (hitRoll >= target) {
-                hits++;
                 hitRolls.push(hitRoll);
+                hits++;
             } else {
                 missRolls.push(hitRoll);
             }
@@ -2803,7 +2804,6 @@ const Ranged = (msg) => {
         }
         //mark shooters weapon fired
         //assign hits
-        totalHits += hits;
 
         if (targetIDs.length === 1) {
             let arc = Units[targetIDs[0]].Arc(shooter);
@@ -2817,6 +2817,8 @@ const Ranged = (msg) => {
                     break;
                 }
             }
+log(hits)
+log(pos)
             for (let h=0;h<hits;h++) {
                 let arc = Units[targetIDs[pos]].Arc(shooter);
                 targetInfo[targetIDs[pos]].push(arc);
@@ -2828,10 +2830,17 @@ const Ranged = (msg) => {
             }
         } 
     }
+
+log(targetInfo)
+    let hitText;
+
     if (hitRolls.length > 0) {
         hitRolls.sort((a,b) => b-a).toString();
+        let s = hitRolls.length === 1 ? "":"s";
+        hitText = ", getting " +  hitRolls.length + " Hit" + s;
     } else {
         hitRolls = "None";
+        hitText = ", Missing";
     }
     if (missRolls.length > 0) {
         missRolls.sort((a,b) => b-a).toString();
@@ -2847,61 +2856,102 @@ const Ranged = (msg) => {
         finalTip += "<br>" + tip;
     })
 
-    let s1 = totalShots === 1 ? "":"s";
-    let s2 = totalHits === 1 ? "":"s";
+    if (totalShots === 0) {
+        outputCard.body.push("All Units with this Weapon lack Range/LOS or Arc");
+        PrintCard();
+        return;
+    }
+
+    let s2 = totalShots === 1 ? "":"s";
 
     let shotText = '[' + totalShots + '](#" class="showtip" title="' + finalTip + ')'
 
     outputCard.body.push("The Detachment fires " + weaponTip);
-    outputCard.body.push(shotText + " Shot" + s1 + ", getting " + totalHits + " hit" + s2);
 
-    outputCard.body.push("[hr]");
+    outputCard.body.push(shotText + " Shot" + s2 + hitText);
+    
 
-
-log(targetInfo) //keys are targetID, values are arc hit came in from 
-//need to pass hits and weapon to a damage routine
-//get back results and summarize
-
-    let targetIDs = Object.keys(targetInfo);
-    for (let i=0;i<targetIDs.length;i++) {
-        let target = Units[targetIDs[i]];
-        let hits = targetInfo[targetIDs[i]].length;
-        if (hits === 0) {continue};
-
-        let s = hits === 1 ? "":"s";
-        outputCard.body.push(target.name + ": " + hits + " Hit" + s);
+    if (hitRolls.length > 0) {
+        outputCard.body.push("[hr]");
+        let targetIDs = Object.keys(targetInfo);
+        for (let i=0;i<targetIDs.length;i++) {
+            let target = Units[targetIDs[i]];
+            let hits = targetInfo[targetIDs[i]];
+            if (hits.length === 0) {continue};
+            UnitDamage(target,hits,weapon);
+        }
     }
 
-
     DirectFx(fxArray);
-
-
 
     PrintCard();
 }
 
     const UnitDamage = (unit, hits, weapon) => {
-        
+        let dr = parseInt(unit.token.get("bar1_value")) || 1;
+log(unit.name)
+log(hits)
+log(weapon)
         //hits are by arc
-        let armour = unit.armour;
-        let armourTip = "Armour: " + target + "+";
-        armour += weapon.tsm;
-        armourTip += "<br>Weapon TSM: " + weapon.tsm;
-
-        let invuln = unit.invuln;
-        let invulnTip = "Invuln: " + invuln + "+";
-        let hex = HexMap[unit.hexLabels[0]];
-        if (hex.cover(unit.pc) && hex.coverSave < invuln) {
-            invuln = hex.coverSave;
-            invulnTip = "Cover: " + invuln + "+";
+        let armour = parseInt(unit.armour);
+        let invuln = parseInt(unit.invuln);
+        let coverSave = 11;
+        let hexCover = HexMap[unit.hexLabels[0]].cover[unit.pc];
+        if (hexCover) {
+            coverSave =  parseInt(HexMap[unit.hexLabels[0]].coverSave);
+        }
+        cs = false;
+        let armourTip = "Armour: " + unit.armourInfo;
+        if (coverSave < 11 && coverSave < invuln) {
+            armourTip += "<br>Cover Save: " + coverSave + "+";
+            invuln = coverSave;
+            cs = true;
+        }
+        if (weapon.tsm !== 0) {
+            armourTip += "<br>Weapon: " + weapon.tsm;
         }
 
+        let saveRolls = [];
+        let failed = 0;
 
+        for (let i=0;i<hits.length;i++) {
+            let target = armour - parseInt(weapon.tsm);
 
+            let add = "";
+            if (hits[i] === "Rear" && unit.pc > 2) {
+                target++;
+                add = "r";
+            }
 
+            if (target > invuln) {
+                target = invuln;
+                add = (cs === true) ? "c":"i";
+            }
 
+            let saveRoll = randomInteger(10);
+            saveRolls.push(saveRoll + add);
 
+            if (saveRoll < target) {
+                failed++;
+            }
 
+        }
+        saveRolls.sort().reverse();
+
+        armourTip += "<br>Rolls: " + saveRolls.toString();
+        dr -= failed;
+        let result = '[' + unit.name + '](#" class="showtip" title="' + armourTip + ')';
+
+        let bit;
+        if (failed === 0) {
+            bit = "No Damage"
+        } else if (dr > 0) {
+            bit = failed + " Damage";
+        } else {
+            bit = (unit.type === "Infantry") ? "Killed":"Destroyed";
+        }
+        let s = hits.length === 1 ? "":"s";
+        outputCard.body.push(result + ": " + hits.length + " Hit" + s + " - " + bit);
     }
 
 
