@@ -13,6 +13,9 @@ const ID = (() => {
     let HexMap = {}; 
     let PlayerBoxes = ["",""];
     const Phases = ["Order","Initiative","Movement","Suppression","Combat","End"];
+    let activeDetachmentID = "";
+
+
 
     let startTime;
     let HexSize, HexInfo, DIRECTIONS;
@@ -714,6 +717,11 @@ const ID = (() => {
             let special = [].concat(s0,s1,upgrades);
             this.special = [...new Set(special)];
 
+            this.fearLevel = 0;
+            if (special.includes("Fear")) {fearLevel = 1};
+            if (special.includes("Terror")) {fearLevel = 2};
+
+
 
 
             let rank = 0;
@@ -1076,21 +1084,21 @@ const ID = (() => {
             return result;
         }
 
-        Nearby(distance, trait = "", enemy = true) {
+        Nearby(distance, trait = "Nil", enemy = true) {
             let keys = object.keys(Detachments);
             let nearby = false;
             nearLoop1:
             for (let i=0;i<keys.length;i++) {
                 let detachment2 = Detachments[keys[i]];
-                
                 if (enemy && detachment2.player === this.player) {continue};
                 if (enemy === false && detachment2.player !== this.player) {continue};
+                if (trait === "Pin" && detachment2.pc < this.pc) {continue};
+                if (trait !== "Nil" && trait !== "Pin" && Units[detachment2.leaderID].special.includes(trait) === false) {continue};
 
                 for (let j=0;j<this.unitIDs.length;j++) {
                     let unit1 = Units[this.unitIDs[j]];
                     for (let k=0;k<detachment2.unitIDs.length;k++) {
                         let unit2 = Units[detachment2.unitIDs[k]];
-                        if (trait !== "" && unit2.special.includes(trait) === false) {continue};
                         let dist = unit1.Distance(unit2);
                         if (dist <= distance) {
                             nearby = true;
@@ -2658,12 +2666,11 @@ const ID = (() => {
 
 const Ranged = (msg) => {
 //"!Ranged;@{selected|token_id};@{target|token_id};" + weapon.name;
-    if (Phases[state.ID.phaseNumber] !== "Combat") {return};
     let Tag = msg.content.split(";");
     let refShooter = Units[Tag[1]];
     let refTarget = Units[Tag[2]];
     let weaponName = Tag[3];
-
+    let phase = Phases[state.ID.phaseNumber];
 
     let weapon = DeepCopy(refShooter.weapons.find(e => e.name === weaponName));
 
@@ -2720,8 +2727,9 @@ const Ranged = (msg) => {
             return 0;
         })
 
-
-
+        if (shooter.special.includes("Sniper")) {
+            targetIDs = [refTarget.id];
+        }
 
         rangedInfo[shooter.id] = targetIDs;
     }
@@ -2762,6 +2770,28 @@ const Ranged = (msg) => {
         toHitMod++;
     }
 
+    //Fear and Terror for Overwatch or First Fire vs charging
+    let fearLevel = refTarget.fearLevel - refShooter.fearLevel;
+    if (refShooter.special.includes("Indomitable") && fearLevel > 0) {
+        fearLevel = Math.max(0, fearLevel - 1);
+        hitTips.push("Indomitable reduces Fear/Terror");
+    }
+    if (refShooter.special.includes("Robotic") && fearLevel > 0) {
+        hitTips.push("Robotic Ignores Fear/Terror");
+        fearLevel = 0;
+    }
+    if (phase === "Movement" && fearLevel > 0) {
+        toHitMod += fearLevel;
+        let noun = fearLevel === 1 ? "Fear":"Terror";
+        hitTips.push("Overwatch vs " + noun + " -" + fearLevel);
+    }
+    if (phase === "First Fire") {
+//pinned by target
+
+
+    }
+
+
 
 
 
@@ -2783,17 +2813,32 @@ const Ranged = (msg) => {
 
 
 
+
+    //Command Units, Stealth Units
+    let cu = false;
     let stealth = refTarget.special.includes("Stealth");
     if (targetDetachment.command && targetDetachment.pc < 3) {
         stealth = true;
+        cu = true;
     }
-
-
+    if (targetDetachment.GetOrder() === "First Fire" && refTarget.special.includes("Cameleoline")) {
+        stealth = true;
+    }
     if (stealth && closest > 10 && shooter.special.includes("Sniper") === false && targetDetachment.Nearby(10,"Recon") === false) {
-        outputCard.body.push("Target Detachment Cannot be targetted due to Stealth");
+        if (cu) {
+            outputCard.body.push("Command Detachment Cannot be targetted at this Range");
+        } else {
+            outputCard.body.push("Target Detachment Cannot be targetted due to Stealth");
+        }
         PrintCard();
         return;
     }
+    if (targetDetachment.command && targetDetachment.pc > 2 && Nearby(10,"Pin",false)) {
+        outputCard.body.push("Command Detachment Cannot be targetted at this Range");
+        PrintCard();
+        return;
+    }
+
 
 
 
@@ -2933,6 +2978,9 @@ log(weapon)
         if (hexCover) {
             coverSave =  parseInt(HexMap[unit.hexLabels[0]].coverSave);
         }
+        if (unit.special.includes("Cameleoline")) {
+            coverSave = 8;
+        }
         cs = false;
         let armourTip = "Armour: " + unit.armourInfo;
         if (coverSave < 11 && coverSave < invuln) {
@@ -2999,12 +3047,14 @@ log(weapon)
 
 
 const Cover = (detachment) => {
+
     let targetsWithCover = 0;
     let coverBenefit = false;
 
     for (let i=0;i<detachment.unitIDs.length;i++) {
         let target = Units[detachment.unitIDs[i]];
         let cover = HexMap[target.hexLabels[0]].cover[target.pc];
+        if (target.special.includes("Cameleoline")) {cover = true};
         if (cover === true) {targetsWithCover++};
     }
     if (targetsWithCover >= detachment.unitIDs.length/2) {
@@ -3276,7 +3326,6 @@ const Cover = (detachment) => {
             let unit = Units[unitID];
             unit.mp = unit.move * fraction;
         })
-
         PrintCard();
     }
 
