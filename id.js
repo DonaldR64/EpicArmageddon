@@ -2279,7 +2279,7 @@ const ID = (() => {
 
 
 
-    const LOS = (shooter,target) => {
+    const LOS = (shooter,target, artillery = false) => {
         let shooterHex = HexMap[shooter.hexLabels[0]];
         let targetHexes = target.hexLabels.map(e => HexMap[e]);
         let distance = shooter.Distance(target);
@@ -2378,6 +2378,17 @@ const ID = (() => {
                 }
             }
         }
+
+
+        if (los === false && artillery) {
+            //check los for any friendlies with recon
+            //recon only needs LOS to one unit in targets detachment
+
+
+        }
+
+
+
 
         let result = {
             distance: distance,
@@ -2698,10 +2709,11 @@ const Ranged = (msg) => {
         }
 
         let targetIDs = [];
+
         for (let j=0;j<targetDetachment.unitIDs.length;j++) {
             let target = Units[targetDetachment.unitIDs[j]];
-            let losResult = LOS(shooter,target);
-//indirect in here
+            let artillery = (weapon.traits.includes("Artillery")) ? true:false;
+            let losResult = LOS(shooter,target,artillery);
             if (losResult.los === false) {continue}
             let distance = losResult.distance;
             let arc = shooter.Arc(target);
