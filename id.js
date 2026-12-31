@@ -1076,7 +1076,7 @@ const ID = (() => {
             return result;
         }
 
-        Nearby(distance) {
+        Nearby(distance, trait = "") {
             let keys = object.keys(Detachments);
             let nearby = false;
             nearLoop1:
@@ -1087,6 +1087,7 @@ const ID = (() => {
                     let unit1 = Units[this.unitIDs[j]];
                     for (let k=0;k<detachment2.unitIDs.length;k++) {
                         let unit2 = Units[detachment2.unitIDs[k]];
+                        if (trait !== "" && unit2.special.includes(trait) === false) {continue};
                         let dist = unit1.Distance(unit2);
                         if (dist <= distance) {
                             nearby = true;
@@ -2596,6 +2597,10 @@ const ID = (() => {
 
 
 
+
+
+
+
     const UnitInfo = (msg) => {
         let id = msg.selected[0]._id;
         let unit = Units[id];
@@ -2749,6 +2754,13 @@ const Ranged = (msg) => {
         hitTips.push("Shooters Suppressed -1");
         toHitMod++;
     }
+    if (refTarget.special.includes("Hard to Hit")) {
+        hitTips.push("Hard to Hit Targets -1");
+        toHitMod++;
+    }
+
+
+
 
     let target = toHit + toHitMod;
 
@@ -2763,6 +2775,18 @@ const Ranged = (msg) => {
             }
         })
     })
+
+    //Cameleoline
+
+
+    if (refTarget.special.includes("Stealth") && closest > 10 && targetDetachment.Nearby(10,"Recon") === false) {
+        outputCard.body.push("Target Detachment Cannot be targetted due to Stealth");
+        PrintCard();
+        return;
+    }
+
+
+
     if (closest > weapon.closeRange) {
         hitTips.push("Targets at Long Range -1");
         toHitMod++;
@@ -2772,7 +2796,6 @@ const Ranged = (msg) => {
         hitTips.push('Maxed at 2');
     }
 
-    let totalHits = 0;
     let totalShots = 0;
     let hitRolls = [];
     let missRolls = [];
@@ -2929,6 +2952,12 @@ log(weapon)
             }
 
             let saveRoll = randomInteger(10);
+            if (target.special.includes("Reinforced Armour")) {
+                let roll2 = randomInteger(10);
+                saveRoll = Math.max(roll2, saveRoll);
+                add = "/" + Math.min(roll2,saveRoll) + add;
+            }
+
             saveRolls.push(saveRoll + add);
 
             if (saveRoll < target) {
@@ -3398,20 +3427,6 @@ const Cover = (detachment) => {
 
 
 
-const ClearHits = () => {
-    _.each(AssaultInfo.attackerIDs, id => {
-        let unit = Units[id];
-        if (unit) {
-            unit.hits = [];
-        }
-    })
-    _.each(AssaultInfo.defenderIDs, id => {
-        let unit = Units[id];
-        if (unit) {
-            unit.hits = [];
-        }
-    })
-}
 
 
 
