@@ -3118,9 +3118,6 @@ log(targetInfo)
             weapon.tsm -= 2;
         }
 
-
-
-
         if (weapon.traits.includes("Destroyer")) {
             invuln = 11;
         }
