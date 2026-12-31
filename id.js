@@ -2706,6 +2706,7 @@ const Ranged = (msg) => {
             let distance = losResult.distance;
             let arc = shooter.Arc(target);
             if (distance > weapon.longRange) {continue};
+            if (shooterDetachment.GetOrder() === "Charge" && distance > weapon.shortRange) {continue};
             if (weapon.arc !== "360" && weapon.arc !== arc) {continue};
             targetIDs.push(target.id);
         }
