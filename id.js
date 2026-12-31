@@ -2385,22 +2385,36 @@ const ID = (() => {
 
         if (los === false && artillery) {
             //check los for any friendlies with recon
-            //recon only needs LOS to one unit in targets detachment
+            //recon only needs LOS to one unit in target detachment
+            //alt. one of other units in the artillery detachment has LOS to one of units in target detachment
             let keys = Object.keys(Units);
+            let targetIDs = Detachments[target.detachmentID].unitIDs;
             reconLoop1:
             for (let u=0;u<keys.length;u++) {
                 let unit = Units[keys[u]];
                 if (unit.player !== shooter.player) {continue};
-                if (unit.traits.includes("Recon")) {continue};
-                let targetIDs = Detachments[target.detachmentID].unitIDs;
-                for (let w=0;w<targetIDs.length;w++) {
-                    let target2 = Units[targetIDs[w]];
-                    let los2 = LOS(unit,target2);
-                    if (los2.los) {
-                        los = true;
-                        break reconLoop1;
+                if (unit.detachmentID === shooter.detachmentID || unit.traits.includes("Recon")) {
+                    for (let w=0;w<targetIDs.length;w++) {
+                        let target2 = Units[targetIDs[w]];
+                        let los2 = LOS(unit,target2);
+                        if (los2.los) {
+                            los = true;
+                            break reconLoop1;
+                        }
                     }
                 }
+            }
+            if (los === true) {
+                //find closest unit in target detachment
+                let closest = 1000;
+                for (let u=0;u<targetIDs.length;u++) {
+                    let targ = Units[targetIDs[u]];
+                    let d = shooter.Distance(targ);
+                    if (d < closest) {
+                        closest = d;
+                    }
+                }
+                distance = closest;
             }
         }
 
@@ -2762,17 +2776,23 @@ const Ranged = (msg) => {
 
 
 
-
-
-
-
+        let artilleryLOS = false; //replace with a LOS
 
         let targetIDs = [];
 
         for (let j=0;j<targetDetachment.unitIDs.length;j++) {
             let target = Units[targetDetachment.unitIDs[j]];
             let artillery = (weapon.traits.includes("Artillery")) ? true:false;
-            let losResult = LOS(shooter,target,artillery);
+            let losResult;
+            if (artillery && artilleryLOS !== false) {
+                losResult = artilleryLOS;
+            } else {
+                losResult = LOS(shooter,target,artillery);
+                if (artillery) {
+                    losResult = artilleryLOS;
+                }
+            }
+
             if (losResult.los === false) {continue}
             let distance = losResult.distance;
             let arc = shooter.Arc(target);
