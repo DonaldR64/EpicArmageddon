@@ -2458,11 +2458,7 @@ const ID = (() => {
                     break;
                 }
             }
-        }
-        
-        
-//add weapons in later
-        
+        }        
         
         SetupCard("Detachment LOS","",unit1.faction);
 
@@ -2909,11 +2905,6 @@ const Ranged = (msg) => {
             }
         })
     })
-
-    //Cameleoline
-
-
-
 
     //Command Units, Stealth Units
     let cu = false;
