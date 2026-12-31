@@ -1076,13 +1076,16 @@ const ID = (() => {
             return result;
         }
 
-        Nearby(distance, trait = "") {
+        Nearby(distance, trait = "", enemy = true) {
             let keys = object.keys(Detachments);
             let nearby = false;
             nearLoop1:
             for (let i=0;i<keys.length;i++) {
                 let detachment2 = Detachments[keys[i]];
-                if (detachment2.player === this.player) {continue};
+                
+                if (enemy && detachment2.player === this.player) {continue};
+                if (enemy === false && detachment2.player !== this.player) {continue};
+
                 for (let j=0;j<this.unitIDs.length;j++) {
                     let unit1 = Units[this.unitIDs[j]];
                     for (let k=0;k<detachment2.unitIDs.length;k++) {
@@ -2779,7 +2782,14 @@ const Ranged = (msg) => {
     //Cameleoline
 
 
-    if (refTarget.special.includes("Stealth") && closest > 10 && targetDetachment.Nearby(10,"Recon") === false) {
+
+    let stealth = refTarget.special.includes("Stealth");
+    if (targetDetachment.command && targetDetachment.pc < 3) {
+        stealth = true;
+    }
+
+
+    if (stealth && closest > 10 && shooter.special.includes("Sniper") === false && targetDetachment.Nearby(10,"Recon") === false) {
         outputCard.body.push("Target Detachment Cannot be targetted due to Stealth");
         PrintCard();
         return;
