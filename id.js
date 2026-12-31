@@ -13,7 +13,6 @@ const ID = (() => {
     let HexMap = {}; 
     let PlayerBoxes = ["",""];
     const Phases = ["Order","Initiative","Movement","Suppression","Combat","End"];
-    let activeDetachmentID = "";
 
 
 
@@ -923,6 +922,7 @@ const ID = (() => {
             this.faction = "";
             this.pc = "";
             this.command = command;
+            this.flier = false;
             this.formationID = formationID;
             this.currentOrder = "";
             Detachments[id] = this;
@@ -934,6 +934,9 @@ const ID = (() => {
                 this.unitIDs.push(id);
                 this.pc = unit.pc;
                 this.faction = unit.faction;
+                if (unit.type === "Flier") {
+                    this.flier = true;
+                }
             } else {
                 log("No Unit for " + id);
             }
@@ -2383,8 +2386,22 @@ const ID = (() => {
         if (los === false && artillery) {
             //check los for any friendlies with recon
             //recon only needs LOS to one unit in targets detachment
-
-
+            let keys = Object.keys(Units);
+            reconLoop1:
+            for (let u=0;u<keys.length;u++) {
+                let unit = Units[keys[u]];
+                if (unit.player !== shooter.player) {continue};
+                if (unit.traits.includes("Recon")) {continue};
+                let targetIDs = Detachments[target.detachmentID].unitIDs;
+                for (let w=0;w<targetIDs.length;w++) {
+                    let target2 = Units[targetIDs[w]];
+                    let los2 = LOS(unit,target2);
+                    if (los2.los) {
+                        los = true;
+                        break reconLoop1;
+                    }
+                }
+            }
         }
 
 
@@ -2688,8 +2705,39 @@ const Ranged = (msg) => {
     let shooterDetachment = Detachments[refShooter.detachmentID];
     let targetDetachment = Detachments[refTarget.detachmentID];
 
+    SetupCard(shooterDetachment.name,"Ranged Fire",shooterDetachment.faction);
+
+//infnatry with command to fire AA
+
+    let errorMsg = [];
+    if (weapon.traits.includes("Anti-Aircraft") === false &&weapon.traits.includes("AA") == false && targetDetachment.flier) {
+        errorMsg.push("Not an AA Weapon");
+    }
+    if (phase === "Movement" && shooterDetachment.GetOrder() !== "First Fire" && weapon.traits.includes("Anti-Personnel") === false) {
+        errorMsg.push("Not on First Fire");
+    }
+    if (phase === "Movement" && weapon.traits.includes("Artillery")) {
+        errorMsg.push("Artillery cannnot fire on Overwatch")
+    }
+
+
+
+
+    if (errorMsg.length > 0) {
+        _.each(errorMsg, msg => {
+            outputCard.body.push(msg);
+        })
+        PrintCard();
+        return;
+    }
+
+
+
     //check cover for target detachment
     let coverBenefit = Cover(targetDetachment);
+    if (weapon.traits.includes("Flamer") || weapon.traits.includes("Ignore Cover")) {
+        coverBenefit = false;
+    }
 
     //build los list
     let rangedInfo = {}; //object keys are shooterIDs, contains list of valid targets
@@ -2707,6 +2755,14 @@ const Ranged = (msg) => {
             notes.push(shooter.name + ": Already Fired " + weaponName);
             continue;
         }
+
+
+
+
+
+
+
+
 
         let targetIDs = [];
 
@@ -2747,7 +2803,6 @@ const Ranged = (msg) => {
         rangedInfo[shooter.id] = targetIDs;
     }
 
-    SetupCard(shooterDetachment.name,"Ranged Fire",shooterDetachment.faction);
     let weaponTip = "";
     _.each(notes, note => {
         weaponTip += note + "<br>";
@@ -2766,7 +2821,7 @@ const Ranged = (msg) => {
         hitTips.push("Target Formation in Cover -1");
         toHitMod++;
     }
-    if (shooterDetachment.GetOrder() === "Charge") {
+    if (shooterDetachment.GetOrder() === "Charge" && weapon.traits.includes("Assault") === false && weapon.traits.includes("Flamer") === false) {
         hitTips.push("Shooters Charging -1");
         toHitMod++;
     }
@@ -2781,6 +2836,10 @@ const Ranged = (msg) => {
     if (refTarget.special.includes("Hard to Hit")) {
         hitTips.push("Hard to Hit Targets -1");
         toHitMod++;
+    }
+    if (weapon.traits.includes("Flamer")) {
+        hitTips.push("Flamer +1");
+        toHitMod--;
     }
 
     //Fear and Terror for Overwatch or First Fire vs charging
@@ -2873,6 +2932,8 @@ const Ranged = (msg) => {
     })
 
     let fxArray = {fx: weapon.fx, pairs: []};
+    let hs = 0;
+    let art = 0;
 
     for (let i=0;i<ids.length;i++) {
         let shooter = Units[ids[i]];
@@ -2881,24 +2942,40 @@ const Ranged = (msg) => {
         let targetIDs = rangedInfo[ids[i]];
 
         totalShots += dice;       
-        for (let d=0;d<dice;d++) {
+
+        do {
             let hitRoll = randomInteger(10);
+            if (hitRoll === 10 && weapon.traits.includes("Artillery")) {
+                dice++;
+                totalShots++;
+                art++;
+            }
+            if (weapon.traits.includes("Heat Seeking") && hitRoll < target) {
+                hitRoll = randomInteger(10);
+                hs++;
+            }
+
+
             if (hitRoll >= target) {
                 hitRolls.push(hitRoll);
-                hits++;
             } else {
                 missRolls.push(hitRoll);
             }
             let rndTarg = Units[targetIDs[randomInteger(targetIDs.length) - 1]];
             let fxPair = {startLabel: shooter.hexLabels[0], endLabel: rndTarg.hexLabels[0]}; 
             fxArray.pairs.push(fxPair);
-        }
+            dice--;
+        } while (dice > 0);
+
         //mark shooters weapon fired
         //assign hits
 
         if (targetIDs.length === 1) {
             let arc = Units[targetIDs[0]].Arc(shooter);
-            targetInfo[targetIDs[0]].push(arc);
+            for (let y=0;y<hitRolls.length;y++) {
+                let info = {arc: arc, roll: hitRolls[y]};
+                targetInfo[targetIDs[0]].push(info);
+            }
         } else {
             //find spot where next hit goes
             let pos = 0;
@@ -2910,17 +2987,28 @@ const Ranged = (msg) => {
             }
 log(hits)
 log(pos)
-            for (let h=0;h<hits;h++) {
+            for (let h=0;h<hitRolls.length;h++) {
                 let arc = Units[targetIDs[pos]].Arc(shooter);
-                targetInfo[targetIDs[pos]].push(arc);
+                let info = {arc: arc, roll: hitRolls[h]};
+                targetInfo[targetIDs[pos]].push(info);
                 pos++;
-                
                 if (pos >= targetIDs.length) {
                     pos = 0;
                 }
             }
         } 
     }
+
+    if (hs > 0) {
+        let s = hs === 1 ? "":"s";
+        hitTips.push(hs + " Reroll" + s + " from Heat-Seeking"); 
+    }
+    if (art > 0) {
+        let s = art === 1 ? "":"s";
+        hitTips.push(art + " Bonus Hit" + s);
+    }
+
+
 
 log(targetInfo)
     let hitText;
@@ -2980,10 +3068,7 @@ log(targetInfo)
 
     const UnitDamage = (unit, hits, weapon) => {
         let dr = parseInt(unit.token.get("bar1_value")) || 1;
-log(unit.name)
-log(hits)
-log(weapon)
-        //hits are by arc
+        //hits are by arc, roll
         let armour = parseInt(unit.armour);
         let invuln = parseInt(unit.invuln);
         let coverSave = 11;
@@ -2996,7 +3081,7 @@ log(weapon)
         }
         cs = false;
         let armourTip = "Armour: " + unit.armourInfo;
-        if (coverSave < 11 && coverSave < invuln) {
+        if (coverSave < 11 && coverSave < invuln && weapon.traits.includes("Flamer") === false && weapon.traits.includes("Ignore Cover") === false) {
             armourTip += "<br>Cover Save: " + coverSave + "+";
             invuln = coverSave;
             cs = true;
@@ -3004,15 +3089,22 @@ log(weapon)
         if (weapon.tsm !== 0) {
             armourTip += "<br>Weapon: " + weapon.tsm;
         }
+        if (weapon.traits.includes("Destroyer")) {
+            invuln = 11;
+        }
 
         let saveRolls = [];
-        let failed = 0;
-
+        let damage = 0;
         for (let i=0;i<hits.length;i++) {
             let target = armour - parseInt(weapon.tsm);
 
+            if (weapon.traits.includes("Haywire") && unit.pc > 2) {
+                target += 2;
+            }
+
+
             let add = "";
-            if (hits[i] === "Rear" && unit.pc > 2) {
+            if (hits[i].arc === "Rear" && unit.pc > 2) {
                 target++;
                 add = "r";
             }
@@ -3023,7 +3115,7 @@ log(weapon)
             }
 
             let saveRoll = randomInteger(10);
-            if (target.special.includes("Reinforced Armour")) {
+            if (target.special.includes("Reinforced Armour") && weapon.traits.includes("Destroyer") === false) {
                 let roll2 = randomInteger(10);
                 saveRoll = Math.max(roll2, saveRoll);
                 add = "/" + Math.min(roll2,saveRoll) + add;
@@ -3032,7 +3124,15 @@ log(weapon)
             saveRolls.push(saveRoll + add);
 
             if (saveRoll < target) {
-                failed++;
+                if (weapon.traits.includes("Destroyer")) {
+                    element = Element(weapon.traits.split(","),"Destroyer");
+                    damage += parseInt(element.replace(/[^\d]/g,""));
+                    if (hits[i].roll === 10) {
+                        damage++;
+                    }
+                } else {
+                    damage++;
+                }
             }
 
         }
@@ -3043,10 +3143,10 @@ log(weapon)
         let result = '[' + unit.name + '](#" class="showtip" title="' + armourTip + ')';
 
         let bit;
-        if (failed === 0) {
+        if (damage === 0) {
             bit = "No Damage"
         } else if (dr > 0) {
-            bit = failed + " Damage";
+            bit = damage + " Damage";
         } else {
             bit = (unit.type === "Infantry") ? "Killed":"Destroyed";
         }
