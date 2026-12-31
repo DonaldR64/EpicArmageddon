@@ -3119,6 +3119,7 @@ log(targetInfo)
         }
 
         if (weapon.traits.includes("Destroyer")) {
+            armourTip += "<br>Destroyer - no Invul/Cover";
             invuln = 11;
         }
 
