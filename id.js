@@ -751,15 +751,16 @@ const ID = (() => {
                     wname = attributes["weapon" + (i-1) + "name"];
                 }
                 
-                let wrange = attributes["weapon" + i + "range"]; //1 #, 2 # or CC
+                let wrange = attributes["weapon" + i + "range"].toString(); //1 #, 2 # or CC
 
                 let ccWeapon = false;
-                if (isNaN(wrange) === false) {
-                    wrange = wrange.split("/");
-                } else {
+                if (wrange === "CC") {
                     wrange = [0,0];
                     ccWeapon = true;
+                } else {
+                    wrange = wrange.split("/");
                 }
+
                 let closeRange = wrange[0] || 0;
                 let longRange = wrange[1] || closeRange;
 
@@ -788,7 +789,7 @@ const ID = (() => {
 
                 weapons.push(weapon);
             }
-//log(weapons)
+log(weapons)
 
             this.weapons = weapons;
 
@@ -2958,7 +2959,7 @@ const Ranged = (msg) => {
     for (let i=0;i<ids.length;i++) {
         let shooter = Units[ids[i]];
         let dice = weapon.dice;
-        let hits = 0;
+        let hits = [];
         let targetIDs = rangedInfo[ids[i]];
 
         totalShots += dice;       
@@ -2978,6 +2979,7 @@ const Ranged = (msg) => {
 
             if (hitRoll >= target) {
                 hitRolls.push(hitRoll);
+                hits.push(hitRoll);
                 if (weapon.traits.includes("Linked")) {
                     let element = Element(weapon.traits.split(","),"Linked");
                     element = parseInt(element.replace(/[^\d]/g,""));
@@ -2999,8 +3001,8 @@ const Ranged = (msg) => {
 
         if (targetIDs.length === 1) {
             let arc = Units[targetIDs[0]].Arc(shooter);
-            for (let y=0;y<hitRolls.length;y++) {
-                let info = {arc: arc, roll: hitRolls[y]};
+            for (let y=0;y<hits.length;y++) {
+                let info = {arc: arc, roll: hits[y]};
                 targetInfo[targetIDs[0]].push(info);
             }
         } else {
@@ -3012,11 +3014,9 @@ const Ranged = (msg) => {
                     break;
                 }
             }
-log(hits)
-log(pos)
-            for (let h=0;h<hitRolls.length;h++) {
+            for (let h=0;h<hits.length;h++) {
                 let arc = Units[targetIDs[pos]].Arc(shooter);
-                let info = {arc: arc, roll: hitRolls[h]};
+                let info = {arc: arc, roll: hits[h]};
                 targetInfo[targetIDs[pos]].push(info);
                 pos++;
                 if (pos >= targetIDs.length) {
@@ -3035,9 +3035,6 @@ log(pos)
         hitTips.push(art + " Bonus Hit" + s);
     }
 
-
-
-log(targetInfo)
     let hitText;
 
     if (hitRolls.length > 0) {
@@ -3054,8 +3051,8 @@ log(targetInfo)
         missRolls = "None";
     }
 
-    let finalTip = "Hits: " + hitRolls
-    finalTip += "<br>Misses: " + missRolls;
+    let finalTip = "Hit Rolls: " + hitRolls
+    finalTip += "<br>Miss Rolls: " + missRolls;
     finalTip += "<br>Target: " + target + "+";
 
     _.each(hitTips, tip => {
@@ -3094,6 +3091,9 @@ log(targetInfo)
 }
 
     const UnitDamage = (unit, hits, weapon) => {
+log(unit.name)
+log(hits)
+
         let dr = parseInt(unit.token.get("bar1_value")) || 1;
         //hits are by arc, roll
         let armour = parseInt(unit.armour);
@@ -3152,7 +3152,7 @@ log(targetInfo)
             }
 
             let saveRoll = randomInteger(10);
-            if (target.special.includes("Reinforced Armour") && weapon.traits.includes("Destroyer") === false) {
+            if (unit.special.includes("Reinforced Armour") && weapon.traits.includes("Destroyer") === false) {
                 let roll2 = randomInteger(10);
                 saveRoll = Math.max(roll2, saveRoll);
                 add = "/" + Math.min(roll2,saveRoll) + add;
@@ -3175,8 +3175,8 @@ log(targetInfo)
         }
         saveRolls.sort().reverse();
 
-        armourTip += "<br>Rolls: " + saveRolls.toString();
-        dr -= failed;
+        armourTip += "<br>Save Rolls: " + saveRolls.toString();
+        dr -= damage;
         let result = '[' + unit.name + '](#" class="showtip" title="' + armourTip + ')';
 
         let bit;
@@ -3534,6 +3534,7 @@ const Cover = (detachment) => {
             let weapon = unit.weapons[i];
             if (weapon.cc) {continue};
             abilityName = w + ": " + weapon.name;
+            w++;
             action = "!Ranged;@{selected|token_id};@{target|token_id};" + weapon.name;
             AddAbility(abilityName,action,unit.charID);
         }
