@@ -2707,19 +2707,22 @@ const Ranged = (msg) => {
 
     SetupCard(shooterDetachment.name,"Ranged Fire",shooterDetachment.faction);
 
+    let shooterOrder = shooterDetachment.GetOrder();
 //infnatry with command to fire AA
 
     let errorMsg = [];
     if (weapon.traits.includes("Anti-Aircraft") === false &&weapon.traits.includes("AA") == false && targetDetachment.flier) {
         errorMsg.push("Not an AA Weapon");
     }
-    if (phase === "Movement" && shooterDetachment.GetOrder() !== "First Fire" && weapon.traits.includes("Anti-Personnel") === false) {
+    if (phase === "Movement" && shooterOrder !== "First Fire" && weapon.traits.includes("Anti-Personnel") === false) {
         errorMsg.push("Not on First Fire");
     }
     if (phase === "Movement" && weapon.traits.includes("Artillery")) {
         errorMsg.push("Artillery cannnot fire on Overwatch")
     }
-
+    if (shooterOrder === "Charge" && weapon.traits.includes("Heavy Macro")) {
+        errorMsg.push("Heavy Macro Weapons cannot fire on Charge Orders");
+    }
 
 
 
@@ -2773,6 +2776,12 @@ const Ranged = (msg) => {
             if (losResult.los === false) {continue}
             let distance = losResult.distance;
             let arc = shooter.Arc(target);
+            if (weapon.traits.includes("Macro") && (shooterOrder === "Advance" || shooterOrder === "Charge")) {
+                //heavy macro on charge screened out above
+                weapon.shortRange /= 2;
+                weapon.longRange /= 2;
+            }
+
             if (distance > weapon.longRange) {continue};
             if (shooterDetachment.GetOrder() === "Charge" && distance > weapon.shortRange) {continue};
             if (weapon.arc !== "360" && weapon.arc !== arc) {continue};
@@ -2958,6 +2967,13 @@ const Ranged = (msg) => {
 
             if (hitRoll >= target) {
                 hitRolls.push(hitRoll);
+                if (weapon.traits.includes("Linked")) {
+                    let element = Element(weapon.traits.split(","),"Linked");
+                    element = parseInt(element.replace(/[^\d]/g,""));
+                    for (let q=1;q<element;q++) {
+                        hitRolls.push(hitRoll);
+                    }
+                }
             } else {
                 missRolls.push(hitRoll);
             }
@@ -3089,20 +3105,32 @@ log(targetInfo)
         if (weapon.tsm !== 0) {
             armourTip += "<br>Weapon: " + weapon.tsm;
         }
+        if (weapon.traits.includes("Haywire") && unit.pc > 2) {
+            armourTip += "<br>Haywire: -2"; 
+            weapon.tsm -= 2;
+        }
+        if (weapon.traits.includes("Volkite") && unit.type === "Infantry") {
+            armourTip += "<br>Volkite: -2"; 
+            weapon.tsm -= 2;
+        }
+        if (weapon.traits.includes("Adrathic") && unit.type === "Infantry") {
+            armourTip += "<br>Adrathic: -2"; 
+            weapon.tsm -= 2;
+        }
+
+
+
+
         if (weapon.traits.includes("Destroyer")) {
             invuln = 11;
         }
+
+
 
         let saveRolls = [];
         let damage = 0;
         for (let i=0;i<hits.length;i++) {
             let target = armour - parseInt(weapon.tsm);
-
-            if (weapon.traits.includes("Haywire") && unit.pc > 2) {
-                target += 2;
-            }
-
-
             let add = "";
             if (hits[i].arc === "Rear" && unit.pc > 2) {
                 target++;
