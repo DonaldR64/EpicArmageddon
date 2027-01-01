@@ -2225,7 +2225,6 @@ const Unload = (msg) => {
         errorMsg.push("Units cannot unload into that Hex");
     }
 
-
     if (errorMsgs.length > 0 || passMsgs.length > 0) {
         SetupCard(transportUnit.name,action,transportUnit.faction);
         _.each(errorMsgs, msg => {
