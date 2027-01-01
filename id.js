@@ -2241,9 +2241,13 @@ const Unload = (msg) => {
     for (let i=0;i<dismounting.length;i++) {
         let dismounted = dismounting[i];
         MoveHex(dismounted,newLabel);
-        toFront(dismounted);
         let pmp = parseInt(dismounted.token.get("bar4_value"));
         dismounted.token.set("bar4_value",pmp - pCost);
+        if (dismounted.id === Detachments[dismounted.detachmentID].leaderID) {
+            toFront(dismounted);
+        } else {
+            toBack(dismounted);
+        }
     }
 
     state.ID.passengerID[transportUnitID] = passengers;
