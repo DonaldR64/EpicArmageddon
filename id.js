@@ -3935,6 +3935,7 @@ const CloseCombat = (msg) => {
     let id = msg.selected[0]._id;
     let refUnit = Units[id];
     
+    let unitHits = {};
     let detachmentIDs = [[],[]];
     let detachmentInfo = {}; //keys are detachmentID, is an array of opp detIDs
 
@@ -3960,6 +3961,9 @@ const CloseCombat = (msg) => {
                 if (unit2.player !== unit.player) {
                     if (!detachmentInfo[unit.detachmentID]) {
                         detachmentInfo[unit.detachmentID] = [];
+                        _.each(Detachments[unit.detachmentID].unitIDs, unitID => {
+                            unitHits[unitID] = [];
+                        })
                     }
                     if (detachmentInfo[unit.detachmentID].includes(unit2.detachmentID) === false) {
                         detachmentInfo[unit.detachmentID].push(unit2.detachmentID);
@@ -3977,7 +3981,6 @@ const CloseCombat = (msg) => {
     let start = (refUnit.player === 0) ? 0:1;
     let end = (refUnit.player === 0) ? 1:0;
 
-    let unitHits = {};
 
     for (let p=start;direction === 1? p<=end:p>=end;p+=direction) {
         for (let d=0;d<detachmentIDs[p].length;d++) {
