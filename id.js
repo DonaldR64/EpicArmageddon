@@ -3997,7 +3997,7 @@ const CloseCombat = (msg) => {
             let bonusDice = 0;
             let target = Units[detachment.leaderID].cc;
 
-            for (let u=0;i<detachment.unitIDs.length;i++) {
+            for (let u=0;u<detachment.unitIDs.length;u++) {
                 let unit = Units[detachment.unitIDs[u]];
                 if (checked.includes(unit.id) === false) {continue};
 
