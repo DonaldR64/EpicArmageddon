@@ -91,6 +91,7 @@ const ID = (() => {
     const SM = {
         suppressed: "status_yellow",    
         shot: "status_Shell::5553215",
+        attacker: "status_Fast::5868456",
     }; 
 
     let outputCard = {title: "",subtitle: "",faction: "",body: [],buttons: [],};
@@ -737,7 +738,7 @@ const ID = (() => {
             this.pc = parseInt(attributes.pc);
 
             let weapons = [];
-
+            let ccWeaponNum = -1;
 
             for (let i=1;i<6;i++) {
                 let equip = attributes["weapon" + i + "equipped"] || "Off";
@@ -753,10 +754,9 @@ const ID = (() => {
                 
                 let wrange = attributes["weapon" + i + "range"].toString(); //1 #, 2 # or CC
 
-                let ccWeapon = false;
                 if (wrange === "CC") {
                     wrange = [0,0];
-                    ccWeapon = true;
+                    ccWeaponNum = i-1;
                 } else {
                     wrange = wrange.split("/");
                 }
@@ -778,7 +778,6 @@ const ID = (() => {
                     ammo: wammo,
                     closeRange: closeRange,
                     longRange: longRange,
-                    cc: ccWeapon,
                     dice: wad,
                     tsm: tsm,
                     arc: warc,
@@ -792,6 +791,7 @@ const ID = (() => {
 log(weapons)
 
             this.weapons = weapons;
+            this.ccWeaponNum = ccWeaponNum;
 
             this.name = token.get("name");
             this.id = id;
@@ -1079,7 +1079,7 @@ log(weapons)
             let roll = randomInteger(10);
             tip = "Roll: " + roll + " vs. " + target + "+" + tip;
             let result;
-            if (roll >= target) {
+            if (roll >= target || roll === 10) {
                 result = '[Passes](#" class="showtip" title="' + tip + ')' + " the Morale Check";
             } else {
                 result = '[Fails](#" class="showtip" title="' + tip + ')' + " the Morale Check";
@@ -2033,8 +2033,8 @@ log(weapons)
     const MovementPhase = () => {
         outputCard.body.push("The Player with Initiative can choose to move first or second.");
         outputCard.body.push("Then Activation alternates");
-        outputCard.body.push("Units with Fall Back Orders or Compulsory movement activate first, then Ground Units then Fliers");
-        outputCard.body.push("The player with Initiative can reserve a formation to Activate last");
+        outputCard.body.push("Units with Fall Back Orders or Compulsory movement move first, then Ground Units then Fliers");
+        outputCard.body.push("The player with Initiative can reserve a formation to move last");
     }
  
     const SuppressionPhase = () => {
@@ -3442,7 +3442,7 @@ const Cover = (detachment) => {
     }
 
 
-    const Activate = (msg) => {
+    const Move = (msg) => {
         //done in move phase, reveals orders
         if (Phases[state.ID.phaseNumber] !== "Movement") {return};
         if (!msg.selected) {return};
@@ -3526,20 +3526,22 @@ const Cover = (detachment) => {
         } 
         
         AddAbility("Order","!Order;?{Order|First Fire|Advance|Charge}",unit.charID);
-        AddAbility("Activate","!Activate",unit.charID);
+        AddAbility("Move","!Move",unit.charID);
 
         //ranged weapons
         let w = 1;
         for (let i=0;i<unit.weapons.length;i++) {
+            if (i === unit.ccWeaponNum) {continue};
             let weapon = unit.weapons[i];
-            if (weapon.cc) {continue};
             abilityName = w + ": " + weapon.name;
             w++;
             action = "!Ranged;@{selected|token_id};@{target|token_id};" + weapon.name;
             AddAbility(abilityName,action,unit.charID);
         }
 
-
+        //CC
+        action = "!CC";
+        AddAbility("0: Close Combat",action,unit.charID);
 
 
         //AddAbility("Waypoint","!SetWaypoint",unit.charID);
@@ -3904,7 +3906,205 @@ const aStar = (unit,goalHex,currentHex) => {
 
 
 
+const CloseCombat = (msg) => {
+    if (!msg.selected) {return};
+    let id = msg.selected[0]._id;
+    let refUnit = Units[id];
+    let attacker,defender;
+    let detachmentInfo = []; //array of detachmentIDs involved
+    let unitCCInfo = {}; //object array of unitIDs involved, with each having an array of opponents in base contact
 
+    if (refUnit.token.get(SM.attacker)) {
+        attacker = refUnit.player;
+        defender = (attacker === 0) ? 1:0;
+    } else {
+        defender = refUnit.player;
+        attacker = (defender === 0) ? 1:0;
+    }
+
+    //get all detachments involved in this CC
+    let toCheck = [id];
+    let checked = [];
+    while (toCheck.length > 0) {
+        let id1 = toCheck.shift();
+        let unit = Units[id1];
+        checked.push(id1);
+        if (detachmentInfo.includes(unit.detachmentID) === false) {
+            detachmentInfo.push(unit.detachmentID);
+        }
+        let neighbourCubes = HexMap[unit.hexLabels[0]].cube.neighbours();
+        _.each(neighbourCubes, cube => {
+            let label = cube.label()
+            let id2 = HexMap[label].tokenIDs[0];
+            if (id2) {
+                let unit2 = Units[id2];
+                if (checked.includes(id2) === false && toCheck.includes(id2) === false) {
+                    toCheck.push(id2);
+                }
+                if (unit2 && unit2.player !== unit.player) {
+                    if (!unitCCInfo[id1]) {
+                        unitCCInfo[id1] = [];
+                    }
+                    if (unitCCInfo[id1].includes(id2) === false) {
+                        unitCCInfo[id1].push(id2);
+                    }
+                }
+            }
+        })
+    } 
+
+    log(detachmentInfo)
+    log(unitCCInfo)
+    
+    //run through each detachment, working out its hits and allocating them
+    //attacks are by detachment vs opponents detachment(s)
+    //build an output file also
+
+    let unitHits = {};
+
+    SetupCard("Close Combat","","Neutral");
+
+    for (let i=0;i<detachmentInfo.length;i++) {
+        let detachment = Detachments[detachmentInfo[i]];
+        //build list of targets, putting commanders at end
+        let oppIDs = [];
+        let oppDetIDs = [];
+        for (let j=0;j<detachment.unitIDs.length;j++) {
+            let unit = Units[detachment.unitIDs[j]];
+            for (let k=0;k<unitCCInfo[unit.id].length;k++) {
+                let id2 = unitCCInfo[unit.id][k]
+                let unit2 = Units[id2];
+                if (!unit2) {
+                    log("No Unit 2 - " + unitCCInfo[unit.id])
+                } else {
+                    oppIDs.push(id2);
+                    if (unit.player === defender && oppDetIDs.includes(unit2.detachmentID) === false) {
+                        oppDetIDs.push(unit2.detachmentID);
+                    }
+                }
+            }
+        }
+        oppIDs = [...new Set(oppIDs)];
+
+        //defender can add in all opposing attackerIDs
+        if (detachment.player === defender) {
+            for (let j=0;j<oppDetIDs.length;j++) {
+                let det2 = Detachments[oppDetIDs[j]];
+                for (let k=0;k<det2.unitIDs.length;k++) {
+                    let id2 = det2.unitIDs[k];
+                    let unit2 = Units[id2];
+                    if (unit2 && oppIDs.includes(id2) === false) {
+                        oppIDs.push(id2);
+                    }
+                }
+            }
+        }
+
+        oppIDs.sort((a,b) => {
+            return Units[a].rank - Units[b].rank;
+        })
+
+        //roll hits and distribute as the TSM
+        let pos = 0;
+        let hitRolls = [];
+        let missRolls = [];
+        let bonusDice = 0;
+        let target;
+
+        for (let j=0;j<detachment.unitIDs.length;j++) {
+            let unit1 = Units[detachment.unitIDs[j]];
+            if (!unitCCInfo[unit1.id]) {continue};
+            let dice = unit1.cafDice;
+            let tsm = unit1.cafMod;
+            target = unit1.cc;
+
+            while (dice > 0) {
+                let attRoll = randomInteger(10);
+                if (attRoll >= target) {
+                    hitRolls.push(attRoll);
+                    let oppID = oppIDs[pos];
+                    let unit2 = Units[oppID];
+log(unit2)
+                    let bonus = 0;
+
+                /*
+                    if (unit1.type === "Infantry" && unit2.pc > 1) {
+                        bonus = -1;
+                        if (attRoll === 10) {
+                            dice++;
+                            bonusDice++
+                        }
+                    }
+                */
+                    if (!unitHits[oppID]) {
+                        unitHits[oppID] = [];
+                    }
+                    let wpn = {name: "CC Weapon",tsm: tsm + bonus, traits: " "};
+                    if (unit1.ccWeaponNum > -1) {
+                        wpn = unit1.weapons[ccWeaponNum];
+                    }
+                    unitHits[oppID].push(wpn);
+                    pos++;
+                    dice--
+                } else {
+                    missRolls.push(attRoll);
+                }
+            }            
+        }
+
+        let hitText,missText,word;
+        if (hitRolls.length === 0) {
+            hitText = "None";
+            word = "No"
+        } else {
+            hitText = hitRolls.sort().reverse().toString();
+            word = hitRolls.length;
+        }
+        if (missRolls.length === 0) {
+            missText = "None";
+        } else {
+            missText = missRolls.sort().reverse().toString();
+        }
+        let tip = "Hit Rolls: " + hitText
+        tip += "<br>Miss Rolls: " + missText;
+        tip += "<br>Target: " + target + "+";
+        if (bonusDice > 0) {
+            tip += "<br>Infantry Bonus +" + bonusDice + " Attacks"
+        }
+        word = '[' + word + '](#" class="showtip" title="' + tip + ')'
+        outputCard.body.push(detachment.faction + " " + detachment.name + " gets " + word + " hits");
+    }
+
+    
+
+    let unitKeys = Object.keys(unitHits);
+    _.each(unitKeys, id => {
+        let unit = Units[id];
+        if (unit) {
+            outputCard.body.push(unit.name + " hit " + unitHits[id].length + " times");
+        } else {
+            outputCard.body.push("error with id " + id)
+        }
+    })
+
+
+
+    PrintCard();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+}
 
 
 
@@ -3915,9 +4115,12 @@ const aStar = (unit,goalHex,currentHex) => {
         let prevLabel = new Point(prev.left,prev.top).toCube().label();
         if (unit && newLabel !== prevLabel) {
             let result = newLabel;
+
+        /*
             if (state.ID.turn > 0) {
                 result = aStar(unit,HexMap[newLabel],HexMap[prevLabel]);
             }
+        */
             MoveHex(result,unit);
         }
         if ((tok.get("height") !== prev.height || tok.get("width") !== prev.width) && state.ID.turn !== 0) {
@@ -4011,14 +4214,17 @@ const aStar = (unit,goalHex,currentHex) => {
             case '!InitiativeRoll':
                 InitiativeRoll(msg);
                 break;
-            case '!Activate':
-                Activate(msg);
+            case '!Move':
+                Move(msg);
                 break;
 
             case '!Ranged':
                 Ranged(msg);
                 break;
 
+            case '!CC':
+                CloseCombat(msg);
+                break;
             
            
             case '!LoadUnload':
