@@ -2211,6 +2211,21 @@ const Unload = (msg) => {
         errorMsgs.push("No Passengers have enough movement");
     }
 
+    transportUnit.token.set("bar4_value",tmp - cost);
+    let dir;
+    let rotation = Angle(transportUnit.token.get("rotation"));
+    if (rotation > 330 || rotation <= 30) {dir = "South"};
+    if (rotation > 30 || rotation <= 90) {dir = "Southwest"};
+    if (rotation > 90 || rotation <= 150) {dir = "Northwest"};
+    if (rotation > 150 || rotation <= 210) {dir = "North"};
+    if (rotation > 210 || rotation <= 270) {dir = "Northeast"};
+    if (rotation > 270 || rotation <= 330) {dir = "Southeast"};
+    let newLabel = HexMap[transportUnit.hexLabels[0]].cube.neighbour(dir).label();    
+    if (HexMap[newLabel].move[foot] === 1000) {
+        errorMsg.push("Units cannot unload into that Hex");
+    }
+
+
     if (errorMsgs.length > 0 || passMsgs.length > 0) {
         SetupCard(transportUnit.name,action,transportUnit.faction);
         _.each(errorMsgs, msg => {
@@ -2223,11 +2238,10 @@ const Unload = (msg) => {
     }
     if (errorMsgs.length > 0) {return};
 
-    transportUnit.token.set("bar4_value",tmp - cost);
 
     for (let i=0;i<dismounting.length;i++) {
         let dismounted = dismounting[i];
-        MoveHex(dismounted,transportUnit.hexLabels[0]);
+        MoveHex(dismounted,newLabel);
         toFront(dismounted);
         let pmp = parseInt(dismounted.token.get("bar4_value"));
         dismounted.token.set("bar4_value",pmp - pCost);
