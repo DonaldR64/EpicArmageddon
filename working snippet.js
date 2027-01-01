@@ -1,136 +1,152 @@
-const Load = (msg) => {
-    let Tag = msg.content.split(";");
 
-    let transportUnitID = Tag[1];
-    let transportUnit = Units[transportUnitID];
-    let transportDetachment = Detachments[transportUnit.detachmentID];
-
-    let passengerUnitID = Tag[2];
-    let passengerUnit = Units[passengerUnitID];
-
-    let passengerIDs = state.ID.passengerID[transportUnitID];
-    let capacity = Element(passengerUnit.special,"Transport");
-    capacity = parseInt(capacity.replace(/[^\d]/g,""));
-
-    let offboard = HexMap[transportUnit.hexLabels[0]].offboard
-    let distance = transportUnit.Distance(passengerUnit);
-
-    let errorMsgs = [];
-
-    let tmp = parseInt(transportUnit.token.get("bar4_value"));
-    let pmp = parseInt(passengerUnit.token.get("bar4_value"));
-
-    let cost = 2;
-    if (transportDetachment.GetOrder() === "Charge") {
-        cost = 4;
-    }
-    if (offboard) {cost = 0};
-
-    if (tmp < cost) {
-        errorMsgs.push("Transport does not have enough movement");
-    }
-    if (pmp < cost) {
-        errorMsgs.push("Passenger does not have enough movement");
-    }
-    if (capacity - passengerIDs.length === 0) {
-        errorMsgs.push("Transport is Full");
-    }
-    if (distance > 1 && offboard === false) {
-        errorMsgs.push("Passenger has to be Adjacent");
-    }
-
-    if (errorMsgs.length > 0) {
-        SetupCard(transportUnit.name,action,transportUnit.faction);
-        _.each(errorMsgs, msg => {
-            outputCard.body.push(msg);
-        })
-        PrintCard();
-        return;
-    }
-
-    transportUnit.token.set("bar4_value",tmp - cost);
-    passengerUnit.token.set("bar4_value",pmp - cost);
-
-    let point =  PlayerBoxes[passengerUnit.player];
-    let boxLabel = point.label();                
-    MoveHex(boxLabel,passengerUnit);
-
-    state.ID.passengerID[transportUnitID].push(passengerUnitID);
-
-    transportUnit.token.set(SM.transport,true);
-}
-
-
-const Unload = (msg) => {
+const CloseCombat = (msg) => {
     if (!msg.selected) {return};
-    let transportUnitID = msg.selected[0]._id;
-    let transportUnit = Units[transportUnitID];
-    let transportDetachment = Detachments[transportUnit.detachmentID];
+    let id = msg.selected[0]._id;
+    let refUnit = Units[id];
     
-    let passengerIDs = state.ID.passengerID[transportUnitID];
+    let detachmentIDs = [[],[]];
+    let detachmentInfo = {}; //keys are detachmentID, is an array of opp detIDs
 
-    let offboard = HexMap[transportUnit.hexLabels[0]].offboard
-
-    let tmp = parseInt(transportUnit.token.get("bar4_value"));
-
-    let cost = 2;
-    if (transportDetachment.GetOrder() === "Charge") {
-        cost = 4;
-    }
-    if (offboard) {cost = 0};
-
-    let pCost = cost;
-    if (transportUnit.special.includes("Assault Ramp")) {
-        pCost = 0;
-    }
-
-    let errorMsgs = [];
-    let passMsgs = [];
-
-    if (tmp < cost) {
-        errorMsgs.push("Transport does not have enough movement");
-    }
-
-    let dismounting = [];
-    let passengers = [];
-    _.each(passengerIDs, pID => {
-        let passengerUnit = Units[pID];
-        let pmp =  parseInt(passengerUnit.token.get("bar4_value"));
-        if (pmp < pCost) {
-            passMsgs.push(passengerUnit.name + " doesn't have enough movement");
-            passengers.push(passengerUnit);
-        } else {
-            dismounting.push(passengerUnit);
+    //get all detachments involved in this CC, sort by player
+    let toCheck = [id];
+    let checked = [];
+    while (toCheck.length > 0) {
+        let id1 = toCheck.shift();
+        let unit = Units[id1];
+        checked.push(id1);
+        if (detachmentIDs[unit.player].includes(unit.detachmentID) === false) {
+            detachmentIDs[unit.player].push(unit.detachmentID);
         }
-    })
-
-    if (dismounting.length === 0) {
-        errorMsgs.push("No Passengers have enough movement");
-    }
-
-    if (errorMsgs.length > 0 || passMsgs.length > 0) {
-        SetupCard(transportUnit.name,action,transportUnit.faction);
-        _.each(errorMsgs, msg => {
-            outputCard.body.push(msg);
+        let neighbourCubes = HexMap[unit.hexLabels[0]].cube.neighbours();
+        _.each(neighbourCubes, cube => {
+            let label = cube.label()
+            let id2 = HexMap[label].tokenIDs[0];
+            if (id2) {
+                if (checked.includes(id2) === false && toCheck.includes(id2) === false) {
+                    toCheck.push(id2);
+                }
+                let unit2 = Units[id2];
+                if (unit2.player !== unit.player) {
+                    if (!detachmentInfo[unit.detachmentID]) {
+                        detachmentInfo[unit.detachmentID] = [];
+                    }
+                    if (detachmentInfo[unit.detachmentID].includes(unit2.detachmentID) === false) {
+                        detachmentInfo[unit.detachmentID].push(unit2.detachmentID);
+                    }
+                }
+            }
         })
-        _.each(passMsgs, msg => {
-            outputCard.body.push(msg);
-        })
-        PrintCard();
+    } 
+
+    //during attack rolls, can use checked array to see if unit can attack - ie. if not in checked, cant attack
+
+    SetupCard("Close Combat","",refUnit.faction);
+
+    let direction = (refUnit.player === 0) ? 1:-1;
+    let start = (refUnit.player === 0) ? 0:1;
+    let end = (refUnit.player === 0) ? 1:0;
+
+    let unitHits = {};
+
+    for (let p=start;direction === 1? p<=end:p>=end;p+=direction) {
+        for (let d=0;d<detachmentIDs[p].length;d++) {
+            let detachment = Detachments[detachmentIDs[p][d]];
+
+            let oppDetachmentIDs = detachmentInfo[detachment.id];
+            let oppIDs = [];
+            _.each(oppDetachmentIDs, detachmentID => {
+                let det = Detachments[detachmentID];
+                _.each(det.unitIDs, unitID => {
+                    oppIDs.push(unitID);
+                })
+            })
+
+            let hitRolls = [];
+            let missRolls = [];
+            let bonusDice = 0;
+            let target = Units[detachment.leaderID].cc;
+
+            for (let u=0;i<detachment.unitIDs.length;i++) {
+                let unit = Units[detachment.unitIDs[u]];
+                if (checked.includes(unit.id) === false) {continue};
+
+                //sort oppIDs
+                oppIDs.sort((a,b) => {
+                    let unitA = Units[a];
+                    let unitB = Units[b];
+                    if (unitB.rank > unitA.rank) {return -1};
+                    if (unitB.rank < unitA.rank) {return 1};
+                    if (unit.Distance(unitB) > unit.Distance(unitA)) {return -1};
+                    if (unit.Distance(unitB) < unit.Distance(unitA)) {return 1};
+                    if (unitHits[unitB.id].length > unitHits[unitA.id].length) {return -1};
+                    if (unitHits[unitB.id].length < unitHits[unitA.id].length) {return 1};
+                    return 0;
+                })
+
+                let dice = unit.cafDice;
+                let tsm = unit.cafMod;
+                let pos = 0;
+
+                while (dice > 0) {
+                    let attRoll = randomInteger(10);
+                    let oppUnit = Units[oppIDs[pos]];
+
+                    if (attRoll >= target) {
+                        hitRolls.push(attRoll);
+                        let wpn = {name: "CC Weapon", tsm: tsm};
+                        if (unit.type === "Infantry" && oppUnit.pc > 1) {
+                            if (attRoll === 10) {
+                                dice++;
+                                bonusDice++;
+                            };
+                            wpn.tsm--;
+                        }
+                        unitHits[oppUnit.id].push(wpn);                        
+                        pos++;
+                        dice--;
+                    } else {
+                        missRolls.push(attRoll);
+                    }
+                }
+            }
+
+            let hitText,missText,word;
+
+            if (hitRolls.length === 0) {
+                hitText = "None";
+                word = "No";
+            } else {
+                hitText = hitRolls.sort().reverse().toString();
+                word = hitRolls.length;
+            }
+
+            if (missRolls.length === 0) {
+                missText = "None";
+            } else {
+                missText = missRolls.sort().reverse().toString();
+            }
+
+            let tip = "Hit Rolls: " + hitText;
+            tip += "<br>Miss Rolls: " + missText;
+            tip += "<br>Target: " + target + "+";
+            if (bonusDice > 0) {
+                tip += "<br>Infantry Bonus +" + bonusDice + " Attacks";
+            }
+
+            word = '[' + word + '](#" class="showtip" title="' + tip + ')'
+            outputCard.body.push(detachment.faction + " " + detachment.name + " gets " + word + " hits");
+        }
+
+        outputCard.body.push("[hr]")
     }
-    if (errorMsgs.length > 0) {return};
 
-    transportUnit.token.set("bar4_value",tmp - cost);
+    //unitHits will be an array of all units with hits on them to do saves etc
+    //will need to run through detachments again, check if any of those units hit, etc
+    log(unitHits)
 
-    for (let i=0;i<dismounting.length;i++) {
-        let dismounted = dismounting[i];
-        MoveHex(dismounted,transportUnit.hexLabels[0]);
-        toFront(dismounted);
-        let pmp = parseInt(dismounted.token.get("bar4_value"));
-        dismounted.token.set("bar4_value",pmp - pCost);
-    }
 
-    state.ID.passengerID[transportUnitID] = passengers;
+    PrintCard();
 
-    transportUnit.token.set(SM.transport,true);
+
+
 }
