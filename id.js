@@ -2101,138 +2101,143 @@ log(weapons)
 
 
 
+const Load = (msg) => {
+    let Tag = msg.content.split(";");
 
+    let transportUnitID = Tag[1];
+    let transportUnit = Units[transportUnitID];
+    let transportDetachment = Detachments[transportUnit.detachmentID];
 
+    let passengerUnitID = Tag[2];
+    let passengerUnit = Units[passengerUnitID];
 
+    let passengerIDs = state.ID.passengerID[transportUnitID];
+    let capacity = Element(passengerUnit.special,"Transport");
+    capacity = parseInt(capacity.replace(/[^\d]/g,""));
 
+    let offboard = HexMap[transportUnit.hexLabels[0]].offboard
+    let distance = transportUnit.Distance(passengerUnit);
 
-    const LoadUnload = (msg) => {
-        let Tag = msg.content.split(";");
-        let action = Tag[1];
-        let transportUnitID = Tag[2];
-        let transportUnit = Units[transportUnitID];
-        let passengerUnitID = Tag[3]; //only in load
-        let passengerUnit = Units[passengerUnitID];
-        let passengerIDs = state.ID.passengerID[transportUnitID];
+    let errorMsgs = [];
 
-        let offboard = HexMap[transportUnit.hexLabels[0]].offboard
+    let tmp = parseInt(transportUnit.token.get("bar4_value"));
+    let pmp = parseInt(passengerUnit.token.get("bar4_value"));
 
+    let cost = 2;
+    if (transportDetachment.GetOrder() === "Charge") {
+        cost = 4;
+    }
+    if (offboard) {cost = 0};
+
+    if (tmp < cost) {
+        errorMsgs.push("Transport does not have enough movement");
+    }
+    if (pmp < cost) {
+        errorMsgs.push("Passenger does not have enough movement");
+    }
+    if (capacity - passengerIDs.length === 0) {
+        errorMsgs.push("Transport is Full");
+    }
+    if (distance > 1 && offboard === false) {
+        errorMsgs.push("Passenger has to be Adjacent");
+    }
+
+    if (errorMsgs.length > 0) {
         SetupCard(transportUnit.name,action,transportUnit.faction);
+        _.each(errorMsgs, msg => {
+            outputCard.body.push(msg);
+        })
+        PrintCard();
+        return;
+    }
 
-        let errorMsgs = [];
+    transportUnit.token.set("bar4_value",tmp - cost);
+    passengerUnit.token.set("bar4_value",pmp - cost);
 
-        if (state.ID.currentFormationID !== transportUnit.formationID && state.ID.turn > 0 && offboard === false) {
-            errorMsgs.push("Not the Active Formation");
-        }
+    let point =  PlayerBoxes[passengerUnit.player];
+    let boxLabel = point.label();                
+    MoveHex(boxLabel,passengerUnit);
 
-        let mp = parseInt(transportUnit.token.get("bar4_value"));
-        let cost = Math.round(transportUnit.speed/2);
-        if (state.ID.turn === 0) {cost = 0};
-        if (mp < cost) {
-            errorMsgs.push("Transport does not have enough Movement to " + action);
-            errorMsgs.push("It takes 1/2 of a move (" + cost + " MP) to " + action);
-        }
-        if (action === "Load" && state.ID.turn > 0 && HexMap[passengerUnit.hexLabels[0]].offboard === false) {
-            let transportCapacity = transportUnit.special.find(e => e.includes("Transport")) || "0";
-            transportCapacity = parseInt(transportCapacity.replace(/[^\d]/g,""));
-            let dist = passengerUnit.Distance(transportUnit);
-            passengerMP = Math.round(passengerUnit.token.get("bar4_max"));
-            let passCost = Math.round(passengerUnit.speed/2);
-            let size = passengerUnit.special.find(e => e.includes("Size")) || "1";
-            size =  parseInt(size.replace(/[^\d]/g,""));
+    state.ID.passengerID[transportUnitID].push(passengerUnitID);
 
-            if (passengerMP < passCost) {
-                errorMsgs.push("Passenger does not have enough Movement to Load");
-            }
-            if (dist > 1) {
-                errorMsgs.push("Too Far Apart");
-            }
-            if (transportUnit.type !== "War Engine" && transportUnit.formationID !== passengerUnit.formationID) {
-                errorMsgs.push("Can only Load Units from own Formation");
-            }
+    transportUnit.token.set(SM.transport,true);
+}
 
-            let passengerIDs = state.ID.passengerID[transportUnitID];
-            let used = 0;
-            _.each(passengerIDs,id => {
-                let unit2 = Units[id];
-                let unit2Size = unit2.special.find(e => e.includes("Size")) || "1";
-                unit2Size =  parseInt(unit2Size.replace(/[^\d]/g,""));
-                used += unit2Size;
-            })
-        
-            if (used + size > transportCapacity) {
-                errorMsg.push("Transport Capacity is Full");
-            }
-        }
-        if (action === "Unload" && passengerIDs.length === 0) {
-            errorMsg.push("No Passengers");
-        };
 
-        if (errorMsgs.length > 0) {
-            _.each(errorMsgs, msg => {
-                outputCard.body.push(msg);
-            });
+const Unload = (msg) => {
+    if (!msg.selected) {return};
+    let transportUnitID = msg.selected[0]._id;
+    let transportUnit = Units[transportUnitID];
+    let transportDetachment = Detachments[transportUnit.detachmentID];
+    
+    let passengerIDs = state.ID.passengerID[transportUnitID];
+
+    let offboard = HexMap[transportUnit.hexLabels[0]].offboard
+
+    let tmp = parseInt(transportUnit.token.get("bar4_value"));
+
+    let cost = 2;
+    if (transportDetachment.GetOrder() === "Charge") {
+        cost = 4;
+    }
+    if (offboard) {cost = 0};
+
+    let pCost = cost;
+    if (transportUnit.special.includes("Assault Ramp")) {
+        pCost = 0;
+    }
+
+    let errorMsgs = [];
+    let passMsgs = [];
+
+    if (tmp < cost) {
+        errorMsgs.push("Transport does not have enough movement");
+    }
+
+    let dismounting = [];
+    let passengers = [];
+    _.each(passengerIDs, pID => {
+        let passengerUnit = Units[pID];
+        let pmp =  parseInt(passengerUnit.token.get("bar4_value"));
+        if (pmp < pCost) {
+            passMsgs.push(passengerUnit.name + " doesn't have enough movement");
+            passengers.push(passengerUnit);
         } else {
-            if (action === "Load") {
-                transportUnit.token.set("bar4_value",(mp - cost));
-                transportUnit.startHexLabel = transportUnit.hexLabels[0];
-                passengerUnit.token.set("bar4_value",0);
-                outputCard.body.push(passengerUnit.name + " is Loaded");
-                //move passenger off map to square, update the state
-                if (!state.ID.passengerID[transportUnitID]) {
-                    state.ID.passengerID[transportUnitID] = [];
-                }
-                state.ID.passengerID[transportUnitID].push(passengerUnitID);
-                let point =  PlayerBoxes[passengerUnit.player];
-                let boxLabel = point.label();                
-                MoveHex(boxLabel,passengerUnit);
-                passengerUnit.transportID = transportUnitID;
-
-                transportUnit.token.set(SM.transport,true);
-                passengerUnit.token.set(SM.transport,true);
-                //if passenger is a leader - if transport is in own formation transfer leadership to it
-                //if not in own formation, see if others in own formation still on map
-                let passFormation = Formations[passengerUnit.formationID];
-                if (passengerUnit.id === passFormation.leaderID) {
-                    if (passengerUnit.formationID === transportUnit.formationID) {
-                        transportUnit.MakeLeader();
-                    } else {
-                        for (let j=0;j<passFormation.unitIDs.length;j++) {
-                            let unit3 = Units[passFormation.unitIDs[j]];
-                            if (unit3.token.get(SM.transport) === false) {
-                                unit3.MakeLeader();
-                                break;
-                            }
-                        }
-                    }
-                }
-                
-            }
-            if (action === "Unload") {
-                transportUnit.token.set("bar4_value",mp - cost);
-                transportUnit.startHexLabel = transportUnit.hexLabels[0];
-                toBack(transportUnit.token);
-                let mp = transportUnit.large ? 3:2; //if large transport, extra mp
-                _.each(passengerIDs, id => {    
-                    let passenger = Units[id];
-                    MoveHex(transportUnit.hexLabels[0],passenger);
-                    passenger.token.set(SM.transport,false);
-                    passenger.token.set("bar4_value",mp);
-                    passenger.token.set("bar4_max",mp);
-                    passenger.transportID = "";
-                    passenger.startHexLabel = transportUnit.hexLabels[0];
-                })
-                outputCard.body.push("Unloaded Units must move off their Transport. They are subject to Overwatch");    
-                state.ID.passengerID[transportUnitID] = [];   
-                transportUnit.token.set(SM.transport,false);     
-                if (tranportUnit.token.get("aura1_options") === "hexborder") {
-                    tranportUnit.token.set("aura1_options","circleborder");
-                    outputCard.body.push("The Skimmer Lands to Unload");
-                }
-            }
+            dismounting.push(passengerUnit);
         }
+    })
+
+    if (dismounting.length === 0) {
+        errorMsgs.push("No Passengers have enough movement");
+    }
+
+    if (errorMsgs.length > 0 || passMsgs.length > 0) {
+        SetupCard(transportUnit.name,action,transportUnit.faction);
+        _.each(errorMsgs, msg => {
+            outputCard.body.push(msg);
+        })
+        _.each(passMsgs, msg => {
+            outputCard.body.push(msg);
+        })
         PrintCard();
     }
+    if (errorMsgs.length > 0) {return};
+
+    transportUnit.token.set("bar4_value",tmp - cost);
+
+    for (let i=0;i<dismounting.length;i++) {
+        let dismounted = dismounting[i];
+        MoveHex(dismounted,transportUnit.hexLabels[0]);
+        toFront(dismounted);
+        let pmp = parseInt(dismounted.token.get("bar4_value"));
+        dismounted.token.set("bar4_value",pmp - pCost);
+    }
+
+    state.ID.passengerID[transportUnitID] = passengers;
+
+    transportUnit.token.set(SM.transport,true);
+}
+
 
 
 
@@ -4228,10 +4233,12 @@ log(unit2)
                 break;
             
            
-            case '!LoadUnload':
-                LoadUnload(msg);
+            case '!Load':
+                Load(msg);
                 break;
-
+            case '!Unload':
+                Unload(msg);
+                break;
             case '!SetWaypoint':
                 SetWaypoint(msg);
                 break;
