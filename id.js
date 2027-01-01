@@ -92,6 +92,7 @@ const ID = (() => {
         suppressed: "status_yellow",    
         shot: "status_Shell::5553215",
         attacker: "status_Fast::5868456",
+        transport: "status_Plus-Transparent::2006399",
     }; 
 
     let outputCard = {title: "",subtitle: "",faction: "",body: [],buttons: [],};
