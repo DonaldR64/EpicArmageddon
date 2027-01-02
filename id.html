@@ -405,7 +405,7 @@
     });
 
     on("change:attrs sheet:opened", function() { 
-        getAttrs(["character_name","weapon2name","weapon3name","weapon4name","weapon5name","weapon6name","weapon2ammo","weapon3ammo","weapon4ammo","weapon5ammo","weapon6ammo"special0","type","faction","weapon2arc","weapon3arc","weapon4arc","weapon5arc","weapon6arc"], function(values) {
+        getAttrs(["character_name","weapon2name","weapon3name","weapon4name","weapon5name","weapon6name","weapon2ammo","weapon3ammo","weapon4ammo","weapon5ammo","weapon6ammo","special0","type","faction","weapon2arc","weapon3arc","weapon4arc","weapon5arc","weapon6arc"], function(values) {
             
             let name = values.character_name;
             name = name.split("//")[0].trim();
