@@ -38,7 +38,6 @@
                     <option value="Flier">Flier</option>
                 </select>            
             <label>Armour: (include +) , invulnerable in []</label><input type="text" name="attr_armour">
-            <label>CAF: Dice/Modifier</label><input type="text" name="attr_caf">
             <label for="attr_type">Type:</label>
             <select name="attr_type">
                 <option value="" selected disabled hidden>Choose here</option>
@@ -97,29 +96,13 @@
                         <option value = "Equipped">Equipped</option>
                     </select></td>
                     <td><input type="text" name="attr_weapon1name"></td>    
-                    <td><input type="text" name="attr_weapon1ammo"></td>    
-                    <td><input type="text" name="attr_weapon1range"></td>
+                    <td>-</td>    
+                    <td>CC</td>
                     <td><input type="text" name="attr_weapon1ad"></td>
                     <td><input type="text" name="attr_weapon1tsm"></td>
-                    <td><select name="attr_weapon1arc">
-                        <option value = "360" selected>360</option>
-                        <option value = "Forward">Forward</option>
-                        <option value = "Rear">Rear</option>
-                    </select></td>                    
+                    <td>-</td>                    
                     <td><input type="text" name="attr_weapon1traits"></td>
-                    <td><select name="attr_weapon1fx">
-                        <option value = "">None</option>
-                        <option value = "Black">Small Arms</option>
-                        <option value = "Las">Las</option>
-                        <option value = "Flame">Flame</option>
-                        <option value = "Missile">Missile</option>
-                        <option value = "Solid">Red Solid</option>
-                        <option value = "Red">Red Beam</option>
-                        <option value = "Artillery">Artillery</option>
-
-
-
-                    </select></td>
+                    <td>-</td>
                 </tr>
                 <tr>
                     <td><select name="attr_weapon2equipped">
@@ -233,6 +216,36 @@
 
                     </select></td>
                 </tr>
+                <tr>
+                    <td><select name="attr_weapon6equipped">
+                        <option value = "Off">Off</option>
+                        <option value = "Equipped">Equipped</option>
+                    </select></td>
+                    <td><input type="text" name="attr_weapon6name"></td>    
+                    <td><input type="text" name="attr_weapon6ammo"></td>    
+                    <td><input type="text" name="attr_weapon6range"></td>
+                    <td><input type="text" name="attr_weapon6ad"></td>
+                    <td><input type="text" name="attr_weapon6tsm"></td>
+                    <td><select name="attr_weapon6arc">
+                        <option value = "360" selected>360</option>
+                        <option value = "Forward">Forward</option>
+                        <option value = "Rear">Rear</option>
+                    </select></td>  
+                    <td><input type="text" name="attr_weapon6traits"></td>
+                    <td><select name="attr_weapon6fx">
+                        <option value = "">None</option>
+                        <option value = "Black">Small Arms</option>
+                        <option value = "Las">Las</option>
+                        <option value = "Flame">Flame</option>
+                        <option value = "Missile">Missile</option>
+                        <option value = "Solid">Red Solid</option>
+                        <option value = "Red">Red Beam</option>
+                        <option value = "Artillery">Artillery</option>
+
+                    </select></td>
+                </tr>
+
+
             </tbody>
             </table>    
         </div>    
@@ -268,9 +281,6 @@
             <div class="armourtitle">
                 <h4>Armour</h4>
             </div>
-            <div class="caftitle">
-                <h4>CAF</h4>
-            </div>
             <div class="cctitle">
                 <h4>To Hit CC</h4>
             </div>
@@ -291,9 +301,7 @@
             <div class="armour">
                 <h3><span name="attr_armour"></span></h3>
             </div>
-            <div class="caf">
-                <h3><span name="attr_caf"></span></h3>
-            </div>
+
             <div class="cc">
                 <h3><span name="attr_cc"></span></h3>
             </div>
@@ -397,7 +405,7 @@
     });
 
     on("change:attrs sheet:opened", function() { 
-        getAttrs(["character_name","weapon1name","weapon2name","weapon3name","weapon4name","weapon5name","weapon1ammo","weapon2ammo","weapon3ammo","weapon4ammo","weapon5ammo","special0","type","faction","weapon1arc","weapon2arc","weapon3arc","weapon4arc","weapon5arc"], function(values) {
+        getAttrs(["character_name","weapon2name","weapon3name","weapon4name","weapon5name","weapon6name","weapon2ammo","weapon3ammo","weapon4ammo","weapon5ammo","weapon6ammo"special0","type","faction","weapon2arc","weapon3arc","weapon4arc","weapon5arc","weapon6arc"], function(values) {
             
             let name = values.character_name;
             name = name.split("//")[0].trim();
@@ -433,39 +441,38 @@
 
 
 
-            let w1name = values.weapon1name;
-            let w2name = values.weapon2name;
             let w3name = values.weapon3name;
             let w4name = values.weapon4name;
             let w5name = values.weapon5name;
+            let w6name = values.weapon6name;
 
-            let w1arc = values.weapon1arc || "360";
+
+            let w1arc = "360";
             let w2arc = values.weapon2arc || "360";
             let w3arc = values.weapon3arc || "360";
             let w4arc = values.weapon4arc || "360";
             let w5arc = values.weapon5arc || "360";
+            let w6arc = values.weapon6arc || "360";
 
 
 
 
 
-            let w2c = "lightgrey";
-            if (!w2name || w2name === "") {w2c = "white"};
-            let w3c = (w2c === "white") ? "lightgrey":"white";
-            if (!w3name || w3name === "") {w3c = w2c};
+            let w3c = "white";
+            if (!w3name || w3name === "") {w3c = "lightgrey"};
             let w4c = (w3c === "white") ? "lightgrey":"white";
             if (!w4name || w4name === "") {w4c = w3c};
             let w5c = (w4c === "white") ? "lightgrey":"white";
             if (!w5name || w5name === "") {w5c = w4c};
+            let w6c = (w5c === "white") ? "lightgrey":"white";
+            if (!w6name || w6name === "") {w6c = w5c};
 
-            let w1ammo = values.weapon1ammo;
+
+
             let w2ammo = values.weapon2ammo;
             let w3ammo = values.weapon3ammo;
             let w4ammo = values.weapon4ammo;
             let w5ammo = values.weapon5ammo;
-            if (!w1ammo || w1ammo === "") {
-                w1ammo = "-";
-            }
             if (!w2ammo || w2ammo === "") {
                 w2ammo = "-";
             }
@@ -484,26 +491,27 @@
 
             setAttrs({
                 "displayname": name,
-                "wpn2colour": w2c,
                 "wpn3colour": w3c,
                 "wpn4colour": w4c,
                 "wpn5colour": w5c,
+                "wpn6colour": w6c,
                 "special0": special,
                 "pc": pc,
                 "cc": cc,
                 "ff": ff,
                 "morale": morale,
-                "weapon1ammo": w1ammo,
                 "weapon2ammo": w2ammo,
                 "weapon3ammo": w3ammo,
                 "weapon4ammo": w4ammo,
                 "weapon5ammo": w5ammo,
+                "weapon6ammo": w6ammo,
 
-                "weapon1arc": w1arc,
+
                 "weapon2arc": w2arc,
                 "weapon3arc": w3arc,
                 "weapon4arc": w4arc,
                 "weapon5arc": w5arc,
+                "weapon6arc": w6arc,
 
 
             });

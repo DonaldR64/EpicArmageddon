@@ -170,7 +170,7 @@ input[type="hidden"][name="attr_faction"]:is([value="Imperial Fists"],) ~ .heade
   background-color: white;
   display: grid;
   grid-gap: 2px;
-  grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
   grid-template-rows: 1fr 1fr 1fr 1fr;
   background-color: white;
   text-align: center;
@@ -216,23 +216,8 @@ input[type="hidden"][name="attr_faction"]:is([value="Imperial Fists"],) ~ .heade
 .armourtitle h4 {
     color: black;
 }
-.caftitle {
-  grid-column: 3/4;
-  grid-row: 2/3;
-  display: flex;
-  justify-content: center;
-  align-items: center; 
-  border-style: solid;
-  border-width: 1px;
-  background-color: lightgrey;
-  width: 100%;
-  height: 100%;
-}
-.caftitle h4 {
-    color: black;
-}
 .cctitle {
-  grid-column: 4/5;
+  grid-column: 3/4;
   grid-row: 2/3;
   display: flex;
   justify-content: center;
@@ -247,7 +232,7 @@ input[type="hidden"][name="attr_faction"]:is([value="Imperial Fists"],) ~ .heade
     color: black;
 }
 .fftitle {
-  grid-column: 5/6;
+  grid-column: 4/5;
   grid-row: 2/3;
   display: flex;
   justify-content: center;
@@ -262,7 +247,7 @@ input[type="hidden"][name="attr_faction"]:is([value="Imperial Fists"],) ~ .heade
     color: black;
 }
 .moraletitle {
-  grid-column: 6/-1;
+  grid-column: 5/-1;
   grid-row: 2/3;
   display: flex;
   justify-content: center;
@@ -320,24 +305,8 @@ input[type="hidden"][name="attr_faction"]:is([value="Imperial Fists"],) ~ .heade
 .armour h3 {
   color: darkred;
 }
-.caf {
-  grid-column: 3/4;
-  grid-row: 3/-1;
-  display: flex;
-  justify-content: center;
-  align-items: center; 
-  border-style: solid;
-  border-width: 1px;
-  width: 100%;
-  height: 100%;
-}
-.caf h3 {
-  color: darkred;
-}
-
-
 .cc {
-  grid-column: 4/5;
+  grid-column: 3/4;
   grid-row: 3/-1;
   display: flex;
   justify-content: center;
@@ -351,7 +320,7 @@ input[type="hidden"][name="attr_faction"]:is([value="Imperial Fists"],) ~ .heade
   color: darkred;
 }
 .ff {
-  grid-column: 5/6;
+  grid-column: 4/5;
   grid-row: 3/-1;
   display: flex;
   justify-content: center;
@@ -365,7 +334,7 @@ input[type="hidden"][name="attr_faction"]:is([value="Imperial Fists"],) ~ .heade
   color: darkred;
 }
 .morale {
-  grid-column: 6/-1;
+  grid-column: 5/-1;
   grid-row: 3/-1;
   display: flex;
   justify-content: center;
@@ -409,6 +378,9 @@ input[type="hidden"][name="attr_faction"]:is([value="Imperial Fists"],) ~ .heade
 input[type="hidden"][value="Off"].weapon1-status ~ .weapon1{
     display: none;
 }
+input[type="hidden"][value="Equipped"].weapon1-status ~ .weapon1{
+    display: grid;
+}
 
 .weapon1 {
     display: grid;
@@ -425,6 +397,10 @@ input[type="hidden"][value="Off"].weapon1-status ~ .weapon1{
 input[type="hidden"][value="Off"].weapon2-status ~ .weapon2{
     display: none;
 }
+input[type="hidden"][value="Equipped"].weapon2-status ~ .weapon2{
+    display: grid;
+}
+
  
 .weapon2 {
     display: grid;
@@ -434,13 +410,9 @@ input[type="hidden"][value="Off"].weapon2-status ~ .weapon2{
     text-align: center;
     align-items: center;
     padding: 3px;
-}
-input[type="hidden"][value="white"].wpn2colour ~ .weapon2{
-    background-color: white;
-}
-input[type="hidden"][value="lightgrey"].wpn2colour ~ .weapon2{
     background-color: lightgrey;
 }
+
 
 
 
@@ -525,6 +497,29 @@ input[type="hidden"][value="lightgrey"].wpn5colour ~ .weapon5{
     background-color: lightgrey;
 }
 
+/* Weapon 6 */
+input[type="hidden"][value="Off"].weapon6-status ~ .weapon6{
+    display: none;
+}
+input[type="hidden"][value="Equipped"].weapon6-status ~ .weapon6{
+    display: grid;
+}
+  
+.weapon6 {
+    display: grid;
+    grid-gap: 1px;
+    grid-template-columns: 4fr 1fr 1fr 1fr 1fr 1fr 2fr;
+    grid-template-rows: 1;
+    text-align: center;
+    align-items: center;
+    padding: 3px;
+}
+input[type="hidden"][value="white"].wpn6colour ~ .weapon6{
+    background-color: white;
+}
+input[type="hidden"][value="lightgrey"].wpn6colour ~ .weapon6{
+    background-color: lightgrey;
+}
 
 
 
