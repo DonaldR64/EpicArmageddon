@@ -4021,7 +4021,7 @@ const CloseCombat = (msg) => {
                 hitTips += "<br>Fear/Terror -" + fearLevel;
             }
 
-            toHitMod = Math.max(-2,Math.min(2,toHitMod));
+            hitMods = Math.max(-2,Math.min(2,hitMods));
 
             for (let u=0;u<detachment.unitIDs.length;u++) {
                 let unit = Units[detachment.unitIDs[u]];
