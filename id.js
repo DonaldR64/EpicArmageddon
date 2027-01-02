@@ -2569,7 +2569,7 @@ const Unload = (msg) => {
 
         let faction;
 
-        let names = ["1st","2nd","3rd","4th","5th","6th"]
+        let detNames = ["1st","2nd","3rd","4th","5th","6th"]
         let detNum = 0;
 
 
@@ -2628,7 +2628,7 @@ const Unload = (msg) => {
             if (command) {
                 detName = "Command Detachment";
             } else {
-                detName = names[detNum] + " " + leader.folderName;
+                detName = detNames[detNum] + " " + leader.folderName;
                 detNum++;
             }
             detachment.name = detName;
@@ -2865,8 +2865,8 @@ const Ranged = (msg) => {
 
     let ids = Object.keys(rangedInfo);
     let toHitMod = 0;
-    let toHit = refShooter.ff;
-    let hitTips = ["Base To Hit: " + toHit + "+"];
+    let target = refShooter.ff;
+    let hitTips = ["Base To Hit: " + target + "+"];
 
     if (coverBenefit) {
         hitTips.push("Target Formation in Cover -1");
@@ -3971,7 +3971,7 @@ const CloseCombat = (msg) => {
 
     //during attack rolls, can use checked array to see if unit can attack - ie. if not in checked, cant attack
 
-    SetupCard("Close Combat","",refUnit.faction);
+    SetupCard("Close Combat","Attacks",refUnit.faction);
 
     let direction = (refUnit.player === 0) ? 1:-1;
     let start = (refUnit.player === 0) ? 0:1;
@@ -3979,6 +3979,9 @@ const CloseCombat = (msg) => {
 
 
     for (let p=start;direction === 1? p<=end:p>=end;p+=direction) {
+
+        outputCard.body.push("[B]" + state.ID.factions[p] + "[/b]");
+
         for (let d=0;d<detachmentIDs[p].length;d++) {
             let detachment = Detachments[detachmentIDs[p][d]];
             let detLeader = Units[detachment.leaderID];
@@ -4025,6 +4028,7 @@ const CloseCombat = (msg) => {
 
             for (let u=0;u<detachment.unitIDs.length;u++) {
                 let unit = Units[detachment.unitIDs[u]];
+log(unit.name)
                 if (checked.includes(unit.id) === false) {continue};
 
                 //sort oppIDs
@@ -4043,10 +4047,10 @@ const CloseCombat = (msg) => {
                 let dice = unit.cafDice;
                 let tsm = unit.cafMod;
                 let pos = 0;
-
+log(dice + "/" + tsm)
                 while (dice > 0) {
                     let attRoll = randomInteger(10);
-                    let oppUnit = Units[oppIDs[pos]];
+                    //let oppUnit = Units[oppIDs[pos]];
 
                     if (attRoll >= target) {
                         hitRolls.push(attRoll);
@@ -4060,49 +4064,75 @@ const CloseCombat = (msg) => {
                             wpn.tsm--;
                         }
                     */
-                        unitHits[oppUnit.id].push(wpn);                        
+                        unitHits[oppIDs[pos]].push(wpn);                        
                         pos++;
-                        dice--;
                     } else {
-                        missRolls.push(attRoll);
+                        missRolls.push(attRoll);                        
                     }
+                    dice--;
                 }
             }
 
-            let hitText,missText,word;
+            let hitText,missTipText,hitTipText;
 
             if (hitRolls.length === 0) {
-                hitText = "None";
-                word = "No";
+                hitTipText = "None";
+                hitText = "No Hits";
             } else {
-                hitText = hitRolls.sort().reverse().toString();
-                word = hitRolls.length;
+                hitTipText = hitRolls.sort().reverse().toString();
+                let s = hitRolls.length === 1 ? "":"s";
+                hitText = hitRolls.length + " hit" + s;
             }
 
             if (missRolls.length === 0) {
-                missText = "None";
+                missTipText = "None";
             } else {
-                missText = missRolls.sort().reverse().toString();
+                missTipText = missRolls.sort().reverse().toString();
             }
 
-            let tip = "Hit Rolls: " + hitText;
-            tip += "<br>Miss Rolls: " + missText;
+            let tip = "Hit Rolls: " + hitTipText;
+            tip += "<br>Miss Rolls: " + missTipText;
             tip += "<br>Target: " + target + "+";
             tip += hitTips;
             if (bonusDice > 0) {
                 tip += "<br>Infantry Bonus +" + bonusDice + " Attacks";
             }
 
-            word = '[' + word + '](#" class="showtip" title="' + tip + ')'
-            outputCard.body.push(detachment.faction + " " + detachment.name + " gets " + word + " hits");
+            tip = '[' + detachment.name + '](#" class="showtip" title="' + tip + ')'
+            outputCard.body.push(tip + " gets " + hitText);
         }
 
         outputCard.body.push("[hr]")
     }
 
+    PrintCard();
+
     //unitHits will be an array of all units with hits on them to do saves etc
     //will need to run through detachments again, check if any of those units hit, etc
     log(unitHits)
+
+    SetupCard("Close Combat","Damage",refUnit.faction);
+
+    for (let p=start;direction === 1? p<=end:p>=end;p+=direction) {
+        outputCard.body.push("[B]" + state.ID.factions[p] + "[/b]");
+
+        for (let d=0;d<detachmentIDs[p].length;d++) {
+            let detachment = Detachments[detachmentIDs[p][d]];
+            for (let u=0;u<detachment.unitIDs.length;u++) {
+                let unit = Units[detachment.unitIDs[u]];
+                let hitInfo = unitHits[unit.id];
+                
+
+
+
+            }
+
+
+
+        }
+
+    }
+
 
 
     PrintCard();
