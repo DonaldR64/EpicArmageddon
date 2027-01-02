@@ -2859,7 +2859,7 @@ const Ranged = (msg) => {
         weaponTip += note + "<br>";
     })
     if (weaponTip === "") {
-        weaponTip = "No Modifiers"
+        weaponTip = "All Fire";
     } 
     weaponTip = '[' + weaponName + '](#" class="showtip" title="' + weaponTip + ')';
 
@@ -3972,6 +3972,12 @@ const CloseCombat = (msg) => {
     //during attack rolls, can use checked array to see if unit can attack - ie. if not in checked, cant attack
 
     SetupCard("Close Combat","Attacks",refUnit.faction);
+
+    if (Object.keys(detachmentInfo).length < 2) {
+        outputCard.body.push("Detachment not in Close Combat");
+        PrintCard();
+        return;
+    }
 
     let direction = (refUnit.player === 0) ? 1:-1;
     let start = (refUnit.player === 0) ? 0:1;
