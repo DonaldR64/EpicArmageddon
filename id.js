@@ -4062,6 +4062,9 @@ log(dice + "/" + tsm)
                         hitRolls.push(attRoll);
                         let wpn = {name: "CC Weapon", tsm: tsm};
                     /*
+check hexes surrounding target for no friendly infantry
+remove the wpn.tsm change, make arc rear ?
+
                         if (unit.type === "Infantry" && oppUnit.pc > 1) {
                             if (attRoll === 10) {
                                 dice++;
