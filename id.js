@@ -4088,6 +4088,7 @@ const CloseCombat = (msg) => {
             let tip = "Hit Rolls: " + hitText;
             tip += "<br>Miss Rolls: " + missText;
             tip += "<br>Target: " + target + "+";
+            tip += hitTips;
             if (bonusDice > 0) {
                 tip += "<br>Infantry Bonus +" + bonusDice + " Attacks";
             }
