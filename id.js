@@ -924,6 +924,7 @@ log(weapons)
             this.faction = "";
             this.pc = "";
             this.command = command;
+            this.fearLevel = 0;
             this.flier = false;
             this.formationID = formationID;
             this.currentOrder = "";
@@ -939,6 +940,7 @@ log(weapons)
                 if (unit.type === "Flier") {
                     this.flier = true;
                 }
+                this.fearLevel = Math.max(this.fearLevel, unit.fearLevel);
             } else {
                 log("No Unit for " + id);
             }
@@ -2892,7 +2894,7 @@ const Ranged = (msg) => {
     }
 
     //Fear and Terror for Overwatch or First Fire vs charging
-    let fearLevel = refTarget.fearLevel - refShooter.fearLevel;
+    let fearLevel = targetDetachment.fearLevel - shooterDetachment.fearLevel;
     if (refShooter.special.includes("Indomitable") && fearLevel > 0) {
         fearLevel = Math.max(0, fearLevel - 1);
         hitTips.push("Indomitable reduces Fear/Terror");
@@ -2911,12 +2913,6 @@ const Ranged = (msg) => {
 
 
     }
-
-
-
-
-
-    let target = toHit + toHitMod;
 
     let closest = 1000;
     _.each(ids, id => {
@@ -2955,17 +2951,15 @@ const Ranged = (msg) => {
         return;
     }
 
-
-
-
     if (closest > weapon.closeRange) {
         hitTips.push("Targets at Long Range -1");
         toHitMod++;
     }
-    if (toHitMod > 2) {
-        toHitMod = 2;
-        hitTips.push('Maxed at 2');
-    }
+
+    toHitMod = Math.max(-2,Math.min(2,toHitMod));
+
+    target += toHitMod
+
 
     let totalShots = 0;
     let hitRolls = [];
@@ -3932,6 +3926,8 @@ const aStar = (unit,goalHex,currentHex) => {
 
 const CloseCombat = (msg) => {
     if (!msg.selected) {return};
+    let startTime = Date.now();
+
     let id = msg.selected[0]._id;
     let refUnit = Units[id];
     
@@ -3985,11 +3981,13 @@ const CloseCombat = (msg) => {
     for (let p=start;direction === 1? p<=end:p>=end;p+=direction) {
         for (let d=0;d<detachmentIDs[p].length;d++) {
             let detachment = Detachments[detachmentIDs[p][d]];
-
+            let detLeader = Units[detachment.leaderID];
             let oppDetachmentIDs = detachmentInfo[detachment.id];
             let oppIDs = [];
+            let oppFearLevel = 0;
             _.each(oppDetachmentIDs, detachmentID => {
                 let det = Detachments[detachmentID];
+                oppFearLevel = Math.max(oppFearLevel,det.fearLevel);
                 _.each(det.unitIDs, unitID => {
                     oppIDs.push(unitID);
                 })
@@ -3999,6 +3997,31 @@ const CloseCombat = (msg) => {
             let missRolls = [];
             let bonusDice = 0;
             let target = Units[detachment.leaderID].cc;
+            let hitTips = "";
+            let hitMods = 0;
+            if (detachment.GetOrder() === "Fall Back") {
+                hitMods += 2;
+                hitTips += "<br>Fall Back -2";
+            }
+            if (detachment.QuerySuppressed() && detachment.GetOrder() !== "Fall Back") {
+                hitMods++;
+                hitTips += "<br>Suppressed -1";
+            }
+            let fearLevel = oppFearLevel - detachment.fearLevel;
+            if (detLeader.special.includes("Indomitable") && fearLevel > 0) {
+                fearLevel = Math.max(0, fearLevel - 1);
+                hitTips.push("Indomitable reduces Fear/Terror");
+            }
+            if (detLeader.special.includes("Robotic") && fearLevel > 0) {
+                hitTips.push("Robotic Ignores Fear/Terror");
+                fearLevel = 0;
+            }
+            if (fearLevel > 0) {
+                hitMods += fearLevel;
+                hitTips += "<br>Fear/Terror -" + fearLevel;
+            }
+
+            toHitMod = Math.max(-2,Math.min(2,toHitMod));
 
             for (let u=0;u<detachment.unitIDs.length;u++) {
                 let unit = Units[detachment.unitIDs[u]];
@@ -4028,6 +4051,7 @@ const CloseCombat = (msg) => {
                     if (attRoll >= target) {
                         hitRolls.push(attRoll);
                         let wpn = {name: "CC Weapon", tsm: tsm};
+                    /*
                         if (unit.type === "Infantry" && oppUnit.pc > 1) {
                             if (attRoll === 10) {
                                 dice++;
@@ -4035,6 +4059,7 @@ const CloseCombat = (msg) => {
                             };
                             wpn.tsm--;
                         }
+                    */
                         unitHits[oppUnit.id].push(wpn);                        
                         pos++;
                         dice--;
@@ -4082,7 +4107,8 @@ const CloseCombat = (msg) => {
     PrintCard();
 
 
-
+    let elapsed = Date.now()-startTime;
+    log("CC Resolved in " + elapsed/1000 + " seconds");
 }
 
 
